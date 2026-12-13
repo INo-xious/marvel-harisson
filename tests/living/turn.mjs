@@ -36,7 +36,7 @@ async function atlas(where,width,height){
  const {p,tap,shot,enter}=await visit(width,height,where==='reader'?'forest':where)
  const settle=()=>p.waitForFunction(()=>{
   const s=window.brook?.binding?.shot
-  return s?.leaf&&s.f>=s.until&&!document.querySelector('[data-paper-turn]')
+  return s?.leaf&&s.f>=s.until&&!s.leaf.moving&&!document.querySelector('[data-paper-turn]')
  })
  try{
   if(where==='reader')await p.goto(url+'/?review#projects')
@@ -68,12 +68,12 @@ async function atlas(where,width,height){
    }
    step()
   })
-  const inspect=async sign=>{
+  const inspect=async (sign,source)=>{
    await p.waitForFunction(sign=>{
     const u=brook.binding.shot?.leaf?.mesh.material.uniforms.leafTurn?.value
     return u?.x===sign&&(sign===1?u.y>.26:u.y<.75)
    },sign)
-   await shot(where+(sign===1?'-right-to-left':'-left-to-right'))
+   await shot(where+'-'+source+(sign===1?'-right-to-left':'-left-to-right'))
    await settle()
    const {frames,inkFreed,under,gl}=await p.evaluate(()=>{
     const m=brook.binding.shot.leaf.mesh,u=m.material.uniforms
@@ -86,13 +86,32 @@ async function atlas(where,width,height){
    assert(sign*frames[0].x>.27&&sign*frames.at(-1).x<-.27,'Sheet did not cross the spine')
    assert(Math.max(...frames.map(f=>f.height))>.38,'Sheet remained flat')
    assert.deepEqual(await p.evaluate(()=>brook.travel.current),pose)
-   timings.push({where,width,height,sign,samples:frames.length,travel:frames.at(-1).x-frames[0].x,
+   timings.push({where,source,width,height,sign,samples:frames.length,travel:frames.at(-1).x-frames[0].x,
     lift:Math.max(...frames.map(f=>f.height)),drift:Math.max(...frames.map(f=>f.jitter))})
   }
+  const second=p.locator('[data-project=robotics-soda-task]')
+  if(width>900){
+   await second.hover()
+   await inspect(1,'preview')
+   await second.focus()
+   await p.keyboard.press('ArrowLeft')
+   await inspect(-1,'arrow')
+  }else{
+   const {x,y,width:w,height:h}=await p.locator('.folio-object').boundingBox()
+   for(const sign of [1,-1]){
+    const a=x+w*.5,b=y+h*.5
+    await p.mouse.move(a+sign*40,b)
+    await p.mouse.down()
+    await p.mouse.move(a-sign*40,b,{steps:6})
+    await p.mouse.up()
+    await inspect(sign,'swipe')
+    assert.equal(new URL(p.url()).hash,'#projects')
+   }
+  }
   await tap('[data-project=robotics-soda-task]')
-  await inspect(1)
+  await inspect(1,'open')
   await p.goBack()
-  await inspect(-1)
+  await inspect(-1,'back')
   // Leave mid-fold. No old paper or controls can survive it.
   await tap('[data-project=marveious-style-engine]')
   await p.waitForFunction(()=>brook.binding.shot?.leaf?.mesh.material.uniforms.leafTurn.value.x===1)
@@ -140,15 +159,20 @@ async function exercise(width,height,still=false){
   const first='[data-project=marveious-style-engine]'
   await tap(first)
   await p.waitForSelector('article[data-story="projects/marveious-style-engine"]')
-  await turning('forward','open')
+  const stillText=async()=>{
+   await p.waitForFunction(()=>brook.binding.shot&&brook.binding.shot.f>=brook.binding.shot.until)
+   assert.equal(await p.evaluate(()=>window.times.length),0,'Only the physical book can turn')
+   assert.equal(await p.locator('[data-paper-turn],canvas:not(#landscape)').count(),0)
+  }
+  await stillText()
   await shot('article')
   await p.goBack()
   await p.waitForSelector('.folio[data-page=projects]')
-  await turning('back','history')
+  await stillText()
   if(!single&&!kit)assert.equal(await p.evaluate(()=>document.activeElement.dataset.project),'marveious-style-engine')
   await tap('.folio-toggle')
   await tap('.folio-spine a[href="#contact"]')
-  await turning('forward','contact')
+  await stillText()
   await p.waitForSelector('.folio[data-page=contact] [href^="mailto:"]')
   assert.deepEqual(await p.evaluate(()=>brook.travel.current),initial)
   await p.keyboard.press('Escape')

@@ -106,6 +106,17 @@ async function garden(){
   await shot('swallowtail')
   await enter()
   await expect('chair',true,true)
+  assert.deepEqual(await p.evaluate(()=>{
+   const t=brook.travel,life=t.life
+   const walnut=life.props.get('room-seat-walnut')
+   const ivory=life.props.get('room-seat-ivory')
+   life.act(walnut.p.id)
+   return [walnut.enabled(),ivory.enabled(),!!brook.overlay.open,t.inside.ground.open('library',walnut.p.center[0],walnut.p.center[2])]
+  }),[false,true,false,false],'Moth has the walnut seat, including for a stale action')
+  await p.evaluate(()=>brook.travel.life.act('room-seat-ivory'))
+  await wait(()=>!!brook.overlay.open)
+  await p.keyboard.press('Escape')
+  await wait(()=>!brook.overlay.open&&!brook.travel.motion)
   await tap('#travelMode [data-do=left]')
   await wait(()=>!brook.travel.motion)
   await shot('reading-room')

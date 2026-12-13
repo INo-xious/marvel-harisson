@@ -311,6 +311,7 @@
 .folio[data-live] .folio-medals{align-items:center;row-gap:0}
 .folio[data-live] :is([data-action-name],.folio-put-back){font-weight:500}
 .folio .folio-view .folio-put-back{right:var(--margin);top:var(--top-inset)}
+.folio[data-page=projects] .folio-object{touch-action:pan-y pinch-zoom;user-select:none}
 .folio[data-page=awards] .folio-object,.folio[data-page=resume] .folio-object{touch-action:none;user-select:none}
 .folio[data-page=resume] .folio-object{cursor:grab}
 .folio[data-page=resume] .folio-object:active,.folio[data-prize] .folio-object:active{cursor:grabbing}

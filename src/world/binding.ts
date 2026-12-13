@@ -18,6 +18,15 @@ class Leaf {
   private v = new T.Vector3()
   private lastFold = -1
   private model?: ReturnType<typeof atlas>
+  private print?: (old?: Spread) => ReturnType<typeof atlas>
+  private shown = -1
+  private requested = -1
+  private pause = 0
+  private progress?: number
+  private selected() {
+    const links = this.view.querySelectorAll('[data-project]')
+    return Array.from(links).findIndex(node => node.hasAttribute('data-previewed'))
+  }
   lift(back: boolean) {
     return this.model?.lift(back)
   }
@@ -26,20 +35,30 @@ class Leaf {
   }
   private rose?: T.Object3D
   inscribe() {
+    if (this.print) {
+      const index = this.selected()
+      if (index !== this.requested) {
+        this.requested = index
+        this.pause = 0.066
+      }
+      // Leave the old ink in place while a pointer skims the project list.
+      if (index !== this.shown) return
+    }
     this.model?.inscribe()
   }
   row(cam: T.Camera, x: number, y: number) {
     return this.model?.pick?.(cam, x, y)
   }
   get moving() {
-    return this.model?.moving
+    return this.shown !== this.requested || this.progress !== undefined || this.model?.moving
   }
   constructor(
     parent: T.Object3D,
     mat: T.ShaderMaterial,
     front: typeof atlas | undefined,
-    view: HTMLElement,
+    private view: HTMLElement,
     refresh: () => void,
+    private rustle: () => void,
     portable = false,
     previous?: Spread,
     miniatures = portable,
@@ -63,10 +82,34 @@ class Leaf {
     parent.add(this.mesh)
     this.rose = parent.parent?.getObjectByName('PressedRose')
     if (this.rose) this.rose.visible = false
-    if (front && (portable || this.rose) && parent instanceof T.Mesh)
+    if (front && (portable || this.rose) && parent instanceof T.Mesh) {
       this.model = front(parent, this.mesh, mat, view, refresh, miniatures, previous)
+      if (view.dataset.page === 'projects') {
+        this.shown = this.requested = this.selected()
+        this.print = old => front(parent, this.mesh, mat, view, refresh, true, old)
+      }
+      if (previous) this.rustle()
+    }
   }
   at(f: number, dt: number, still: boolean) {
+    if (this.print && this.model && this.shown !== this.requested) {
+      this.pause -= dt
+      // Keep one moving leaf. Finish crossing the spine before turning
+      // towards the last pointer or keyboard selection, skipping old requests.
+      if (still || (this.pause <= 0 && (this.progress ?? f) >= 0.75)) {
+        const old = still ? undefined : this.model.lift(this.requested < this.shown)
+        const next = this.print(old)
+        this.model.dispose()
+        this.model = next
+        this.shown = this.requested
+        this.progress = 0
+        if (!still) this.rustle()
+      }
+    }
+    if (this.progress !== undefined) {
+      f = this.progress = still ? 1.29 : Math.min(1.29, this.progress + dt / 0.706)
+      if (f >= 1.29) this.progress = undefined
+    }
     f = this.model?.move(f, dt, still) ?? f
     if (this.lastFold === f) return
     this.lastFold = f
@@ -273,7 +316,7 @@ export class Binding {
   private atHand(Book:typeof PocketBook|undefined,prop:boolean):Shot{
     const t=this.t,w=t.world,ink=w.art.ink('HOUSE INSIDE')
     const book=Book?new Book(ink):undefined
-    const leaf=book?new Leaf(book.book,ink,w.structures.book,this.view!,()=>{this.dirty=true},true,this.previous):undefined
+    const leaf=book?new Leaf(book.book,ink,w.structures.book,this.view!,()=>{this.dirty=true},()=>this.cue('paper'),true,this.previous):undefined
     const paper=this.paper=new LetterPaper(w.art)
     let previous=0
     return {
@@ -331,7 +374,7 @@ export class Binding {
       turn && obj
         ? new Leaf(obj, w.art.ink('HOUSE INSIDE'), w.structures.book, this.view!, () => {
             this.dirty = true
-          }, false, this.previous, article.startsWith('projects/') || article === 'lab')
+          }, () => this.cue('paper'), false, this.previous, article.startsWith('projects/') || article === 'lab')
         : undefined
     const handle = post && room?.getObjectByName('Handstamp')
     const stamp = handle && obj ? w.structures.press?.(obj, handle) : undefined

@@ -85,7 +85,6 @@ function suspend(){
  last=0
 }
 reading.runtime={
- rustle:()=>sound.cue('paper'),
  here:()=>ready?{place:t.id,room:t.room,upstairs:!!t.upper}:undefined,
  guide,
  before(){

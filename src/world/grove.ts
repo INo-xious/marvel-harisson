@@ -121,7 +121,9 @@ export function wood(p:Painter,trees:Tree[]){
       // Prune a window between the bench and the branch under the falls.
       // Keep the taller fringe, and the same seed stream for later trees.
       const window=sx<-18&&sx>-22?1-smooth(.94,1.51,distance(sx,sz,-20.22,-4.04)):0
-      const clipped=bottom+lift*max(0,4.12-bottom)+window*max(0,2.91-bottom)+glade(sx,sz)*max(0,3.48-bottom)
+      const skirt=Math.max(Math.abs(sx)-27,sz-18,-sz-35)
+      const edge=skirt>0?smooth(0,2.5,skirt)*max(0,height(sx,sz)+2.38-bottom):0
+      const clipped=bottom+edge+lift*max(0,4.12-bottom)+window*max(0,2.91-bottom)+glade(sx,sz)*max(0,3.48-bottom)
       const len=h-(clipped-bottom)
       const w=R*u(.137,.31)
       if(len>.04)print(B,sx-d*sin(a),clipped,sz+d*cos(a),a,w,len,d,[end,rgb(color,.96)],HANG,P(.18*cos(a),.54,.2*sin(a)).normalize())

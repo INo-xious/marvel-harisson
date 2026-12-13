@@ -179,7 +179,9 @@ export function mountFolio(host:HTMLElement,page:string,{navigate,close,touch,po
     const action=view.querySelector<HTMLButtonElement>('.folio-object')!
     const next=model==='next'?reading.querySelector<HTMLAnchorElement>('.folio-inline a:last-child'):null
     if(next)action.querySelector<HTMLElement>('[data-action-name]')!.textContent=next.textContent
+    let turned=false
     action.onclick=async event=>{
+      if(turned&&event.detail){turned=false;return}
       if(invitation){find(invitation.to);return}
       if(model==='projects'){
         const chosen=view.querySelector<HTMLAnchorElement>('[data-previewed]')??view.querySelector<HTMLAnchorElement>('[data-project]')
@@ -313,18 +315,54 @@ export function mountFolio(host:HTMLElement,page:string,{navigate,close,touch,po
     // Project snapshots use the original, local work. Focusing a title
     // prints that photograph onto the bound page on the reading desk.
     if(story.id==='projects'){
-      for(const link of view.querySelectorAll<HTMLAnchorElement>('[data-project]')){
+      const links=Array.from(view.querySelectorAll<HTMLAnchorElement>('[data-project]'))
+      const choose=(link:HTMLAnchorElement)=>{
+        if(link.hasAttribute('data-previewed'))return
+        view.querySelector('[data-previewed]')?.removeAttribute('data-previewed')
+        link.dataset.previewed=''
+        action.setAttribute('aria-description',link.querySelector('span')?.textContent??'')
+        point()
+      }
+      for(const link of links){
         const picture=link.querySelector<HTMLImageElement>('img')
         if(picture)picture.onerror=()=>picture.remove()
-        const choose=()=>{
-          view.querySelector('[data-previewed]')?.removeAttribute('data-previewed')
-          link.dataset.previewed=''
-          point()
-        }
-        if(marked===link.dataset.project||(!marked&&!view.querySelector('[data-previewed]')))choose()
-        link.onfocus=choose
-        link.onpointerenter=e=>{if(e.pointerType==='mouse')choose()}
+        if(marked===link.dataset.project||(!marked&&!view.querySelector('[data-previewed]')))choose(link)
+        link.onfocus=()=>choose(link)
+        link.onpointerenter=e=>{if(e.pointerType==='mouse')choose(link)}
       }
+      const leaf=(delta:number,focus=false)=>{
+        const index=links.findIndex(a=>a.hasAttribute('data-previewed'))
+        const link=links[index+delta]
+        if(!link)return
+        choose(link)
+        if(focus)link.focus({preventScroll:true})
+        link.scrollIntoView({block:'nearest',behavior:'instant'})
+      }
+      // Swiping across the physical book browses the plates. Tapping
+      // without a drag still opens the selected project.
+      let start:{x:number,y:number,id:number}|undefined
+      action.onpointerdown=e=>{
+        if(!e.isPrimary||e.button!==0)return
+        start={x:e.clientX,y:e.clientY,id:e.pointerId}
+        turned=false
+        action.setPointerCapture(e.pointerId)
+      }
+      action.onpointercancel=()=>{start=undefined}
+      action.onpointerup=e=>{
+        if(start?.id!==e.pointerId)return
+        const x=e.clientX-start.x,y=e.clientY-start.y
+        start=undefined
+        turned=Math.hypot(x,y)>12
+        if(Math.abs(x)>34&&Math.abs(x)>1.23*Math.abs(y))leaf(x<0?1:-1)
+      }
+      const arrows=(e:KeyboardEvent)=>{
+        if(e.altKey||e.metaKey||e.ctrlKey||e.isComposing||reading.inert)return
+        if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return
+        e.preventDefault()
+        leaf(e.key==='ArrowRight'?1:-1,e.target!==action)
+      }
+      action.onkeydown=arrows
+      for(const link of links)link.onkeydown=arrows
     }
     prepareIndex(view,previous,point)
     point()

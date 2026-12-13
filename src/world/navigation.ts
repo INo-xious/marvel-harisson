@@ -37,11 +37,18 @@ export class Footpaths{
   for(const id of houses){
    const [X,Z]=places[id].house
    if(abs(x-X)>11||abs(z-Z)>11)continue
+   const [u,v]=localXZ(id,x,z)
+   // The shrine has rounded steps and no door swing. Leave room for
+   // shoulders round the lantern, following the curve of the paving.
+   if(id==='shrine'){
+    const [l,b,r,f]=plans.shrine.footprint
+    if(hypot(max(l-u,0,u-r),max(b-v,0,v-f))<.61+pad)return false
+    continue
+   }
    if(houseEdge(id,x,z)<.61+pad)return false
    // A standing viewpoint needs room for the whole door, especially
    // below the overhang of the tree, where the bark swells above the roots.
-   const [u,v]=localXZ(id,x,z)
-   if(v>-.16-pad&&v<pad+(id==='tree'?2.28:id==='shrine'?1.68:id==='tea'?1.25:1.94)
+   if(v>-.16-pad&&v<pad+(id==='tree'?2.28:id==='tea'?1.25:1.94)
      &&abs(u)<pad+(id==='mill'?1.28:2.28))return false
    const obs=plans[id].obstacles
    if(obs){

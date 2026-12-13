@@ -9,6 +9,9 @@ import { cedar, gilt, teal, Timber, walnut, cream, maple, quarter, dark } from '
 export function seat(host:HouseHost,floor:Floor,name:string,title:string,center:Vec,eye:Vec,target:Vec,size:Vec,reach=2.52){
   host.prop({
     floor,id:'room-seat-'+name,label:title,center,size,reach,
+    // Moth watches the black pieces from the walnut chair. A live
+    // predicate also handles a game that ended since this room opened.
+    enabled:name==='walnut'?()=>host.world.moth.at!=='chair':undefined,
     act:()=>{
       tap(host.audio(),132,.247,.038)
       host.focus({title,look:true,pose:{eye,target}})
@@ -54,19 +57,37 @@ export function restUntil(host:HouseHost) {
       const ui=document.createElement('section')
       ui.className='sleep-beneath'
       ui.innerHTML='<button data-close>'+glyph('return')+'Get up</button>'+
-        '<h2>Sleep until…</h2><div><button data-phase="morning">'+glyph('sun')+'Morning</button>'+
+        '<h2>Sleep until…</h2>'+
+        '<div role="group" aria-label="Weather when you wake" class="wake-weather">'+
+        '<span>Weather</span><button data-sky="auto">Changing</button><button data-sky="clear">Clear</button>'+
+        '<button data-sky="rain">Rain</button></div>'+
+        '<div><button data-phase="morning">'+glyph('sun')+'Morning</button>'+
         '<button data-phase="evening">'+glyph('moon')+'Evening</button></div>'
       root.appendChild(ui)
       const back=ui.querySelector<HTMLButtonElement>('[data-close]')!
       back.onclick=close
       back.focus({preventScroll:true})
       let waiting=false,fade=0,wake=0
+      let sky=host.world.weather.mode
+      const choices=ui.querySelectorAll<HTMLButtonElement>('[data-sky]')
+      const mark=()=>{
+        for(const b of choices)b.setAttribute('aria-pressed',String(b.dataset.sky===sky))
+      }
+      for(const b of choices)b.onclick=()=>{
+        if(waiting)return
+        sky=b.dataset.sky==='rain'?'rain':b.dataset.sky==='clear'?'clear':'auto'
+        mark()
+      }
+      mark()
       for(const b of ui.querySelectorAll<HTMLButtonElement>('[data-phase]')){
         b.onclick=()=>{
           if(waiting)return
           waiting=true
           const phase=b.dataset.phase==='morning'?'morning':'evening'
-          const light=()=>host.time(phase)
+          const light=()=>{
+            if(sky!==host.world.weather.mode)host.world.weather.set(sky)
+            host.time(phase)
+          }
           if(host.still){light();close();return}
           ui.dataset.rest='yes'
           fade=window.setTimeout(light,461)

@@ -85,7 +85,7 @@ function keepsake(b:Timber,what:Find,w:number){
       case 'pencils':
         for(let i=-2;i<=2;i++){
           const x=i*w*.093,dz=.011*Math.sin(i*7.813)
-          b.box([berry,gilt,teal,green,maple][i+2],x,.012,dz,.021,.021,.179)
+          b.box([berry,gilt,teal,green,'#554075'][i+2],x,.012,dz,.021,.021,.179)
           b.rock(parchment,x,.012,dz-.101,.011,.009,.022)
           b.rock(dark,x,.011,dz-.12,.006,.005,.008)
           b.box(brass,x,.014,dz+.084,.021,.021,.006)
@@ -155,8 +155,8 @@ export function drawers(host:HouseHost,id:House,room:Group,shell:Fittings) {
         title,
         pose:()=>{
           const aspect=innerWidth/innerHeight
-          const fov=Math.max(46,2*Math.atan((span*.55+.025)/(.774*aspect))*180/Math.PI)
-          return {eye:loc(i,.713,.557),target:loc(i,.048,.156),fov}
+          const fov=Math.max(46,2*Math.atan((span*.55+.025)/(.814*aspect))*180/Math.PI)
+          return {eye:loc(i,.816,.334),target:loc(i,.024,.159),fov}
         },
         setup(root,close){
           const ui=document.createElement('section')

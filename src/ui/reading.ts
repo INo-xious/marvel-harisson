@@ -1,4 +1,3 @@
-import {takePage,turnPage,finishTurn} from './turn'
 import {Overlay,focus} from './overlay'
 import type {Place} from '../geo'
 import type {ReadingSpot} from '../folio'
@@ -20,7 +19,6 @@ type Bookmark={x:number,y:number,page:string,lang:string,anchor?:string,region?:
 type Runtime={
  here:()=>ReadingSpot|undefined
  guide:(id:Place)=>void
- rustle:()=>void
  before:()=>void
  change:(turn?:'back'|'forward')=>void
  display:(page:string,view:HTMLElement,prop:boolean)=>void
@@ -220,12 +218,9 @@ class Reading {
  private async show(page:string,prop:boolean,back:boolean,reverse=false){
   const overlay=this.overlay,host=overlay.root,rev=++this.id
   const first=!this.page
-  const previous=host.querySelector<HTMLElement>('.folio-reading')
-  const changing=previous&&page&&page!=='chess'&&page!=='workbench'
+  const changing=!!host.querySelector('.folio-reading')&&page&&page!=='chess'&&page!=='workbench'
   const chapters=Object.keys(titles)
   const backwards=back?reverse:chapters.indexOf(page.split('/')[0])<chapters.indexOf(this.page.split('/')[0])
-  finishTurn(host)
-  const turn=changing?takePage(host,previous,backwards):undefined
   this.leaving=false
   this.cleanup?.();this.cleanup=undefined
   delete host.dataset.reading
@@ -277,7 +272,7 @@ class Reading {
     host.dataset.reading=page
     return
    }
-   this.runtime?.change(turn?(backwards?'back':'forward'):undefined)
+   this.runtime?.change(changing?(backwards?'back':'forward'):undefined)
    // A second dynamic import still yields to the browser. Once the book
    // is open, replace its text before an empty sheet can be painted.
    const mod=this.folio??=await import('../folio')
@@ -291,11 +286,6 @@ class Reading {
    host.dataset.reading=page
    this.cleanup=mod.mountFolio(host,page,options)
    if(back)this.restore(rev)
-   if(turn){
-    const face=host.querySelector<HTMLElement>('.folio-reading')!
-    turnPage(host,turn,face)
-    this.runtime?.rustle()
-   }
    // Reading, language and links work independently of scenery. A direct
    // visitor can start on a printed page while the village is being built.
    const view=host.querySelector<HTMLElement>('.folio')!

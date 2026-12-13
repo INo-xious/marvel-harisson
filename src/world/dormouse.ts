@@ -24,6 +24,8 @@ export class Dormouse{
  private observer=P()
  private since=-1
  private bearing=0
+ private curiosity=0
+ private out=false
  private startle=0
  private close=false
  private raise=0
@@ -108,11 +110,17 @@ export class Dormouse{
  }
  step(t:number,eye:T.Vector3,watching:boolean,still:boolean){
   const {root,observer,coat,hands,head,snout,eyes}=this
-  root.visible=watching
-  if(!watching){this.since=-1;return}
   observer.subVectors(eye,entrance)
   const range=observer.length()
   const yaw=clamp(atan2(observer.dot(right),observer.dot(outward)),-.99,.99)
+  // The log stays empty across the clearing. Hysteresis leaves plenty
+  // of time to retreat while the hollow is still drawn. The view angle
+  // controls culling, never a hard reveal in the middle of a pan.
+  if(range>5.73||!watching)this.out=false
+  else if(range<4.76)this.out=true
+  if(!this.out&&this.curiosity===0){
+   root.visible=false;this.since=-1;this.raise=this.holding=0;return
+  }
   if(this.since<0){
    this.since=t;this.last=t;this.startle=-4
    this.holding=this.raise=0;this.bearing=yaw*.64
@@ -121,26 +129,34 @@ export class Dormouse{
   const dt=min(.07,max(0,t-this.last));this.last=t
   if(!this.close&&range<2.08){this.close=true;this.startle=t}
   if(range>2.68)this.close=false
+  this.curiosity=still?(this.out?1:0):clamp(this.curiosity+dt*(this.out?.711:-1.134))
+  const q=this.curiosity
+  // Travel below the floor of the hollow before the ear tips come
+  // up through the opening. Pause to listen, then lean out to sniff.
+  const ears=smooth(.04,.4,q),peek=smooth(.29,.62,q),lean=smooth(.68,.985,q)
+  const tip=peek*(1-lean)
+  root.visible=q>.021
   const time=t-this.since
   const alarm=still?0:smooth(0,.162,t-this.startle)*(1-smooth(.36,.986,t-this.startle))
-  const rise=still?1:smooth(.129,1.06,time)-.049*sin(12*time)*smooth(.51,.91,time)*(1-smooth(.91,1.39,time))
+  const rise=.21*ears+.44*peek+.35*lean
   const a=still?2.92:time%8.73
-  const show=smooth(1.28,2.32,a)*(1-smooth(5.78,6.986,a))
+  const show=lean*smooth(1.49,2.37,a)*(1-smooth(5.78,6.986,a))
   const nibbles=smooth(2.17,2.53,a)*(1-smooth(3.79,4.49,a))
   const bite=still?0:nibbles*(.5+.5*sin(t*25.74))
   const gaze=still?0:smooth(4.71,5.29,a)*(1-smooth(6.36,6.91,a))
   const breath=still?0:.005*sin(t*4.72)
   this.bearing=mix(this.bearing,yaw,still?1:1-Math.exp(-dt*6))
   this.raise=rise;this.holding=show
-  coat.position.set(0,-.116+.121*rise+breath-.044*alarm,-.34+.407*rise-.191*alarm)
+  coat.position.set(-.04*tip,-.813+.375*ears+.286*peek+.157*lean+breath-.044*alarm,
+   -.54+.134*ears+.11*peek+.295*lean+.068*smooth(.54,.88,q)-.191*alarm)
   coat.rotation.y=this.bearing*.471
-  head.position.set(0,.031+.022*gaze-.009*bite,.016)
+  head.position.set(.014*tip,.031+.034*tip+.022*gaze-.009*bite,.016+.043*tip)
   head.rotation.set(-.041-.26*gaze+.077*show+.071*bite-.056*alarm,
-    this.bearing*.616+.238*gaze,.142*gaze-.086*show+.012*bite,'YXZ')
+    this.bearing*.616+.238*gaze,.192*tip+.142*gaze-.086*show+.012*bite,'YXZ')
   snout.rotation.x=still?0:.121*sin(t*18.27)+bite*.112
   const blink=still?0:Math.max(smooth(.988,1,cos(2.326*t+.5)),smooth(.981,1,cos(4.71*t+.45))*nibbles)
   eyes.scale.y=1-.94*blink
-  hands.position.set(.016*show,-.23+.091*show+.006*bite,.137+.057*show+.006*bite)
+  hands.position.set(.016*show,-.23+.091*show+.006*bite+.052*(1-lean),.137+.057*show+.006*bite-.186*(1-lean))
   hands.rotation.set(-.182+show*.238-.071*bite,.226*show,-.112-.331*show+.038*bite)
   hands.updateMatrix()
   for(let i=0;i<2;i++){

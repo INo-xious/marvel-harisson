@@ -1,5 +1,5 @@
 import type * as T from 'three'
-import {TAU,random} from '../geo'
+import {TAU,random,height as ground,smooth} from '../geo'
 import {P,rgb,type Brush} from './mesh'
 const {sin,cos}=Math
 
@@ -28,7 +28,12 @@ export function fir(wood:Brush,boughs:Brush,needles:Brush|undefined,mid:T.Vector
    const a=start+TAU*(i+u(-.18,.21))/layers+j*2.39
    const c=cos(a),s=sin(a)
    const L=radius*u(.71,1.21)*(1+slant*c),w=L*u(.397,.673)
-   const Y=y+H+height*u(-.058,.052)*thickness
+   const natural=y+H+height*u(-.058,.052)*thickness
+   // Prune the underside of low firs on the steep walkable banks. A
+   // branch rooted downhill can otherwise intersect the camera uphill.
+   const perimeter=Math.max(Math.abs(mid.x)-26,mid.z-16,-mid.z-35)
+   const Y=perimeter<=0||j>2?natural:Math.max(natural,
+    ground(mid.x+c*L,mid.z+s*L)+2.61*smooth(0,3.5,perimeter))
    const rise=height*(.125+.045*thickness)
    const bend=u(-.21,.24)
    const Q=(dist:number,dy:number,side:number)=>P(base.x+L*c*dist-w*s*(side+dist*bend),Y+rise*dy,base.z+L*s*dist+w*c*(side+dist*bend))
