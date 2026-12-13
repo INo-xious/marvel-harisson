@@ -161,7 +161,7 @@ export function fishing(ctx: PlayContext): Session {
     records.release()
     sync(
       keep?'Saved for Moth in your satchel. Offer it next time you meet.':
-      share
+      onJetty&&!ctx.reduced()?'Moth sniffs the '+(id?'trout':'dace')+'.':share
         ? fed
           ? 'Moth purrs and settles in beside you.'
           : 'Moth left moonflower seeds for you.'

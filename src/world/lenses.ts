@@ -45,9 +45,9 @@ export function activityView(id:Activity,place:Place,current:Lens,inHouse?:House
  }
  if(id==='mill'&&inHouse==='mill')return localLens('mill',n?[-2.07,1.92,-2.19]:[-2.11,1.75,-2.75],[-1.92,1.33,-4.36],n?63:50,day)
  if(id==='arm'&&inHouse==='mill'){
-  const eye=[1.77,1.86,n?-2.52:-2.76]
-  const fov=Math.max(innerHeight<504?67:56,2*Math.atan(.908/(2.16*innerWidth/innerHeight))*180/PI)
-  return localLens('mill',eye,[1.55,n?1.65:1.534,-4.681],fov,day)
+  const aspect=innerWidth/innerHeight
+  const fov=Math.max(innerHeight<504?57:49,2*Math.atan(.46/aspect)*180/PI)
+  return localLens('mill',[3.236,2.467,-3.148],[1.623,1.466,-4.614],fov,day)
  }
  if(id==='sky'){
   const target=plans.observatory.inside!.anchors.Telescope

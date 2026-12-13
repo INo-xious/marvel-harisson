@@ -86,16 +86,33 @@ export function makePalette(ctx: BaseAudioContext) {
     }
   })
 
-  const purr = sample(1.97, a => {
-    let phase = 0, fur = 0
-    for (let i = 0; i < a.length; i++) {
-      const t = i / rate
-      phase += TAU * (24 + 1.52 * Math.sin(t * 3.6) + .39 * Math.sin(t * 21)) / rate
-      const breath = (.53 + .47 * Math.sin(t * 6.8 - 1)) * smooth(0, .09, t) * smooth(1.95, 1.45, t)
-      fur += .08 * (white() - fur)
-      const pulse = .5 + .5 * Math.sin(phase)
-      a[i] = breath * (.13 * Math.cos(phase * 2) + .29 * Math.sin(phase * 4) +
-        .12 * Math.cos(phase * 5) + .72 * fur) * pulse
+  // The live stage replaces these two buffers with Moth's recordings
+  // after sound is enabled. On a failed fetch keep a breath of soft fur
+  // with irregular little pulses, without a sustained oscillator.
+  const purr = sample(2.54, a => {
+    const {range}=random(5361)
+    let body=0, air=0, phase=0, pace=24, weight=1
+    for(let i=0;i<a.length;i++){
+      const t=i/rate, exhale=smooth(.8,1.09,t)*(1-smooth(1.69,1.93,t))
+      if((phase+=pace/rate)>=1){
+        phase-=1;pace=range(21.8,26.4)-exhale*1.4;weight=range(.63,1)
+      }
+      const breeze=white()
+      body+=(breeze-body)*.058
+      air+=(breeze-air)*.26
+      const breath=smooth(0,.19,t)*smooth(2.54,1.97,t)*(1-.76*Math.pow(Math.abs(Math.sin(3.51*t-1.33)),9))
+      const pulse=Math.exp(-43*(phase-.22)**2)
+      a[i]=breath*(.25+weight*pulse)*(.63*body+(.066+.11*exhale)*(air-body))
+    }
+  })
+  const mew = ctx.createBuffer(1,1,rate)
+  // A pair of light, damped lip noises. One trigger per actual bite.
+  const nibble=sample(.178,a=>{
+    let lip=0
+    for(let i=0;i<a.length;i++){
+      const t=i/rate, first=Math.exp(-((t-.024)**2)*4800),second=Math.exp(-((t-.098)**2)*2800)
+      lip+=.29*(white()-lip)
+      a[i]=.52*lip*(first+.49*second)+.064*second*Math.sin(TAU*(405-543*t)*t)
     }
   })
 
@@ -300,7 +317,7 @@ export function makePalette(ctx: BaseAudioContext) {
         .044 * Math.sin(11 * rotor) + .28 * bearing) * (.91 + .09 * Math.sin(rotor))
     }
   }, true)
-  return { strings, chime, knock, tooth, creak, purr, canopy, brook, hearth, roof, ripple, lark, thrush, cricket, cup, beckon, reply, spray, seeds, snip, motor }
+  return { strings, chime, knock, tooth, creak, purr, mew, nibble, canopy, brook, hearth, roof, ripple, lark, thrush, cricket, cup, beckon, reply, spray, seeds, snip, motor }
 }
 
 // A short, diffuse stereo response for close sounds. Early returns from

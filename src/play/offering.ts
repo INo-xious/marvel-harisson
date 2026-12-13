@@ -1,9 +1,9 @@
 import * as T from 'three'
 import {mix,smooth} from '../geo'
 import {Brush,P} from '../world/mesh'
-import {slide,type Companion,type Offering} from '../world/companion'
+import {chews,mouth,pawDelay,slide,supperPose,type Companion,type Offering} from '../world/companion'
 import {seedPacket} from '../world/tools'
-import type {Swimmer} from './swimmers'
+import {Swimmer} from './swimmers'
 import type {SceneView} from './views'
 
 const {sin,PI}=Math
@@ -28,8 +28,63 @@ function setting(view:SceneView,host:T.Group){
    leaf.bar('#d6b766',x,y,.006)
   }
  }
- leaf.rock('#466039',-.057,.188,.605,.15,.007,.048,undefined,2)
  leaf.end(view.art.ink('HOUSE'),host,'Leaves on the coil',false)
+}
+
+const lip=P(),offset=P(),bitePose=new T.Quaternion(),angle=new T.Euler()
+
+// Drive both ways of sharing a catch from the head joint after the current
+// pose is solved. Draw the actual fish into the moving mouth in three tugs.
+class Mouthful{
+ private count=0
+ private content=false
+ constructor(private view:SceneView,private moth:Companion,private fish:Swimmer){}
+ frame(meal:Offering){
+  const {age:t,hand,still}=meal
+  const {mesh,bite}=this.fish,{ctx}=this.view
+  const {jaw,swallow,taken}=supperPose(t)
+  if(t>2.34){
+   mesh.visible=false
+   if(!this.content&&(t>2.531||still)){
+    this.content=true;ctx.sound('purr')
+    const label=ctx.stage.querySelector?.('.wbp-line')
+    if(label&&!still)label.textContent=hand&&meal.first?'Moth left moonflower seeds for you.':meal.first?'Moth nudges a packet of moonflower seeds your way.':'Moth licks his nose and purrs.'
+   }
+   return
+  }
+  if(this.count<chews.length&&t>=chews[this.count]+.088)ctx.sound('nibble',this.count++)
+  const f=smooth(hand?.048:1.019,1.285,t)
+  if(!f)return
+  const body=this.moth.sleep.visible?this.moth.sleep:this.moth.cat
+  const head=body.getObjectByName('Moth · watch')!
+  head.localToWorld(lip.set(...mouth))
+  bite.value=.489-taken
+  bitePose.copy(body.quaternion).multiply(bitePoseFromAngles(jaw,swallow,t))
+  mesh.quaternion.slerp(bitePose,f)
+  offset.set(-bite.value*mesh.scale.x,0,0).applyQuaternion(mesh.quaternion)
+  mesh.position.lerp(lip.add(offset),f)
+  this.fish.bend(t*12,.081*jaw+.112*swallow,1)
+ }
+}
+const localBite=new T.Quaternion()
+function bitePoseFromAngles(jaw:number,swallow:number,t:number){
+ return localBite.setFromEuler(angle.set(-.21+.084*Math.sin(7*t),.77-.106*jaw,.18+.16*swallow-.117*jaw,'YXZ'))
+}
+
+export function byHand(view:SceneView,moth:Companion,id:0|1,first:boolean){
+ const fish=new Swimmer(id,view)
+ const meal=view.host.offering={age:view.ctx.reduced()?4.33:0,still:view.ctx.reduced(),trout:id===1,first,hand:true}
+ const feeding=new Mouthful(view,moth,fish)
+ const body=moth.sleep.visible?moth.sleep:moth.cat
+ const start=body.localToWorld(P(moth.sleep.visible?-.16:.083,moth.sleep.visible?.181:.288,.621))
+ const rotation=body.quaternion.clone().multiply(new T.Quaternion().setFromEuler(new T.Euler(-.31,.227,.012)))
+ fish.mesh.scale.setScalar(id?.313:.281)
+ view.tick=()=>{
+  fish.mesh.position.copy(start)
+  fish.mesh.quaternion.copy(rotation)
+  feeding.frame(meal)
+ }
+ view.tick(0)
 }
 
 // No saved "feeding" timer. Once a catch is shared the gift is already
@@ -47,7 +102,7 @@ export class Supper{
  private guest?:Swimmer
  private size=1
  private meal?:Offering
- private sounded=false
+ private feeding?:Mouthful
  private offered=false
  private nextPet=0
  private packetTarget=document.createElement('button')
@@ -94,8 +149,9 @@ export class Supper{
   const {camera,ctx,group,host}=this.view
   const {mesh}=fish
   this.guest=fish
-  this.meal=host.offering={first,trout:fish.id===1,age:ctx.reduced()?3.7:0,still:ctx.reduced()}
-  this.sounded=this.offered=false
+  this.meal=host.offering={first,trout:fish.id===1,age:ctx.reduced()?4.33:0,still:ctx.reduced()}
+  this.feeding=new Mouthful(this.view,this.moth,fish)
+  this.offered=false
   this.hidden=group.children.filter(o=>o!==mesh&&o!==this.group&&o.visible)
   this.hidden.forEach(o=>o.visible=false)
   this.group.visible=true
@@ -107,12 +163,18 @@ export class Supper{
   this.startQ.copy(camera.quaternion).invert().multiply(mesh.quaternion)
   this.down.set(-.06,.224,.61).applyQuaternion(this.group.quaternion).add(this.group.position)
   this.catTarget.hidden=false
+  // The reduced-motion swap finishes now. Project the gift only after
+  // the camera and the cat have reached their matching poses.
+  if(this.meal.still)mesh.visible=false
  }
  finish(){
   if(!this.guest)return
   this.hidden.forEach(o=>o.visible=true)
   this.hidden=[]
   this.guest.mesh.scale.setScalar(this.size)
+  this.guest.bite.value=1
+  this.guest.mesh.visible=true
+  this.feeding=undefined
   this.guest=undefined
   this.group.visible=false
   this.packetTarget.hidden=this.catTarget.hidden=true
@@ -137,10 +199,8 @@ export class Supper{
   this.mat.position.set(-.322-.112*drift,.028,.216+.294*drift)
   this.mat.rotation.set(-PI*.5,0,-.089-.121*drift,'YXZ')
   this.packetTarget.hidden=!first
-  if(!this.sounded&&t>.745){
-   this.sounded=true;ctx.sound('purr')
-  }
-  if(first&&!this.offered&&t>1.776){
+  this.feeding?.frame(this.meal)
+  if(first&&!this.offered&&t>1.776+pawDelay){
    this.offered=true;ctx.sound('pluck',4)
   }
  }

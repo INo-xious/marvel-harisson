@@ -149,6 +149,9 @@ export class Gear {
    }
    if(id==='river-post')afford('Find Riverside Walk',()=>host.io.guide('river'),'guide')
    if(id==='rain-chime'){
+    if(host.sluice.listening&&host.sluice.sealed)afford('Ring by the roots',()=>{
+     host.close();host.act('rain-answer')
+    },'echo')
     const rain=host.world.weather.mode!=='rain'
     afford(rain?'Call the rain':'Clear the sky',()=>{
      host.close()

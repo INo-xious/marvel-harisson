@@ -1,5 +1,5 @@
 import {fallback as showFallback,motionChoice,firstActivity,firstDoor} from './entry'
-import {progress,reveal} from './ui/loading'
+import {dawn,progress,reveal} from './ui/loading'
 import {reading} from './ui/reading'
 import {validPlace,plans,places,type Place,type House,isHouse,type Vec,clamp} from './geo'
 import {glyph} from './ui/glyphs'
@@ -28,6 +28,8 @@ let followReflection=false,carryingSeeds=false
 const player=createPlay({
  root:overlay.root,
  views:()=>world?.views,garden:()=>world?.garden,moth:()=>world?.moth,
+ workbench:ctx=>world.structures.workbench?.(ctx)??{},
+ collect:(id,name,detail)=>t.life?.collect(id,name,detail),
  casement:()=>world?.structures.casement,
  change:s=>{if(world)world.apply(s);syncPacket(s);redraw=true},
  pauseChanged:()=>{suspend();redraw=true},
@@ -73,7 +75,7 @@ function soundUI(){
 let roomWait=0
 function suspend(){
  const hidden=document.hidden
- const quiet=overlay.open&&!['play','chess','furnishing'].includes(overlay.kind)&&!binding?.shot
+ const quiet=overlay.open&&!['play','chess','furnishing','satchel','hollow'].includes(overlay.kind)&&!binding?.shot
  player.pause(hidden)
  const paused=!ready||hidden||player.suspended
  // Releasing a desk to borrow the next one can take a few frames. Let the
@@ -89,7 +91,7 @@ reading.runtime={
  here:()=>ready?{place:t.id,room:t.room,upstairs:!!t.upper}:undefined,
  guide,
  before(){
-  if(player.active||leaveChess||overlay.kind==='furnishing'||overlay.kind==='satchel'||overlay.kind==='nearby')close()
+  if(player.active||leaveChess||overlay.kind==='hollow'||overlay.kind==='furnishing'||overlay.kind==='satchel'||overlay.kind==='nearby')close()
   if(ready){
    t.cancelWait()
    t.life?.gear.lower()
@@ -102,7 +104,7 @@ reading.runtime={
   const chess=page==='chess'
   const room=chess?'library':'mill'
   const [model,table]=await Promise.all([world.structures.load(room,true),chess?import('./chess'):undefined])
-  const prop=model.getObjectByName(chess?'ChessBoard':'ArmStar')
+  const prop=model.getObjectByName(chess?'ChessBoard':'Clockwork wren')
   if(!ready||!prop)throw Error('The model could not open')
   return leave=>{
    const dispose=()=>{
@@ -120,7 +122,7 @@ reading.runtime={
       close:leave,sound:(key,pan)=>sound.cue(key,pan),reduced
      })
     }else{
-     overlay.show('play','Brass star')
+     overlay.show('play','Clockwork wren')
      player.open('arm')
     }
     suspend()
@@ -168,6 +170,10 @@ async function chess(){
  }
 }
 function close(restore=true){
+ if(overlay.kind==='hollow'&&t?.life){
+  t.life.sluice.visit?.dispose()
+  t.life.sluice.visit=undefined
+ }
  if(['furnishing','satchel','nearby'].includes(overlay.kind))t?.life?.dismiss()
  if(leaveChess){leaveChess();leaveChess=undefined;world.dirty=true}
  if(player.active){player.close();t.togglePlay()}
@@ -192,7 +198,7 @@ async function openPlay(activity:Activity,entry?:'reflection'|'close'){
  }
  if(player.active)player.close()
  t.togglePlay(activity)
- const title:Record<Activity,string>={fish:'Fishing',cat:'Moth',journal:'Field journal',garden:'Garden',sky:'Telescope',tree:'The ancient tree',tea:'Tea House',mill:'Waterworks',shrine:'Forest shrine',arm:'Brass star',paint:'Paint the brook'}
+ const title:Record<Activity,string>={fish:'Fishing',cat:'Moth',journal:'Field journal',garden:'Garden',sky:'Telescope',tree:'The ancient tree',tea:'Tea House',mill:'Waterworks',shrine:'Forest shrine',arm:'Clockwork wren',paint:'Paint the brook'}
  overlay.show('play',title[activity])
  followReflection=entry==='reflection'
  try{player.open(activity,entry==='close'?'close':undefined)}finally{followReflection=false;if(activity==='garden')carryingSeeds=false}
@@ -328,7 +334,7 @@ function action(key:string){
  if(key.startsWith('step-')){t.jump(+key.split('-')[1]);return}
  if(key.startsWith('door-')){const id=key.slice(5);if(validPlace(id)&&isHouse(id))void enter(id);return}
  if(key.startsWith('weather-')||key.startsWith('gfx-')||['day','sunset','night','auto','still','flow'].includes(key)){applySetting(key);return}
- if(key==='arm'&&!world.structures.inside.get('mill')?.getObjectByName('ArmStar')){
+ if(key==='arm'&&!world.structures.workbench){
   reading.navigate('lab');return
  }
  if(['fish','cat','journal','garden','mill','sky','tea','shrine','tree','arm','paint'].includes(key)){openPlay(key as Activity);return}
@@ -414,12 +420,21 @@ function render(now:number){
  // A chapter supplies its own view and never waits for the walk.
  if(opening&&ready){
   opening=false
-  reveal(reduced||reading.open)
+  const wing=world.magic.guide.m.position.clone()
+  reveal(reduced||reading.open,()=>{
+   wing.copy(world.magic.guide.m.position).project(world.camera)
+   return {x:(wing.x+1)*innerWidth*.5,y:(1-wing.y)*innerHeight*.5}
+  })
  }
 }
 function frame(now:number){
  const dt=last?Math.min(.067,(now-last)/1000):1/60
  last=now
+ if(overlay.kind==='hollow'&&t.life?.sluice.visit){
+  t.life.sluice.visit.frame(dt)
+  if(sound.enabled)sound.step(dt,{x:-27,z:-3,day:1,rain:0,moving:0,place:'river',indoors:true,mill:false,playing:''})
+  return
+ }
  t.life?.directions.frame(dt,overlay.open||!!t.boat||!!t.rest||t.crossing)
  if(reading.open&&!reading.playing){
   binding?.frame(dt)
@@ -438,7 +453,12 @@ function frame(now:number){
   return
  }
  const menu=overlay.open&&!['play','chess','furnishing'].includes(overlay.kind)
- if(menu&&!redraw&&!world.map.moving&&!t.life?.gear.moving)return
+ // Freeze the walk while browsing the bag, but keep scheduling the score
+ // and ambient details even on frames that need no new canvas drawing.
+ if(menu&&!redraw&&!world.map.moving&&!t.life?.gear.moving){
+  if(overlay.kind==='satchel'&&sound.enabled)listen(dt,world.camera.position.x,world.camera.position.z,t.light,0)
+  return
+ }
  if(player.suspended&&!redraw)return
  if(!menu&&!player.suspended)t.update(dt,overlay.kind==='chess'||overlay.kind==='furnishing')
  t.life?.tick(menu||player.suspended?0:dt)
@@ -458,13 +478,19 @@ function frame(now:number){
  const idle=reduced&&!overlay.open&&!t.motion
  hud.title(reduced)
  const pose=idle?[...cam.eye,...cam.target,cam.fov,cam.day,cam.mist,world.room,world.restored].join('/'):''
- if(!idle||redraw||world.dirty||pose!==lastPose)world.draw(cam,menu||player.suspended?0:dt,reduced)
+ if(!idle||redraw||world.dirty||pose!==lastPose){
+  const view=dawn&&!reduced?{...cam,day:cam.day+(1-cam.day)*dawn}:cam
+  world.draw(view,menu||player.suspended?0:dt,reduced)
+ }
  lastPose=pose
  if(world.map.moving)world.map.draw(world.render,dt)
  hud.update()
  t.aimUpdate?.()
- sound.step(dt,{x:cam.eye[0],z:cam.eye[2],day:cam.day,rain:world.rain,moving:t.speed,place:t.id,indoors:world.indoors,mill:player.state.mill,playing:player.active||''})
+ listen(dt,cam.eye[0],cam.eye[2],cam.day,menu?0:t.speed)
  redraw=false
+}
+function listen(dt:number,x:number,z:number,day:number,moving:number){
+ sound.step(dt,{x,z,day,rain:world.rain,moving,place:t.id,indoors:world.indoors,mill:player.state.mill,playing:player.active||''})
 }
 function fallback(){
  ready=false
@@ -482,7 +508,7 @@ soundUI()
 document.addEventListener('click',ev=>{
  const target=ev.target as Element
  if(ev.defaultPrevented||reading.open)return
- if(target===overlay.root&&overlay.kind!=='play'&&overlay.kind!=='furnishing'){close();return}
+ if(target===overlay.root&&overlay.kind!=='play'&&overlay.kind!=='furnishing'&&overlay.kind!=='hollow'){close();return}
  const a=target.closest<HTMLElement>('[data-do]')
  if(a&&a.getAttribute('aria-disabled')!=='true'){
   // WebKit can leave the body focused after a pointer click. Save the

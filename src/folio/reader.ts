@@ -259,7 +259,7 @@ export function mountFolio(host:HTMLElement,page:string,{navigate,close,touch,po
         action.dataset.find=invitation.to
         action.onclick=()=>find(invitation.to)
       }
-      if(!chess)demo.append(jp?'水車小屋のアームを操作して、部品を仕分けてみてください。動作の記録と再生もできます。':'At the mill you can guide the arm, sort castings into their moulds and play back the moves. ')
+      if(!chess)demo.append(jp?'水車小屋のロボットアームで真鍮のホタルを3匹つかまえると、からくりのミソサザイが飛び立ちます。':'Use the arm at the mill to catch three brass fireflies and wake the clockwork wren. ')
       action.textContent=invitation?.title??(chess?(jp?'図書館でチェスを指す（英語）':'Play at the library table'):(jp?'アームを動かす（英語）':'Try the arm'))
       const intro=reading.querySelector('.folio-detail .folio-intro')!
       if(chess){

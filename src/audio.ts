@@ -45,7 +45,18 @@ export function createAudio() {
         silence()
         return
       }
-      stage ??= makeStage(device)
+      if(!stage){
+        const active=stage=makeStage(device)
+        // Never wait on an animal sound to start the score. The decode
+        // belongs to this graph and cannot start a voice on its own.
+        for(const [id,name] of [['purr','breath'],['mew','hello']] as const){
+          void fetch('/audio/moth-'+name+'.mp3').then(async response=>{
+            if(!response.ok)return
+            const clip=await device.decodeAudioData(await response.arrayBuffer())
+            if(!disposed&&stage===active)active.voice(id,clip)
+          }).catch(()=>{})
+        }
+      }
       stage.fade(true, device.currentTime)
       live = true
     } catch (err) {

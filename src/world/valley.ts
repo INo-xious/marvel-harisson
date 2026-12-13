@@ -91,13 +91,13 @@ export class Valley{
   this.garden.apply(s);this.mill.set(s.mill);this.views.apply(s)
   this.structures.unlock(s.shrine)
  }
- async start(room?:House,complete?:(stage:Scenery)=>void){
+ async start(room?:House,complete?:(stage:Scenery,fraction?:number)=>void){
   // Send a direct visitor's room first. It can arrive alongside the
   // ground. The binding shares the request, including its failure path.
   const visit=room?this.structures.load(room,true).catch(()=>undefined):undefined
   await Promise.all([
-   installBridge(this.art).then(()=>complete?.('bridge')),
-   this.structures.load('cottage').then(()=>complete?.('cottage')),
+   installBridge(this.art,f=>complete?.('bridge',f)).then(()=>complete?.('bridge')),
+   this.structures.load('cottage',false,f=>complete?.('cottage',f)).then(()=>complete?.('cottage')),
    this.landscape(complete)
   ])
   const rest=()=>{for(const id of available as House[])if(id!=='cottage')void this.exterior(id)}
@@ -164,6 +164,9 @@ export class Valley{
  }
  draw(lens:Lens,realTime:number,still=false){
   const dt=still?0:realTime
+  const ripple=this.views.active?.moonlight?.frame(realTime,this.finish)
+  const indoors=this.indoors&&!ripple
+  if(ripple)lens=ripple.lens
   const {day,mist}=lens
   this.time+=dt
   this.weather.frame(realTime,still)
@@ -185,7 +188,8 @@ export class Valley{
   this.trail.step(this.time,cam.position,this.indoors,this.garden.visitors,this.garden,still)
   const fishing=!!this.views.active?.ctx.stage.closest('[data-activity="fish"]')
   this.brook.u.silver.value=silver?(fishing?.22:1):0
-  this.pool.step(this.time,cam.position,silver&&!fishing&&!this.indoors)
+  this.brook.u.sketch.value=ripple?smooth(.266,1.568,ripple.age):1
+  this.pool.step(this.time,cam.position,silver&&!fishing&&!indoors,ripple,this.brook.u.koiRings.value)
   this.drift.update(this.time,cam.position,this.indoors,this.restored,day)
   this.bird.update(this.time,cam.position,this.indoors,still)
   const tilt=this.views.skyTilt
@@ -196,14 +200,14 @@ export class Valley{
   const watching=!this.indoors&&visitHollow(cam.position,this.forward)
   if(watching)this.dormouse??=new Dormouse(this.art)
   this.dormouse?.step(this.time,cam.position,watching,still)
-  this.art.time(this.time,{day,mist,inside:this.indoors},cam.position,this.forward)
+  this.art.time(this.time,{day,mist,inside:indoors},cam.position,this.forward)
   if(!still&&this.quality.measure(realTime))this.resize()
   const q=this.quality.setup
   if(this.dirty){this.art.bake(this.render,q.shadow);this.dirty=false}
   const sill=this.garden.guide.active&&this.level!=='low'
   if(sill)this.sill??=new SillLight()
   this.sill?.draw(this.render,this.art,this.trail.flock,sill?(this.level==='high'?1280:832):0,lens.focus?.[1])
-  if(this.brook.needsReflection(cam,this.indoors,still||this.n%q.stride===0)){
+  if(this.brook.needsReflection(cam,indoors,still||this.n%q.stride===0)){
    this.weather.beforeMirror()
    this.brook.reflect(this.render,cam,q.detail)
    this.weather.afterMirror(still)

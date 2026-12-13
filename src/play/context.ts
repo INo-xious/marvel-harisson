@@ -22,6 +22,8 @@ export type Cue =
   | 'steep'
   | 'porcelain'
   | 'purr'
+  | 'mew'
+  | 'nibble'
   | 'turn'
   | 'star'
   | 'dab'
@@ -38,6 +40,8 @@ export interface PlayOptions {
   carryingSeeds?: () => boolean
   takeSeeds?: () => void
   views?: () => import('./views').PlayViews | undefined
+  workbench?: (ctx:PlayContext)=>Session
+  collect?: (id:string,label:string,detail:string)=>void
   garden?: () => import('../world/garden').Garden | undefined
   casement?: () => import('../world/casement').Casement | undefined
   moth?: () => import('../world/companion').Companion | undefined

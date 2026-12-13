@@ -1,0 +1,27 @@
+.in-hollow #world > :not(#landscape){visibility:hidden!important}
+.under-hill{touch-action:none;user-select:none;-webkit-user-select:none}
+.under-hill .hollow-play,.blue-hour{position:absolute;inset:0;overflow:hidden}
+.under-hill .hollow-play{opacity:0}
+.blue-hour{
+ --flight:0;background:radial-gradient(ellipse 70% 84% at 53% 74%,#16466a 0%,#152b52 38%,#091026 80%,#070d20 100%);
+ color:#f3fcf6;display:grid;align-items:center;text-align:center;pointer-events:none
+}
+.blue-hour h1{margin:0 12px 6vh;font:500 clamp(33px,6.1vw,102px)/1.05 var(--display);text-shadow:0 2px 16px #000e20}
+.blue-hour .crossing{bottom:29%}
+.blue-hour .thread{background:#9fd8ff40}
+.blue-hour .silk{background:linear-gradient(90deg,#5478c2,#80dcf9,#ebfff7);box-shadow:0 0 12px #8ed2ff}
+.blue-hour .thread:after,.blue-hour .thread:before{background:#cffcff;box-shadow:0 0 12px #67b8ff}
+.blue-hour .silkmoth{animation:float-silk 2.4s ease-in-out infinite,moon-indigo 1.13s both}
+@keyframes moon-indigo{from{filter:none}to{filter:hue-rotate(152deg) brightness(1.27)}}
+.seed-lights{position:absolute;inset:0}
+.seed-lights i{
+ position:absolute;width:4px;height:4px;border-radius:50%;
+ background:#d6fbff;box-shadow:0 0 8px 2px #70defbaa,0 0 21px 5px #6894ed77;
+ animation:moon-seed 5.1s ease-in-out infinite alternate
+}
+@keyframes moon-seed{
+ from{opacity:.14;transform:translate(-9px,17px)}
+ to{opacity:.97;transform:translate(24px,-42px)}
+}
+.under-hill[data-passage=return] .blue-hour>*{display:none}
+@media(prefers-reduced-motion:reduce){.blue-hour *{animation:none!important;transition:none!important}}

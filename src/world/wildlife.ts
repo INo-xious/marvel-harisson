@@ -175,8 +175,10 @@ export class Trail{
 export class MoonPool{
  private root=new T.Group()
  private koi:Swimmer
+ private glints?:T.InstancedMesh
+ private bead=new T.Object3D()
  private ripple:T.Mesh<T.RingGeometry,T.MeshBasicMaterial>
- constructor(art:Painter){
+ constructor(private art:Painter){
   const group=this.root
   art.scene.add(group)
   group.name='Silver pool'
@@ -187,11 +189,63 @@ export class MoonPool{
   this.ripple.rotation.x=-PI/2;this.ripple.renderOrder=4
   group.add(this.ripple)
  }
- step(t:number,eye:T.Vector3,active:boolean){
+ // A match cut brings us down to the actual water. The leap slows to
+ // two thirds speed. Velocity and tangent meet at both surface contacts.
+ private breach({age,pond,still}:import('../play/moonlight').Reflection,marks:T.Vector3[]){
+  const fish=this.koi,m=fish.mesh
+  const t=(age-1.633)*.686,duration=.694,gravity=9.81,v=2.32
+  const wet=t<0?-t:t>duration?t-duration:0
+  const dir=pond?-1:1
+  const along=dir*v*(clamp(t,0,duration)-duration*.5+(t<0?-1:1)*(.17*wet+.83*(1-Math.exp(-3.59*wet))/3.59))
+  const up=.5*gravity*duration
+  const y=wet?-.66*(1-Math.exp(-wet*up/.66)):t*(up-.5*gravity*t)
+  const vy=wet?(t<0?up:-up)*Math.exp(-wet*up/.66):up-gravity*t
+  const vx=v*(.17+.83*Math.exp(-3.59*wet))
+  m.position.set(pond?24.62+along:8.31+.069*sin(t*7),y,pond?-12.94+.101*sin(t*7):.53+along)
+  m.rotation.set(.269*sin(t*9),pond?PI:-PI*.5,atan2(vy,vx),'YZX')
+  m.scale.setScalar(1.192)
+  fish.bend(t*10.74,.52+.32*sin(t*8),clamp(y*9+.41))
+  this.ripple.visible=false
+  const splash=this.glints??=this.spray()
+  let j=0
+  for(let k=0;k<2;k++){
+   const local=dir*v*(k-.5)*duration,delta=t-k*duration+.08
+   const h=marks[k].set(pond?24.62+local:8.31,pond?-12.94:.53+local,delta*1.28)
+   if(delta<0||delta>.691||still)continue
+   for(let i=0;i<29;i++){
+    const a=i*2.39997,u=delta-.032*(1+sin(a*7))
+    if(u<0)continue
+    const rising=(k?2.39:1.89)+.792*sin(i*.753)
+    const top=u*(rising-.5*gravity*u)
+    if(top<0)continue
+    const r=u*(.369+.931*(1+sin(i*2.773))*.5)
+    const b=this.bead
+    b.position.set(h.x+r*cos(a),top,h.y+r*sin(a))
+    b.scale.set(.012,.018+.013*Math.abs(rising-gravity*u),.012)
+    b.rotation.set(.518*sin(a),0,-.554*cos(a))
+    b.updateMatrix()
+    splash.setMatrixAt(j++,b.matrix)
+   }
+  }
+  splash.visible=!!j;splash.count=j;splash.instanceMatrix.needsUpdate=true
+ }
+ private spray(){
+  const drops=new T.InstancedMesh(new T.IcosahedronGeometry(1),this.art.ink('WET'),58)
+  drops.name='Moonlit spray'
+  drops.frustumCulled=false
+  for(let i=0;i<58;i++)drops.setColorAt(i,rgb(i%3?'#9defff':'#fff5bb',1.71))
+  this.root.add(drops)
+  return drops
+ }
+ step(t:number,eye:T.Vector3,active:boolean,scene:import('../play/moonlight').Reflection|undefined,marks:T.Vector3[]){
+  for(const point of marks)point.z=-1
+  if(this.glints)this.glints.visible=false
   const pond=visibleAt(eye,24.62,-12.94,10)
   this.root.visible=active&&(pond||visibleAt(eye,8.31,.53,15))
   if(!this.root.visible)return
+  if(scene)return this.breach(scene,marks)
   const m=this.koi.mesh,u=t*.426
+  m.scale.setScalar(.975)
   const x=1.37*sin(u)+.32*cos(u*2),z=1.54*cos(u)+.15*sin(u*3)
   const a=1.37*cos(u)-.64*sin(u*2),b=-1.54*sin(u)+.45*cos(u*3)
   const breath=(1+sin(t*1.38))*.5

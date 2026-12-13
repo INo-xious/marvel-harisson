@@ -10,7 +10,6 @@ import { sky } from './sky'
 import { tea } from './tea'
 import { shrine } from './shrine'
 import { tree } from './tree'
-import { workshop } from './workshop'
 import { paint } from './paint'
 
 export type { PlayOptions, PlayContext, Cue, Destination, Activity } from './context'
@@ -181,7 +180,7 @@ export function createPlay(host: PlayOptions) {
         session = mill(ctx)
         break
       case 'arm':
-        session = workshop(ctx)
+        session = ctx.workbench?.(ctx) ?? {}
         break
       case 'paint':
         session = paint(ctx)

@@ -1,0 +1,14 @@
+.wbp .flight-bench { touch-action:none }
+.wbp .flight-bench [data-west] svg { transform:rotate(180deg) }
+.wbp .flight-bench :is([data-west],[data-east]) { touch-action:none; width:58px; user-select:none; -webkit-touch-callout:none }
+.wbp .flight-bench .wbp-choices { gap:clamp(8px,2vw,20px) }
+.wbp .flight-bench .wbp-choices button { font:500 1.24em/1.1 var(--display,serif) }
+.wbp .flight-bench .wbp-choices button[aria-disabled=true] { opacity:.48 }
+.wbp .flight-bench[data-lined-up] [data-arm-play] { color:#aefde1 }
+.wbp .flight-bench .steer-hint { font-size:.89em; color:#ffdfad }
+.wbp .flight-bench [data-arm-piece] { touch-action:none }
+@media(max-height:490px) {
+ .wbp .flight-bench .wbp-below { bottom:max(5px,env(safe-area-inset-bottom));gap:0 }
+ .wbp .flight-bench .steer-hint { display:none }
+ .wbp .flight-bench .wbp-line { font-size:15px }
+}

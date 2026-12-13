@@ -173,6 +173,30 @@ export function keepsake(id:string,material:T.Material,mint=false){
   case 'lantern':lantern(b,mint);break
   case 'creel':creel(b);break
   case 'moon-seeds':drawSeedEnvelope(b,2);break
+  case 'glassfin-scale':{
+   const n=22
+   const point=(i:number,r:number,side:number)=>{
+    const a=TAU*i/n
+    return P(.297*r*sin(a)*(1-.43*cos(a)),.367*r*cos(a),.084*(1-r*r)+side*.008)
+   }
+   for(let i=0;i<n;i++){
+    for(const s of [-1,1]){
+     const p=(k:number,r:number)=>point(k,r,s)
+     for(let j=0;j<5;j++){
+      const a=j*.199,d=(j+1)*.199
+      const color=['#96fff2','#65d7ed','#577fca','#8d73ce','#a8e5e1'][j]
+      const top=rgb(color,i%3?.822:1.17)
+      if(j===0)b.face(p(i,d),p(i+1,d),p(i,0),null,top,'#ffffde')
+      else b.face(p(i,a),p(i+1,a),p(i+1,d),p(i,d),top,rgb(color,1.2))
+      if(j>0&&i%2)b.bar('#b5fffa',p(i,a),p(i,d),.005)
+     }
+    }
+    b.bar(gold,point(i,1,0),point(i+1,1,0),.019,.019,6)
+   }
+   star(b,0,.04,.102,.082,'#fffbd0')
+   b.ring(gold,0,.387,0,.044)
+   break
+  }
   case 'rain-chime':{
    b.ring(brass,0,.249,0,.075)
    b.pole(gold,0,.173,0,.097,.032,10)
@@ -206,6 +230,19 @@ export function keepsake(id:string,material:T.Material,mint=false){
   }
   case 'paper-crane':paperBird(b);break
   case 'pressed-maple':leaf(b);break
+  case 'wren-feather':{
+   b.bar(brass,P(-.221,-.34,0),P(.227,.34,0),.032)
+   for(const s of [-1,1]){
+    for(let j=0;j<9;j++){
+     const h=j*.062-.206,x=h*.66
+     const v=P(x-.096*s*(1-j*.062),h+.141+.06*s,0)
+     b.bar(j%2?green:blue,P(x,h,0),v,.053,.039,6)
+     b.bar(gold,v,v.clone().lerp(P(x,h,0),.21),.055,.041,6)
+    }
+   }
+   b.ring(gold,-.208,-.315,.02,.068)
+   break
+  }
   case 'brass-knight':knight(b);break
   case 'blue-bell':bluebell(b);break
   case 'piano-page':song(b);break

@@ -3,6 +3,7 @@ import { activityView } from '../world/lenses'
 import { lensDust } from '../world/dome-light'
 import { P } from '../world/mesh'
 import { clamp, mix, smooth } from '../geo'
+import { Moonlight } from './moonlight'
 import { charts } from './model'
 import type { SceneView } from './views'
 
@@ -204,6 +205,8 @@ export function scope(view: SceneView) {
   const room = host.scene.getObjectByName('observatory · inside')
   const telescope = room?.getObjectByName('Telescope')
   const atlas = constellations(view)
+  const moonlight=view.moonlight=new Moonlight(ctx)
+  view.onExit(()=>moonlight.stop(false))
   const dust = lensDust(view)
   const yaw = telescope?.rotation.z ?? 0
   const reduced = ctx.reduced()
@@ -254,7 +257,7 @@ export function scope(view: SceneView) {
     tilt = reduced ? end : Math.min(end, tilt + dt)
     if (telescope) telescope.rotation.z = yaw + 0.125 * smooth(0, 0.44 + twilight, tilt)
     host.skyTilt = smooth(0.44 + twilight, end, tilt)
-    atlas.field.visible = host.skyTilt > 0.96
+    atlas.field.visible = host.skyTilt > 0.96 && !moonlight.water
     if (phase < 1) {
       phase = reduced ? 1 : Math.min(1, phase + dt * 3.2)
       host.azimuth = mix(from, to, smooth(0, 1, phase))
@@ -271,6 +274,7 @@ export function scope(view: SceneView) {
   })
   return {
     scopeButton,
+    moonlight,
     open,
     turn,
     targets: atlas.targets,

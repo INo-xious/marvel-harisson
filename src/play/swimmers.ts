@@ -313,6 +313,9 @@ function fishShape(id: Species) {
 
 export class Swimmer {
   readonly mesh: T.Mesh
+  // In Moth's mouth the leading portion tucks behind the lips, while
+  // the exposed tail keeps its original size, spots and flick.
+  readonly bite = { value: 1 }
   private readonly phase = { value: 0 }
   private readonly swing = { value: 1 }
   private readonly lift = { value: 0 }
@@ -322,13 +325,13 @@ export class Swimmer {
   ) {
     const material = view.own(
       new T.ShaderMaterial({
-        uniforms: { phase: this.phase, swing: this.swing, lift: this.lift, night: view.art.uniforms.night },
+        uniforms: { bite: this.bite, phase: this.phase, swing: this.swing, lift: this.lift, night: view.art.uniforms.night },
         vertexShader: `
       attribute vec3 color;
       varying vec3 paint;
       varying vec3 n;
       varying vec3 p;
-      uniform float phase,swing;
+      uniform float phase,swing,bite;
       void main(){
         vec3 q=position;
         #ifdef SPECIMEN
@@ -349,6 +352,10 @@ export class Swimmer {
         float s=phase+q.x*5.55;
         q.z+=sin(s)*tail*tail*swing*.22;
         q.y+=sin(s*.77+1.48)*tail*.014*swing;
+        if(bite<.59){
+          q.yz*=1.-smoothstep(bite-.085,bite,q.x);
+          q.x=min(bite,q.x);
+        }
         vec3 norm=normal;
         norm.x-=norm.z*.22*swing*(5.55*tail*tail*cos(s)-2.*tail*sin(s));
         n=normalize(mat3(modelMatrix)*norm);

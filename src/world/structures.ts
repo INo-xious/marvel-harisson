@@ -9,12 +9,33 @@ import {P} from './mesh'
 const gltf=new GLTFLoader()
 const glass=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.235,side:T.DoubleSide,depthWrite:false})
 glass.name='Greenhouse glass'
-export async function asset(p:Painter,url:string,inside=false){
+type Transfer=(fraction:number)=>void
+// A binary glTF carries its uncompressed byte length in the header. Use
+// that even when a CDN serves compressed data or omits Content-Length.
+async function readModel(response:Response,report?:Transfer){
+ if(!report||!response.body||typeof TransformStream==='undefined')return response.arrayBuffer()
+ const header=new Uint8Array(12)
+ let seen=0,total=0
+ const body=response.body.pipeThrough(new TransformStream<Uint8Array,Uint8Array>({
+  transform(bytes,stream){
+   if(seen<header.length){
+    header.set(bytes.subarray(0,header.length-seen),seen)
+    if(seen+bytes.length>=12)total=new DataView(header.buffer).getUint32(8,true)
+   }
+   seen+=bytes.byteLength
+   // Keep the final part of each model for parsing and material binding.
+   if(total)report(Math.min(1,seen/total)*.94)
+   stream.enqueue(bytes)
+  }
+ }))
+ return new Response(body).arrayBuffer()
+}
+export async function asset(p:Painter,url:string,inside=false,report?:Transfer){
  // Our GLBs contain all their data. Bound a stalled request so an
  // unavailable doorway cannot leave the visitor waiting indefinitely.
  const response=await fetch(url,{signal:AbortSignal.timeout(12000)})
  if(!response.ok)throw new Error('Failed to load scenery ('+response.status+')')
- const {scene}=await gltf.parseAsync(await response.arrayBuffer(),'/')
+ const {scene}=await gltf.parseAsync(await readModel(response,report),'/')
  const windows=!inside&&/\/(library|cottage|observatory|mill|post)\.glb$/.test(url)
  const insidePaint=inside&&url.endsWith('/observatory-inside.glb')?'HOUSE INSIDE DOME':'HOUSE INSIDE'
  const glassLight=windows?'WINDOW':url.endsWith('/crossing.glb')?'LAMP':'GLOW'
@@ -34,8 +55,8 @@ export async function asset(p:Painter,url:string,inside=false){
  })
  return scene
 }
-export async function installBridge(p:Painter){
- const group=await asset(p,'/landscape/crossing.glb')
+export async function installBridge(p:Painter,report?:Transfer){
+ const group=await asset(p,'/landscape/crossing.glb',false,report)
  group.name='Lantern Bridge'
  p.scene.add(group)
  return group
@@ -49,6 +70,7 @@ export class Structures{
  private bell?:T.Object3D
  private record?:T.Object3D
  casement?:Casement
+ workbench?:ReturnType<typeof import('../play/workshop')['installBench']>
  book?:typeof import('./atlas-print')['atlas']
  press?:typeof import('./postmark')['letterpress']
  private speed=0
@@ -90,14 +112,15 @@ export class Structures{
  }
  arrive(t:number){this.epoch=t}
  constructor(public art:Painter,public dirty:()=>void,private active:()=>House|undefined=()=>undefined){}
- load(id:House,interior=false){
+ load(id:House,interior=false,report?:Transfer){
   const url='/houses/'+id+(interior?'-inside':'')+'.glb'
   if(this.pending.has(url))return this.pending.get(url)!
   if(interior&&id==='library')void import('./atlas-print').then(m=>this.book=m.atlas).catch(()=>{})
   if(interior&&id==='post')void import('./postmark').then(m=>this.press=m.letterpress).catch(()=>{})
+  const bench=interior&&id==='mill'?import('../play/workshop').catch(()=>undefined):undefined
   const game=interior&&id==='library'&&storedGame()
     ?import('../chess/library').catch(()=>undefined):undefined
-  const out=asset(this.art,url,interior).then(async group=>{
+  const out=asset(this.art,url,interior,report).then(async group=>{
    if(game){
     // The chess module is optional. A blocked or delayed download may
     // never keep the library door closed. A late load can still dress
@@ -111,6 +134,10 @@ export class Structures{
    group.name=id+(interior?' · inside':'')
    const [x,z,y,a]=places[id].house
    group.position.set(x,y,z);group.rotation.y=a
+   if(bench){
+    const mechanism=await bench
+    if(mechanism)this.workbench=mechanism.installBench(this.art,group)
+   }
    this.art.scene.add(group)
    group.updateMatrixWorld(true)
    // A visitor can follow a direct article link before the exterior finishes.

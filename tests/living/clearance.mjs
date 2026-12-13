@@ -8,12 +8,15 @@ import valley from '../../src/valley.json' with {type:'json'}
 const url=process.env.WILLOW_URL||'http://127.0.0.1:4173'
 const kit=process.env.WILLOW_BROWSER==='webkit'||process.argv.includes('--webkit')
 const local=join('.cache/browser-engines',basename(dirname(webkit.executablePath())),basename(webkit.executablePath()))
-const out='.cache/living/clearance-'+(kit?'webkit':'chrome')
+const phone=process.argv.includes('--phone')
+const narrow=process.argv.includes('--narrow')
+const viewport=narrow?{width:320,height:568}:phone?{width:390,height:844}:{width:1340,height:894}
+const out='.cache/living/clearance-'+(kit?'webkit':'chrome')+(phone||narrow?'-'+viewport.width:'')
 await mkdir(out,{recursive:true})
 const b=await (kit?webkit:chromium).launch(kit?{executablePath:existsSync(local)?local:webkit.executablePath()}:{channel:'chrome',args:['--mute-audio']})
 const errors=[],drawers=[],crossings=[]
 try{
- const p=await b.newPage({viewport:{width:1340,height:894},reducedMotion:'reduce'})
+ const p=await b.newPage({viewport,hasTouch:phone||narrow,isMobile:phone||narrow,reducedMotion:'reduce'})
  p.on('pageerror',e=>errors.push(e.message))
  p.setDefaultTimeout(18000)
  const shot=name=>p.screenshot({path:out+'/'+name+'.jpg',quality:92})
@@ -99,6 +102,6 @@ try{
   }
  }
  assert.deepEqual(errors,[])
- await writeFile(out+'/walk.json',JSON.stringify({drawers,crossings},null,2)+'\n')
+ await writeFile(out+'/walk.json',JSON.stringify({viewport,drawers,crossings},null,2)+'\n')
  console.log('PASS',drawers.length,'drawers,',drawers.reduce((sum,d)=>sum+d.clear,0),'clear views and',crossings.length,'shrine trail checks')
 }finally{await b.close()}

@@ -17,9 +17,18 @@ void main(){
  gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);
 }
 `
-const fragment=shadeSource+/* glsl */`
+// The high brook, vertical spill and lower river share their water and
+// aerated foam colours. Atmospheric scattering is applied at each surface.
+export const brookPaint=/* glsl */`
+vec3 brookHue(float depth){
+ return mix(mix(vec3(.115,.53,.423),vec3(.013,.244,.259),depth),vec3(.014,.065,.149),night);
+}
+vec3 brookFoam(){return vec3(.73,.98,.97)*(.94-.66*night);}
+`
+const fragment=shadeSource+brookPaint+/* glsl */`
 uniform sampler2D riverView;
-uniform float silver,mirrorOn;
+uniform float silver,mirrorOn,sketch;
+uniform vec3 koiRings[2];
 uniform vec2 riverFish[6];
 uniform vec3 launches[3];
 uniform vec3 ripples[5];
@@ -35,16 +44,19 @@ float chord(vec2 p,vec2 a,vec2 b){
 // The vertices use the very same six landmarks as the score in the telescope.
 vec3 echo(vec2 u,vec2 ripples,float wave,float feather){
  vec2 q=u+ripples*vec2(.087,.191)+vec2(.004,.029)*wave;
- float line=chord(q,riverFish[1],riverFish[4]);
+ float line=sketch>.9?chord(q,riverFish[1],mix(riverFish[1],riverFish[4],(sketch-.9)*10.)):9.;
  vec3 shine=vec3(0.);
  for(int i=0;i<6;i++){
   vec2 p=q-riverFish[i];
-  line=min(line,chord(q,riverFish[i],riverFish[i==5?0:i+1]));
+  float show=clamp(sketch*6.6667-float(i),0.,1.);
+  if(show<=0.)continue;
+  vec2 tip=mix(riverFish[i],riverFish[i==5?0:i+1],show);
+  line=min(line,chord(q,riverFish[i],tip));
   float core=1.-smoothstep(.011,.041+feather,length(p));
   float sparkle=exp(-length(p*vec2(10.,14.)))+.27*exp(-length(p*vec2(5.,4.2)));
   float ray=exp(-abs(p.x*p.y)*486.-length(p)*5.);
   float twinkle=.91+.21*cos(clock*2.31+float(i)*3.37);
-  shine+=(vec3(1.8,1.98,2.1)*core+vec3(.69,1.1,1.49)*(sparkle+.57*ray))*twinkle;
+  shine+=(vec3(1.8,1.98,2.1)*core+vec3(.69,1.1,1.49)*(sparkle+.57*ray))*twinkle*smoothstep(0.,.27,show);
  }
  float hair=1.-smoothstep(.002,.011+feather,line);
  shine+=vec3(.44,.74,1.21)*(.42*hair+.141*exp(-23.*line))*(.81+.29*wave);
@@ -91,8 +103,7 @@ void main(){
    rings+=crest*(.78+b.x*.36);
    a+=q*crest*.37/max(r,.09);
  }
- vec3 water=mix(vec3(.115,.53,.423),vec3(.013,.244,.259),depth);
- water=mix(water,vec3(.014,.065,.149),night);
+ vec3 water=brookHue(depth);
  water*=1.+a.r*.36+b.y*.16+.025*h;
  vec2 uv=mirror.xy/mirror.w*.5+.5+(a+b.yx)*vec2(.012,.048)+vec2(.002,.0041)*h;
  vec3 refl=mix(mix(haze,skyRim,.36+.32*a.x),texture2D(riverView,clamp(uv,.002,.998)).rgb,mirrorOn);
@@ -105,10 +116,18 @@ void main(){
  float froth=texture2D(paper,vec2(p.x*1.26-clock*.4+vP.y*.77,p.y*.38)+b*.23).r;
  float ribbon=sin((p.x-vP.y)*12.+3.2*sin(p.y*8.)-clock*6.4);
  float foam=mix(.23,.9,smoothstep(.27,.71,froth+.13*ribbon));
- tone=mix(tone,vec3(.73,.98,.97)*(.94-.66*night),max(.78*edge*smoothstep(-.02,.19,b.x+a.y),wh*foam));
+ tone=mix(tone,brookFoam(),max(.78*edge*smoothstep(-.02,.19,b.x+a.y),wh*foam));
  vec2 local=vCol.b<0.?p-vec2(24.62,-12.94):vec2(p.y-.53,8.31-p.x);
  float feather=clamp(.45*length(fwidth(local)),.002,.075);
  if(silver>0.&&max(abs(local.x),abs(local.y))<3.62){
+   for(int i=0;i<2;i++){
+    vec3 hit=koiRings[i];
+    if(hit.z<0.||hit.z>1.56)continue;
+    float dist=length(p-hit.xy)+a.x*.012;
+    float fall=(1.-smoothstep(.09,1.56,hit.z));
+    float edge=abs(dist-hit.z*1.136);
+    tone+=vec3(.42,.71,.91)*fall*(exp(-edge*56.)+.41*exp(-abs(dist-.74*hit.z)*91.));
+   }
    float moon=exp(-pow(abs(local.y-.65+sin(local.x*2.11+clock*.64)*.36)*.64,2.));
    float sheen=.104+.022*h+.29*glints+.22*b.y;
    tone+=silver*(echo(local,a+.55*b.yx,h,feather)+vec3(.24,.62,.92)*moon*sheen*(b.x+.58));
@@ -147,7 +166,7 @@ export class Brook{
  private readonly viewProjection=new T.Matrix4()
  private readonly surfaces:{mesh:T.Mesh,boxes:T.Box3[]}[]=[]
  private lastView=0
- u={riverView:{value:this.map.texture},reflected:{value:this.matrix},silver:{value:0},mirrorOn:{value:0},
+ u={riverView:{value:this.map.texture},reflected:{value:this.matrix},silver:{value:0},sketch:{value:1},koiRings:{value:[P(0,0,-1),P(0,0,-1)]},mirrorOn:{value:0},
     riverFish:{value:charts[0].points.map(([x,y])=>new T.Vector2((x-74.5)*.034,(y-50)*.048))},
     impact:{value:P(0,0,-8)},
     rises:{value:[P(0,0,-1),P(0,0,-1)]},

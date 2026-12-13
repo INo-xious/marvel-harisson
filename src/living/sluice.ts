@@ -3,9 +3,12 @@ import {btn} from '../ui/destinations'
 import {tap} from '../rooms/fittings'
 import {chimes,chimeAt} from './cavern'
 import {falls} from './falls'
+import {MoonPass} from './moonpass'
 import type {Living} from './village'
 
 const melody=[1,2,0]
+const answer=[2,0,1]
+const passage='willow.mooncap.entry.1'
 const note=[392,523.25,659.25]
 const bank=inFalls(.928,.311,2.61)
 const end=inFalls(0,1.48,-2.67)
@@ -21,8 +24,16 @@ export class Sluice{
  private count=0
  private ringing=[0,0,0]
  private visited=false
+ private challenge=false
+ private lifted=false
+ private gap=0
+ private get tune(){return this.challenge?answer:melody}
+ get sealed(){return !this.lifted}
+ visit?:MoonPass
  private get t(){return this.host.t}
  constructor(private host:Living){
+  try{this.lifted=host.has('rain-chime')&&localStorage.getItem(passage)==='open'}catch{}
+  if(this.lifted)this.gap=1
   const spindle=inFalls(1.67,1.612,1.185)
   host.prop({floor:'outside',id:'sluice',label:()=>this.opening?'Close the sluice':'Turn the brass wheel',
    center:spindle,size:[.827,.852,.815],pin:false,reach:4.2,
@@ -30,8 +41,10 @@ export class Sluice{
   chimes.forEach((name,i)=>{
    const center=inFalls(...chimeAt(i))
    host.prop({floor:'outside',id:'echo-'+i,label:'Ring '+name.toLowerCase(),pin:false,
-    center,size:[.489,1.019,.501],reach:4.1,enabled:()=>this.listening,act:()=>this.play(i)})
+    center,size:[.489,1.019,.501],reach:4.1,enabled:()=>this.listening&&!this.lifted,act:()=>this.play(i)})
   })
+  host.prop({floor:'outside',id:'rain-answer',label:'Ring the rain chime',pin:false,center:inFalls(0,2.146,-4.718),size:[.72,.393,.216],reach:4.2,enabled:()=>this.listening&&this.sealed&&host.has('rain-chime'),act:()=>this.challengeWall()})
+  host.prop({floor:'outside',id:'into-hollow',label:'Enter Mooncap Hollow',pin:false,center:inFalls(0,2.467,-5.1),size:[1.17,1.986,.238],reach:4.8,enabled:()=>this.listening&&this.gap===1,act:()=>this.enter()})
  }
  private get local(){
   const [x,,z]=this.t.current.eye
@@ -47,12 +60,12 @@ export class Sluice{
  get crossing(){
   if(!this.opening)return false
   const [x,z]=this.local
-  return z<2.32&&onLedge(x,z,-.048)
+  return z<2.32&&onLedge(x,z,-.048,this.t.paths.hollowOpen)
  }
  get listening(){return this.crossing&&this.local[1]<-1.59&&this.t.paths.fallsOpen}
  get state(){
   if(!this.near)return ''
-  if(this.listening)return 'pool'+this.score+'/'+this.calling
+  if(this.listening)return 'pool'+this.score+'/'+this.calling+'/'+this.challenge+'/'+this.lifted+'/'+(this.gap===1)
   if(this.crossing)return 'path'
   return this.busy?'turning':this.opening?'open':'bank'
  }
@@ -61,10 +74,11 @@ export class Sluice{
    const exit=btn('out-grotto','To the bank')
    const names=chimes.map((n,i)=>btn('echo-'+i,n)).join('')
    const learned=this.host.has('rain-chime')
-   const playing=this.calling>=0
-   const line=playing?'Listen · '+chimes[melody[this.calling]]:learned?
-     'Your rain chime is in the satchel.':'Echo the pool · '+melody.map((n,i)=>i<this.score?'✓':chimes[n]).join('  ')
-   return ['The echo pool',names+btn('echo-call','Listen')+exit,line]
+   if(this.lifted)return this.gap<1?['','', 'The roots are moving.']:['The echo pool',btn('into-hollow','Enter Mooncap Hollow')+exit]
+   if(learned&&!this.challenge)return ['The echo pool',btn('rain-answer','Ring the rain chime')+exit,'A note comes from behind the roots.']
+   const line=this.calling>=0?'Listen · '+chimes[this.tune[this.calling]]:
+    (this.challenge?'Answer the chime · ':'Echo the pool · ')+this.tune.map((n,i)=>i<this.score?'✓':chimes[n]).join('  ')
+   return ['The echo pool',names+btn('echo-call',this.challenge?'Ring again':'Listen')+exit,line]
   }
   if(this.crossing)return ['The stone passage',btn('enter-grotto','Follow the lights')+btn('out-grotto','To the bank')]
   if(this.busy)return ['','']
@@ -122,10 +136,27 @@ export class Sluice{
   }
   return false
  }
+ private challengeWall(){
+  if(this.lifted||!this.listening||!this.host.has('rain-chime'))return
+  this.challenge=true
+  this.host.io.cue('chime',2)
+  this.call()
+ }
+ private enter(){
+  if(this.gap!==1||this.visit||!this.listening)return
+  const [,v]=this.local
+  const path:Pair[]=[]
+  for(const depth of [-2.88,-3.667,-4.58]){
+   if(v<depth)continue
+   const [x,,z]=inFalls(0,1.48,depth)
+   path.push([x,z])
+  }
+  this.t.follow(path,inFalls(0,2.61,-6.3),-.116)
+ }
  private call(){
   this.score=0;this.count=0;this.calling=-1
-  if(!this.host.still){this.calling=0;this.strike(melody[0])}
-  else melody.forEach((i,j)=>tap(this.host.audio(),note[i],.98,.052,j*.47))
+  if(!this.host.still){this.calling=0;this.strike(this.tune[0])}
+  else this.tune.forEach((i,j)=>tap(this.host.audio(),note[i],.98,.052,j*.47))
   this.host.redraw()
  }
  private strike(i:number){
@@ -138,14 +169,22 @@ export class Sluice{
  private play(i:number){
   this.calling=-1
   this.strike(i)
-  if(this.host.has('rain-chime'))return
-  if(i===melody[this.score])this.score++
+  if(this.lifted||this.host.has('rain-chime')&&!this.challenge)return
+  if(i===this.tune[this.score])this.score++
   else{
-   this.score=i===melody[0]?1:0
-   if(!this.score)this.host.notify('Start with the green crystal in the middle.')
+   this.score=i===this.tune[0]?1:0
+   if(!this.score)this.host.notify(this.challenge?'Start with the amber crystal on the right.':'Start with the green crystal in the middle.')
   }
   if(this.score===3){
-   this.host.collect('rain-chime','Rain chime','A drop of the echo pool, held in brass. Ring it here to call the rain or clear the sky.')
+   if(this.challenge){
+    this.lifted=true
+    try{localStorage.setItem(passage,'open')}catch{}
+    this.t.reset()
+    this.t.faceObject(inFalls(0,2.552,-4.76),innerWidth<innerHeight?83:64)
+    this.host.io.cue('open')
+    const audio=this.host.audio()
+    for(let j=0;j<(this.host.still?1:12);j++)tap(audio,72+23*Math.sin(28*j),.248,.042,.157*j)
+   }else this.host.collect('rain-chime','Rain chime','A drop of the echo pool, held in brass. Ring it by the roots under the falls. Outside, it can call the rain or clear the sky.')
    this.host.redraw()
   }
  }
@@ -154,6 +193,21 @@ export class Sluice{
   if(!this.model&&t.current.eye[0]<-7.5)this.model=falls(this.host.world)
   if(!this.model)return
   const m=this.model
+  if(this.lifted&&this.gap<1){
+   this.gap=this.host.still?1:clamp(this.gap+dt*.38)
+   if(this.gap===1){this.host.io.cue('bell',3);this.host.redraw()}
+  }
+  t.paths.hollowOpen=this.gap===1
+  const move=smooth(0,.797,this.gap)
+  m.vault.gate(this.gap,this.challenge||this.lifted)
+  for(const [i,{g,x,y}] of m.vault.chimes.entries()){
+   g.position.x=x+move*(i-1)*.441
+   g.position.y=y+move*(i===1?1.263:.828)
+  }
+  if(!this.visit&&this.listening&&this.gap===1&&this.local[1]<-4.246){
+   this.t.reset()
+   this.visit=new MoonPass(this.host)
+  }
   m.group.visible=!t.room&&t.current.eye[0]<-3.6
   if(!m.group.visible||!this.near&&distance(t.current.eye[0],t.current.eye[2],fallPortal.x,fallPortal.z)>12){
    if(this.opening&&!t.route.length)this.opening=false
@@ -173,7 +227,7 @@ export class Sluice{
    if(!this.visited)return
    this.ringing.fill(0)
    for(const f of m.vault.chimes){f.flash.visible=false;f.g.rotation.z=0}
-   this.calling=-1;this.visited=false;this.score=0
+   this.calling=-1;this.visited=false;this.score=0;this.challenge=false
    return
   }
   if(!this.visited){
@@ -184,8 +238,8 @@ export class Sluice{
    this.count+=dt
    if(this.count>.658||this.host.still){
     this.count=0
-    if(++this.calling>=melody.length||this.host.still)this.calling=-1
-    else this.strike(melody[this.calling])
+    if(++this.calling>=this.tune.length||this.host.still)this.calling=-1
+    else this.strike(this.tune[this.calling])
     this.host.redraw()
    }
   }
@@ -193,7 +247,7 @@ export class Sluice{
    const q=this.ringing[i]=Math.max(0,this.ringing[i]-dt*1.65)
    f.g.rotation.z=this.host.still?0:.31*q*q*Math.sin(21*(1-q))
    f.flash.visible=q>.32
-   f.notch.visible=i<this.score||this.host.has('rain-chime')
+   f.notch.visible=this.gap<.45&&(i<this.score||!this.challenge&&this.host.has('rain-chime'))
   }
  }
 }

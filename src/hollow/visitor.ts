@@ -1,0 +1,319 @@
+import * as T from 'three'
+import {tap} from '../rooms/fittings'
+import {glyph} from '../ui/glyphs'
+import type {Admission} from '../living/moonpass'
+import {P} from '../world/mesh'
+import type {CavernPaint} from './pigment'
+import {Trail} from './trail'
+import {Glassfin} from './glassfin'
+import {bath,closest,shore,spring,start} from './path'
+import './visitor.css'
+
+const {abs,hypot}=Math
+const walkKeys=['KeyW','KeyS','KeyA','KeyD','KeyQ','KeyE','ArrowUp','ArrowDown','ArrowRight','ArrowLeft','ShiftLeft','ShiftRight']
+const button=(id:string,label:string)=>`<button data-hollow="${id}">${label}</button>`
+type Panel=[string,string,string?]
+const cue:Record<string,Panel>={
+ calling:['','', 'Listen for the glassfins.'],
+ cast:['',button('cast','Cast the line'),'Tap the water to choose where to cast.'],
+ wait:['','','Watch the float. Reel in when it dips.'],
+ bite:['',button('lift','Reel in!'),'The float dipped.'],
+ missed:['',button('cast','Cast again'),'It slipped away.'],
+ lifting:['','',''],
+ caught:['A glassfin',button('release','Let it swim free'),'An opal scale for your satchel.'],
+ release:['','','']
+}
+export class Visitor{
+ private trail:Trail
+ private fish:Glassfin
+ private ray=new T.Raycaster()
+ private plane=new T.Plane(P(0,1,0),0)
+ private root:HTMLElement
+ private text:HTMLElement
+ private left:HTMLButtonElement
+ private toggle:HTMLButtonElement
+ private mute:HTMLButtonElement
+ private pad:HTMLElement
+ private keys=new Set<string>()
+ private drag?:{id:number,x:number,y:number,moved:number}
+ private stick?:number
+ private horizontal=0
+ private forward=0
+ private wheel=0
+ private when=0
+ private unlock=-600
+ private key=''
+ private water=0
+ private pending=''
+ private primary=''
+ private get locked(){return document.pointerLockElement===this.root}
+ constructor(private visit:Admission,private art:CavernPaint,private ledge:T.Mesh){
+  const {signal,mount,host,leave}=visit
+  this.trail=new Trail(art,host,leave)
+  this.fish=new Glassfin(art,host,this.trail)
+  this.root=mount
+  mount.innerHTML=`<div class="cave-veil"></div>
+   <nav aria-label="Mooncap Hollow">
+   <button data-hollow="back">${glyph('return')}<span>Echo pool</span></button>
+   <button data-hollow="lock" title="Lock mouse (V)">${glyph('aim')}<span>Lock mouse</span></button>
+   <button data-hollow="sound"></button>
+   </nav>
+   <div class="cave-stop" aria-live="polite" aria-atomic="true"></div>
+   <div class="cave-stick" aria-hidden="true"><i></i></div>
+   <i class="cave-aim" aria-hidden="true"></i>
+   <span class="cave-alert" role="status"></span>`
+  this.text=mount.querySelector('.cave-stop')!
+  this.left=mount.querySelector('[data-hollow=back]')!
+  this.toggle=mount.querySelector('[data-hollow=lock]')!
+  this.mute=mount.querySelector('[data-hollow=sound]')!
+  this.pad=mount.querySelector('.cave-stick')!
+  this.toggle.hidden=typeof mount.requestPointerLock!=='function'
+  mount.addEventListener('click',e=>{
+   const action=(e.target as Element).closest<HTMLElement>('[data-hollow]')?.dataset.hollow
+   if(action&&!this.locked){e.preventDefault();this.act(action)}
+  },{signal})
+  document.addEventListener('keydown',this.keyDown,{signal,capture:true})
+  document.addEventListener('keyup',e=>this.keys.delete(e.code),{signal})
+  document.addEventListener('pointerlockchange',this.lockChange,{signal})
+  document.addEventListener('pointerlockerror',this.lockFail,{signal})
+  document.addEventListener('mousemove',e=>{
+   if(this.locked&&!this.fish.playing&&!this.root.inert&&(e.movementX||e.movementY))
+    this.trail.look(e.movementX*.0023,e.movementY*.0023)
+  },{signal})
+  window.addEventListener('blur',this.reset,{signal})
+  matchMedia('(orientation:portrait)').addEventListener('change',this.reset,{signal})
+  document.addEventListener('visibilitychange',this.reset,{signal})
+  mount.addEventListener('pointerdown',this.down,{signal})
+  mount.addEventListener('pointermove',this.move,{signal})
+  mount.addEventListener('pointerup',this.up,{signal})
+  for(const kind of ['pointercancel','lostpointercapture'] as const)
+   mount.addEventListener(kind,e=>this.release(e.pointerId),{signal})
+  mount.addEventListener('wheel',this.roll,{signal,passive:false})
+  this.draw()
+ }
+ private reset=()=>{
+  this.keys.clear()
+  this.drag=undefined
+  this.stick=undefined;this.forward=this.horizontal=0
+  this.pad.firstElementChild?.removeAttribute('style')
+ }
+ private get panel():Panel{
+  const t=this.trail
+  if(this.fish.playing)return cue[this.fish.state]
+  if(t.seated)return ['',button('rise','Stand up')]
+  if(t.walking)return ['',button('stop','Stop walking')]
+  if(t.place==='rim')return ['Mooncap Hollow',button('lake','Walk to the lake')]
+  if(t.place==='spring')return ['The hot spring',button('sit','Sit by the water')+button('lake','Back to the lake')]
+  if(t.place==='lake')return ['The underground lake',button('ring','Ring the rain chime')+button('mist','Follow the mist')]
+  if(t.place==='pass')return ['',button('mist','Follow the mist')+button('lake','Back to the lake')]
+  return ['',button('lake','Walk to the lake')]
+ }
+ private get phase(){
+  return this.fish.playing?this.fish.state:this.trail.seated?'seated':
+   this.trail.walking?'walking':this.trail.place
+ }
+ private draw(){
+  const on=this.visit.host.sound(),phase=this.phase
+  const key=phase+'-'+on+'-'+this.locked
+  if(key===this.key)return
+  this.key=key
+  this.root.dataset.view=phase
+  this.pad.hidden=this.fish.playing||this.trail.seated
+  this.toggle.hidden=this.fish.playing||typeof this.root.requestPointerLock!=='function'
+  const label=this.fish.playing?'Put the rod away':this.trail.seated?'Stand up':'Echo pool'
+  this.left.lastElementChild!.textContent=label
+  this.left.hidden=this.trail.seated||this.trail.returning||phase==='caught'||phase==='release'
+  this.mute.setAttribute('aria-label',on?'Mute sound':'Turn on sound')
+  this.mute.setAttribute('aria-pressed',String(on))
+  this.mute.innerHTML=glyph(on?'on':'off')
+  const [heading,actions,hint]=this.panel
+  const focused=this.text.contains(document.activeElement)
+  this.text.innerHTML=(heading?'<h2>'+heading+'</h2>':'')+(hint?'<p>'+hint+'</p>':'')+'<div>'+actions+'</div>'
+  this.primary=this.text.querySelector<HTMLElement>('button')?.dataset.hollow??''
+  if(focused)(this.text.querySelector('button')??this.root.parentElement)?.focus({preventScroll:true})
+ }
+ private lockChange=()=>{
+  this.reset()
+  this.root.toggleAttribute('data-aim',this.locked)
+  if(this.locked)this.root.querySelector('.cave-alert')!.textContent=''
+  if(!this.locked)this.unlock=performance.now()
+  this.root.parentElement?.focus({preventScroll:true})
+  this.draw()
+ }
+ private lockFail=()=>{
+  const hint=this.root.querySelector<HTMLElement>('.cave-alert')
+  if(hint)hint.textContent='Drag to look around. Mouse lock is unavailable.'
+ }
+ private lock(){
+  if(this.locked){document.exitPointerLock();return}
+  if(this.toggle.hidden)return
+  try{const task=this.root.requestPointerLock();if(task)void task.catch(this.lockFail)}
+  catch{this.lockFail()}
+ }
+ private roll=(e:WheelEvent)=>{
+  if(e.ctrlKey||this.root.inert)return
+  e.preventDefault()
+  const now=performance.now()
+  if(now-this.when>216)this.wheel=0
+  this.when=now
+  if(this.trail.atRest||this.trail.walking||this.fish.playing||abs(e.deltaY)<abs(e.deltaX)||!Number.isFinite(this.wheel))return
+  this.wheel+=e.deltaY*(e.deltaMode===1?18:e.deltaMode===2?innerHeight:1)
+  if(abs(this.wheel)<42)return
+  const here=this.trail.s
+  const to=this.wheel>0?here<shore-.6?shore:spring:here>shore+.6?shore:start
+  this.wheel=Infinity
+  if(abs(here-to)>.61)this.trail.follow(to)
+ }
+ private cancel(){
+  this.pending=''
+  if(this.fish.playing){this.fish.stop();this.trail.halt()}
+  else if(this.trail.atRest)this.trail.sit(false)
+  else if(this.trail.walking)this.trail.halt()
+  else return false
+  this.draw()
+  return true
+ }
+ private act(name:string,where?:T.Vector3){
+  if(this.root.inert)return
+  const {host}=this.visit
+  const t=this.trail,fish=this.fish
+  switch(name){
+   case 'sound':host.sound(!host.sound());break
+   case 'lock':this.lock();break
+   case 'back':
+    this.pending=''
+    if(t.atRest||fish.playing)this.cancel()
+    else t.follow(0)
+    break
+   case 'stop':this.cancel();break
+   case 'lake':t.follow(shore);break
+   case 'mist':t.follow(spring);break
+   case 'sit':
+   case 'ring':{
+    this.reset()
+    const goal=name==='sit'?spring:shore
+    if(!t.aligned(goal)){this.pending=name;t.follow(goal)}
+    else if(name==='ring')fish.call()
+    else t.sit(true)
+    break
+   }
+   case 'rise':t.sit(false);break
+   case 'cast':fish.cast(where);break
+   case 'lift':fish.lift();break
+   case 'release':fish.release();break
+  }
+  this.draw()
+ }
+ private keyDown=(e:KeyboardEvent)=>{
+  if(this.root.inert||e.defaultPrevented||e.altKey||e.metaKey||e.ctrlKey)return
+  if(e.code==='Escape'){
+   if(this.locked||performance.now()-this.unlock<201){
+    if(this.locked)document.exitPointerLock()
+   }else if(!e.repeat&&!this.cancel())return
+   e.preventDefault();return
+  }
+  if(this.locked&&e.key==='Tab'){document.exitPointerLock();e.preventDefault();return}
+  if(e.code==='KeyV'){e.preventDefault();if(!e.repeat)this.lock();return}
+  if(e.code==='Space'||e.key==='Enter'){
+   if((e.target as HTMLElement)?.closest('button')&&!this.locked)return
+   e.preventDefault()
+   if(!e.repeat)this.act(this.primary)
+   return
+  }
+  if(!walkKeys.includes(e.code))return
+  e.preventDefault()
+  if(!this.fish.playing)this.keys.add(e.code)
+ }
+ private stickAt(e:PointerEvent){
+  const b=this.pad.getBoundingClientRect()
+  const x=e.clientX-b.x-b.width/2,y=e.clientY-b.y-b.height/2
+  const d=hypot(x,y),w=Math.max(28,b.width*.336,d)
+  this.forward=d<4?0:-y/w
+  this.horizontal=d<4?0:x/w
+  this.pad.firstElementChild!.setAttribute('style','transform:translate('+(x/w*27)+'px,'+(y/w*27)+'px)')
+ }
+ private down=(e:PointerEvent)=>{
+  if(e.button!==0||this.root.inert)return
+  if(this.locked){e.preventDefault();this.tap(innerWidth/2,innerHeight/2);return}
+  const target=e.target as Element
+  if(target.closest('button'))return
+  if(this.pad.contains(target)&&this.stick===undefined){
+   this.stick=e.pointerId;this.stickAt(e)
+  }else if(!this.drag)this.drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:0}
+  else return
+  this.root.setPointerCapture(e.pointerId)
+  this.root.parentElement?.focus({preventScroll:true})
+ }
+ private move=(e:PointerEvent)=>{
+  if(this.locked||this.root.inert)return
+  if(e.pointerId===this.stick){this.stickAt(e);return}
+  const d=this.drag
+  if(!d||d.id!==e.pointerId)return
+  const x=e.clientX-d.x,y=e.clientY-d.y
+  d.x=e.clientX;d.y=e.clientY;d.moved+=hypot(x,y)
+  if(d.moved>4&&!this.fish.playing){
+   this.pending=''
+   const speed=e.pointerType==='mouse'?.0041:.00583
+   this.trail.look(x*speed,y*speed)
+  }
+ }
+ private release(id:number){
+  if(id===this.drag?.id)this.drag=undefined
+  if(id===this.stick){
+   this.stick=undefined;this.forward=this.horizontal=0
+   this.pad.firstElementChild!.removeAttribute('style')
+  }
+ }
+ private up=(e:PointerEvent)=>{
+  if(this.drag?.id===e.pointerId&&this.drag.moved<7)this.tap(e.clientX,e.clientY)
+  this.release(e.pointerId)
+ }
+ private tap(x:number,y:number){
+  if(this.root.inert)return
+  const t=this.trail
+  this.ray.setFromCamera(new T.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),this.art.camera)
+  if(this.fish.playing){
+   const q=this.ray.ray.intersectPlane(this.plane,P())
+   this.act(this.primary,q??undefined);return
+  }
+  if(t.seated){this.act('rise');return}
+  if(t.place==='rim'&&this.ray.ray.direction.z>.661){this.act('back');return}
+  if(t.place==='spring'&&this.ray.ray.intersectsSphere(new T.Sphere(bath,2.62))){this.act('sit');return}
+  if(t.place==='lake'&&this.ray.ray.direction.x>.377&&this.ray.ray.direction.y<.09){this.act('ring');return}
+  const hit=this.ray.intersectObject(this.ledge,false)[0]
+  if(hit&&hit.distance<11.28){
+   const q=closest(hit.point.x,hit.point.z)
+   if(abs(q.a.length-t.s)<11.5){this.pending='';t.follow(q.a.length<.656?0:q.a.length)}
+  }else if(this.locked)this.act(this.primary)
+ }
+ step(dt:number){
+  const k=(a:string)=>Number(this.keys.has(a))
+  const f=this.forward+k('KeyW')+k('ArrowUp')-k('KeyS')-k('ArrowDown')
+  const d=this.horizontal+k('KeyD')-k('KeyA')
+  const a=k('ArrowRight')-k('ArrowLeft'),tilt=k('KeyQ')-k('KeyE')
+  if(d||f||a||tilt)this.pending=''
+  if(tilt)this.trail.look(0,tilt*dt*1.055)
+  this.trail.walk(dt,d,f,a,!!(k('ShiftLeft')||k('ShiftRight')))
+  if(this.visit.signal.aborted)return
+  if(this.pending&&!this.trail.walking){
+   const next=this.pending;this.pending=''
+   this.act(next)
+  }
+  this.art.camera.updateMatrixWorld()
+  this.fish.frame(dt)
+  if(this.trail.seated&&!this.visit.host.still&&this.visit.host.sound()){
+   const t=Math.floor(this.art.uniforms.seconds.value*.59+.24)
+   if(t!==this.water){
+    const audio=this.visit.host.audio()
+    this.water=t
+    tap(audio,588+72*Math.sin(3.43*t),.106,.008)
+    if(t%3===1)tap(audio,731,.078,.005,.116)
+   }
+  }
+  this.draw()
+ }
+ dispose(){
+  this.reset()
+  if(this.locked)document.exitPointerLock()
+ }
+}

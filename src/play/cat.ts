@@ -61,6 +61,7 @@ export function cat(ctx:PlayContext):Session{
  target.setAttribute('aria-label',target.title)
  stage.append(target)
  if(view&&moth){
+  if(!sleeping)ctx.sound('mew')
   view.contact(target,p=>p.set(0,sleeping?.239:.548,.077).applyMatrix4((sleeping?moth.sleep:moth.cat).matrixWorld),sleeping?.402:.376)
  }
  const stroke=find(actions,'[data-pet]')
@@ -68,12 +69,13 @@ export function cat(ctx:PlayContext):Session{
   if(ctx.paused())return
   if(present){ctx.takeSeeds?.();return}
   if(records.state.supper){
+   const {id}=records.state.supper
    const fed=records.state.fed
    if(records.record({type:'offer'}).fed===fed){controls();return}
    present=!fed&&!!ctx.takeSeeds
-   if(!ctx.reduced())moth?.pet()
-   ctx.sound('purr')
-   line.textContent=present?'Moth left moonflower seeds for you.':'Moth purrs and settles in beside you.'
+   if(view&&moth)view.host.byHand(view,moth,id,present)
+   else ctx.sound('purr')
+   line.textContent=view&&moth&&!ctx.reduced()?'Moth takes the fish from your hand.':present?'Moth left moonflower seeds for you.':'Moth purrs and settles in beside you.'
    controls()
    return
   }

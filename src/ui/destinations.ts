@@ -33,7 +33,7 @@ export function destination(t:Travel):Panel{
   switch(room){
    case 'cottage':return ['By the fire',btn('paint','Paint the brook')+btn('cat',w.moth.here?'Pet Moth':'Call Moth')+btn('music','Gramophone')]
    case 'library':return ['The reading room',link('projects','My projects')+link('contributions','Open source')+btn('chess','Play chess')+btn('nursery','Indoor nursery')]
-   case 'mill':return ['At the workbench',repair+(w.structures.inside.get('mill')?.getObjectByName('ArmStar')?btn('arm','Try the arm'):'')+link('lab','Robotics')]
+   case 'mill':return ['At the workbench',repair+(w.structures.workbench?btn('arm','Try the arm'):'')+link('lab','Robotics')]
    case 'observatory':return ['Under the dome',sky+link('awards','Awards')+link('resume','Résumé')]
    case 'post':return ['The letter desk',letter+link('resume','Résumé')]
    case 'tree':return ['Inside the roots',btn('tree','Read the keepsake')+btn('room-crown','Climb the stairs')]

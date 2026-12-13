@@ -6,7 +6,7 @@ import {el} from './dom'
 const titles:Record<string,string>={
  about:'About',projects:'Projects',contributions:'Open source',timeline:'Timeline',lab:'Robotics and research',
  resume:'Résumé',awards:'Awards',contact:'Contact',
- workbench:'Brass star',chess:'Library chess table'
+ workbench:'Clockwork wren',chess:'Library chess table'
 }
 const worldTitle=document.title
 const pageFor=(input:string)=>{

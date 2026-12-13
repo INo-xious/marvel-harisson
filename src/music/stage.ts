@@ -303,7 +303,7 @@ export function makeStage(ctx: BaseAudioContext) {
     if (t < (held.get(name) ?? 0)) return
     // Games can call the reel on sustained input. Bound every cue and
     // keep one unforgettable reward from becoming several overlapping ones.
-    const interval = name === 'purr' ? 1.75 : name === 'success' ? .81 : name === 'reel' ? .12 : .052
+    const interval = name === 'purr' ? 2.8 : name === 'success' ? .81 : name === 'reel' ? .12 : .052
     const pitch = range(.96, 1.042)
     switch (name) {
       case 'chime': {
@@ -448,8 +448,14 @@ export function makeStage(ctx: BaseAudioContext) {
         }
         break
       }
+      case 'mew':
+        sound('mew', t, .387, pitch, -.06)
+        break
+      case 'nibble':
+        sound('nibble', t, .143, pitch*(1+(number??0)*.047), .03)
+        break
       case 'purr':
-        sound('purr', t, .342, pitch)
+        sound('purr', t, .465, pitch, -.04)
         break
       case 'paper':
         sound('canopy', t, .284, .84, -.24, .194)
@@ -520,7 +526,8 @@ export function makeStage(ctx: BaseAudioContext) {
     sources.clear()
     gate.disconnect()
   }
-  return { step, cue, fade, dispose }
+  function voice(id:'purr'|'mew',clip:AudioBuffer){bank[id]=clip}
+  return { step, cue, fade, dispose, voice }
 }
 
 function pin(place: keyof typeof places): [number, number] {

@@ -1,137 +1,101 @@
 import {chromium} from '@playwright/test'
 import assert from 'node:assert/strict'
 import {evidence} from './output.mjs'
+import {mkdir} from 'node:fs/promises'
 
 const base=process.env.WILLOW_URL||'http://127.0.0.1:4173'
 const chrome=await chromium.launch({channel:'chrome',args:['--mute-audio']})
-const shot=evidence('.cache/companions-tests/')
+const shot=evidence('screenshots/workshop/')
+await mkdir(shot,{recursive:true})
 async function test(width,height,touch,still){
- const tag=String(width)
  const p=await chrome.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch,reducedMotion:still?'reduce':'no-preference'})
  const errors=[]
- p.setDefaultTimeout(18000)
+ p.setDefaultTimeout(17000)
  p.on('pageerror',e=>errors.push(e.message))
  const tap=q=>touch?p.tap(q):p.click(q)
- const idle=()=>p.waitForFunction(()=>document.querySelector('.arm-visit')?.dataset.moving==='false')
- const angles=()=>p.locator('.arm-joints input').evaluateAll(list=>list.map(el=>el.valueAsNumber))
- const image=k=>p.screenshot({path:shot+tag+'-'+k+'.jpg',quality:88,scale:'css'})
- const state=()=>p.evaluate(()=>{
-  const root=document.querySelector('.arm-visit')
-  const scene=brook.world.scene
-  const by=id=>scene.getObjectByName(id)
-  return {holding:root.dataset.holding,fitted:Number(root.dataset.fitted),
-   arm:['Shoulder','Elbow','Wrist','Palm','Left','Right'].map(n=>{
-    const part=by('Arm'+n);return [...part.position.toArray(),...part.quaternion.toArray()].map(v=>Math.round(v*1e5))
-   }),pieces:['Cog','Bearing','Star'].map(name=>by('Sorting attachment').getObjectByName(name).position.toArray().map(v=>Math.round(v*1e5)))}
- })
- const center=async q=>{
-  const {x,y,width,height}=await p.locator(q).boundingBox()
-  return [x+width/2,y+height/2]
- }
- const assertLayout=async()=>{
-  const problems=await p.evaluate(()=>{
-   const controls=[...document.querySelectorAll('.arm-visit :is(button,input)')].filter(e=>e.getClientRects().length)
-   return controls.filter(el=>{
-    const r=el.getBoundingClientRect()
-    const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)
-    return r.x<-.5||r.y<-.5||r.right>innerWidth+.5||r.bottom>innerHeight+.5||r.width<43||r.height<43||(!el.contains(hit)&&!el.hasAttribute('data-arm-handle'))
-   }).map(el=>el.outerHTML.slice(0,126))
+ const phase=v=>p.waitForSelector('[data-arm='+v+']')
+ const image=k=>p.screenshot({path:shot+width+'-'+k+'.jpg',quality:90,scale:'css'})
+ const snapshot=()=>p.evaluate(()=>{
+  const scene=brook.world.scene,part=x=>scene.getObjectByName(x)
+  return ['ArmLeft','ArmRight','ArmShoulder','ArmWrist','Clockwork wren','Brass firefly 1'].map(x=>{
+   const m=part(x)
+   return [...m.position.toArray(),...m.quaternion.toArray(),m.visible]
   })
-  assert.deepEqual(problems,[])
- }
- const run=async op=>{
-  const sel=typeof op==='number'?'[data-arm-slot="'+op+'"]':'[data-arm-'+op+']'
-  await tap(sel)
-  await idle()
- }
- const lab=async()=>{
-  if(p.url()===base+'/?review#workbench')await p.reload({waitUntil:'domcontentloaded'})
-  else await p.goto(base+'/?review#workbench',{waitUntil:'domcontentloaded'})
-  await p.waitForSelector('[data-arm=held]')
-  await tap('[data-arm-lab]')
-  await idle()
-  await p.waitForFunction(()=>document.querySelector('[data-arm-slot]')?.getBoundingClientRect().x>0)
- }
- const drag=async(target,cancel=false)=>{
-  const start=await center('[data-arm-handle]')
-  const end=await center('[data-arm-slot="'+target+'"]')
-  if(touch){
-   const cdp=await p.context().newCDPSession(p)
-   const send=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:x?[{x,y}]:[]})
-   await send('touchStart',...start)
-   await send('touchMove',...end)
-   await send(cancel?'touchCancel':'touchEnd')
-   await cdp.detach()
-  }else{
-   await p.mouse.move(...start)
-   await p.mouse.down()
-   await p.mouse.move(...end,{steps:7})
-   if(cancel)await p.keyboard.press('Escape')
-   await p.mouse.up()
-  }
-  await idle()
+ })
+ const hits=async()=>{
+  const broken=await p.evaluate(()=>[...document.querySelectorAll('.flight-bench button')].filter(el=>{
+   if(!el.getClientRects().length)return false
+   const r=el.getBoundingClientRect()
+   return r.x<-.5||r.y<-.5||r.right>innerWidth+.5||r.bottom>innerHeight+.5||r.width<43||r.height<43||
+   !el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+  }).map(el=>el.outerHTML.slice(0,120)))
+  assert.deepEqual(broken,[])
  }
  try{
-  await lab()
-  await assertLayout()
-  await image('manual')
-  const start=await state(),rest=await angles()
-  await p.keyboard.press('d')
-  await p.keyboard.press('w')
-  await p.keyboard.press('q')
-  const changed=await angles()
-  assert.ok(changed.every((v,i)=>Math.abs(v-rest[i])===1),JSON.stringify([rest,changed]))
-  await run('reset')
-  await drag(2,true)
-  assert.deepEqual(await state(),start)
-  await run('record')
-  await p.keyboard.press('d')
-  await drag(1)
-  assert.equal((await state()).holding,'Bearing')
-  await image('grip')
-  const occupied=await center('[data-arm-slot="0"]')
-  if(touch)await p.touchscreen.tap(...occupied)
-  else await p.mouse.click(...occupied)
-  assert.equal((await state()).holding,'Bearing','An occupied station must not stack pieces')
-  await run(5)
-  assert.equal((await state()).fitted,1)
-  if(still)await run(0)
-  else{
-   await tap('[data-arm-slot="0"]')
-   await tap('[data-journal]')
-   const paused=await state()
-   await p.waitForTimeout(423)
-   assert.deepEqual(await state(),paused)
-   await p.keyboard.press('Escape')
-   await idle()
-  }
-  for(const n of [4,2,3])await run(n)
-  const complete=await state()
-  assert.equal(complete.fitted,3)
-  await run('record')
-  await image('sorted')
-  await run('reset')
-  assert.deepEqual(await state(),start)
-  await lab()
-  await run('replay')
-  assert.deepEqual(await state(),complete,'A saved program must restore all contacts after a reload')
-  await tap('[data-arm-demo]')
-  const pose=await p.evaluate(()=>{
+  await p.goto(base+'/?review#workbench')
+  await phase('hunt')
+  await p.waitForTimeout(931)
+  await hits();await image('bench')
+  const rig=()=>p.evaluate(()=>{
    const scene=brook.world.scene
-   const visible=id=>scene.getObjectByName(id).visible
-   return [visible('ArmStand'),visible('ArmStar'),visible('Sorting attachment'),Math.abs(scene.getObjectByName('ArmCable').rotation.y)]
+   return ['Clockwork wren','ArmStar','ArmStarGlow','ArmStand'].map(k=>scene.getObjectByName(k)?.visible)
   })
-  assert.deepEqual(pose,[true,true,false,0])
-  await tap('[data-arm-lab]')
-  await idle()
+  assert.deepEqual(await rig(),[true,false,false,true])
+  if(!still){
+   await tap('[data-slow]')
+   assert.equal(await p.getAttribute('[data-slow]','aria-pressed'),'true')
+   await tap('[data-journal]')
+   await p.waitForFunction(()=>brook.player.suspended)
+   const snap=await snapshot()
+   await p.waitForTimeout(338)
+   assert.deepEqual(await snapshot(),snap)
+   await p.keyboard.press('Escape')
+   await p.waitForFunction(()=>!brook.player.suspended)
+  }
+  for(let i=0;i<3;i++){
+   await phase('hunt')
+   await p.waitForTimeout(352)
+   if(still&&i===1){
+    await tap('[data-east]');await tap('[data-arm-play]')
+    assert.equal(await p.getAttribute('[data-arm]','data-caught'),'1')
+    for(let j=0;j<4;j++)await tap('[data-west]')
+    await tap('[data-arm-play]')
+   }else{
+    const pos=await p.locator('[data-arm-piece]').boundingBox()
+    const x=pos.x+pos.width/2,y=pos.y+pos.height/2
+    if(touch)await p.touchscreen.tap(x,y);else await p.mouse.click(x,y)
+   }
+   if(!still&&i===0){
+    await phase('carry')
+    await p.waitForTimeout(369)
+    await image('grip')
+   }
+   await p.waitForSelector('[data-caught="'+(i+1)+'"]')
+  }
+  if(!still){
+   await phase('fly')
+   await p.waitForTimeout(1055)
+   await image('flight')
+  }
+  await phase('done')
+  await hits();await image('perched')
+  const reward=()=>p.evaluate(()=>[Number(localStorage.getItem('willow.wren.best')),JSON.parse(localStorage.getItem('willow.brook.satchel.1.wren-feather'))?.label])
+  assert.deepEqual(await reward(),[still?4:3,'Clockwork feather'])
+  await tap('[data-arm-play]')
+  await phase('hunt')
+  assert.equal(await p.getAttribute('[data-arm]','data-arm-attempts'),'0')
   await tap('[data-exit]')
-  await p.waitForFunction(()=>!brook.world.scene.getObjectByName('Sorting attachment'))
+  await p.waitForFunction(()=>!brook.player.active)
+  assert.deepEqual(await rig(),[true,false,false,true])
+  await p.goto(base+'/?review#workbench')
+  await phase('hunt')
+  assert.deepEqual(await reward(),[still?4:3,'Clockwork feather'])
   assert.deepEqual(errors,[])
-  console.log('PASS',tag,still?'still':'animated','joint keys, drag cancellation, grip, 3 castings, reload, replay, demo, disposal')
- }catch(error){
-  await image('error')
-  console.error(tag,errors,await p.locator('.wbp-line').allTextContents())
-  throw error
+  console.log('PASS',width,still?'still':'animated','bench, touch targets, 3 deliveries, reward, replay, reload')
+ }catch(e){
+  await image('failure')
+  console.log(width,await p.locator('[data-arm]').evaluateAll(l=>l.map(v=>({...v.dataset}))),errors)
+  throw e
  }finally{await p.close()}
 }
 try{

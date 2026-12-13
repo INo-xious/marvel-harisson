@@ -1,7 +1,7 @@
 /* The water and the amber windows are rendered by the same camera as
    the walk. One small plate is enough while WebGL is starting. */
 #loading{
- --flight:0%;position:absolute;isolation:isolate;overflow:hidden;
+ --flight:0;position:absolute;isolation:isolate;overflow:hidden;
  z-index:5;pointer-events:none;background-color:#122039;
  color:#fff8df
 }
@@ -15,12 +15,12 @@
  background:linear-gradient(180deg,#081228b0,transparent 24%,transparent 68%,#081628da 98%),
             radial-gradient(ellipse at 50% 50%,transparent 40%,#030f234a)
 }
-#loading.leaving{opacity:0;transition:opacity .29s ease-in;will-change:opacity}
-#loading.leaving .village-mark{opacity:0;transition:opacity .11s ease-out}
-/* The title moves to the edge of the trail. Let the first impression
-   clear before the second appears, especially on a narrow phone. */
-#world:has(#loading.leaving) #welcome h1{animation:day-title .29s both}
-@keyframes day-title{0%,40%{opacity:0}100%{opacity:1}}
+/* The wordmark on the forest path takes the place of the loading copy.
+   Raise the welcome layer for the move so its ink never fades to nothing. */
+#world[data-dawn] #welcome{z-index:6}
+#world[data-dawn] .village-mark{visibility:hidden}
+#loading.leaving .thread{background:transparent;box-shadow:none;transition:background-color .48s .35s,box-shadow .48s .35s}
+#loading.leaving .thread:before,#loading.leaving .thread:after{opacity:0;transition:opacity .48s .35s}
 .village-mark{
  position:absolute;top:29%;left:50%;transform:translate(-50%,-50%);
  width:min(45vw,36vh,389px);height:auto;
@@ -36,14 +36,18 @@
  background:#ffdc91;box-shadow:0 0 8px #ffbb65;transform:rotate(45deg)
 }
 .thread:after{left:auto;right:-7px}
-.silk{position:absolute;inset:0 auto 0 0;width:var(--flight);transition:width .28s ease-out;
+.silk,.courier{
+ position:absolute;inset:0;transition:transform .52s cubic-bezier(.23,.48,.29,1)
+}
+.courier{transform:translate3d(calc((var(--flight) - 1)*100%),0,0)}
+.silk{transform-origin:left;transform:scaleX(var(--flight));
  background:linear-gradient(90deg,#eca54a,#ffe196 85%,#fff5ce);box-shadow:0 0 9px #ffb34199}
 .load-caption{display:flex;align-items:baseline;justify-content:space-between;margin-top:12px;gap:8px;font-size:clamp(16px,1.29vw,21px);line-height:1.14}
 .load-caption span:last-child{font-variant-numeric:tabular-nums;color:#ffdf9e}
 .silkmoth{
- position:absolute;top:-18px;left:var(--flight);width:50px;height:38px;margin-left:-25px;
+ position:absolute;top:-18px;left:100%;width:50px;height:38px;margin-left:-25px;
  transform-style:preserve-3d;perspective:85px;transform:translateY(-10px);
- transition:left .28s ease-out;animation:float-silk 2.4s ease-in-out infinite
+ animation:float-silk 2.4s ease-in-out infinite
 }
 .silkmoth:before{content:"";position:absolute;inset:-16px -14px;background:radial-gradient(closest-side,#ffcb66ca,transparent)}
 .silkmoth svg{position:absolute;inset:0;width:100%;height:100%;transform-origin:50% 50%}

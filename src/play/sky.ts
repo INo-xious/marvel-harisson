@@ -46,7 +46,7 @@ export function sky(ctx: PlayContext): Session {
     focus(find(stage, '[data-exit]'))
     return {}
   }
-  const { scopeButton, targets, follow } = instrument
+  const { scopeButton, targets, follow, moonlight } = instrument
   const face = document.createElement('div')
   face.className = 'wbp-orbit'
   face.hidden = true
@@ -67,11 +67,23 @@ export function sky(ctx: PlayContext): Session {
     return b
   })
   actions.innerHTML = `<button type="button" data-west>West</button><button type="button" data-east>East</button>
+   <button type="button" data-reflection>Watch the koi</button><button type="button" data-skip-moon>Skip</button>
    <button type="button" data-brook>Find the bridge</button><button type="button" data-chart>Next pattern</button>`
   const west = find(actions, '[data-west]'),
     east = find(actions, '[data-east]')
   const brook = find(actions, '[data-brook]'),
     next = find(actions, '[data-chart]')
+  const replay=find(actions,'[data-reflection]'),skip=find(actions,'[data-skip-moon]')
+  function reflect(){
+    if(mode!=='complete'||index!==0||ctx.paused()||moonlight.playing)return
+    moonlight.begin(()=>display())
+    replay.hidden=brook.hidden=next.hidden=true
+    skip.hidden=false
+    line.textContent=''
+    focus(skip)
+  }
+  replay.onclick=reflect
+  skip.onclick=()=>{if(!ctx.paused())moonlight.stop()}
   let mode: Mode = 'closed'
   let index = records.state.stars % charts.length
   let step = records.state.stars === charts.length ? charts[index].points.length : records.state.trace
@@ -91,6 +103,8 @@ export function sky(ctx: PlayContext): Session {
     const selected = document.activeElement
     const cursor = stroke?.through ?? step
     stage.dataset.sky = mode
+    skip.hidden=true
+    replay.hidden=mode!=='complete'||index!==0
     stage.style.touchAction = mode === 'trace' ? 'pinch-zoom' : ''
     actions.hidden = mode === 'closed' || mode === 'opening' || mode === 'trace'
     west.hidden = east.hidden = mode !== 'aim'
@@ -135,7 +149,7 @@ export function sky(ctx: PlayContext): Session {
     } else {
       next.textContent = records.state.stars === charts.length ? 'Trace another' : 'Next pattern'
       line.textContent = [
-        'A moon koi stirs in the right pool at Lantern Bridge.',
+        'Moon koi rise at Lantern Bridge and Hidden Lake.',
         'The Kite rises. One last shape hangs above the tea house.',
         'The Teapot. All three shapes are in your journal.',
       ][index]
@@ -175,6 +189,7 @@ export function sky(ctx: PlayContext): Session {
       ctx.sound('success')
     }
     display()
+    if(mode==='complete'&&index===0&&!ctx.reduced())reflect()
   }
   function wrong(expected: number) {
     line.textContent = 'Look for ' + (expected + 1) + ' first.'

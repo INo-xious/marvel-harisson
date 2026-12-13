@@ -209,7 +209,9 @@ async function visit(width,height,reduced){
  }
  try{
   await p.goto(root+'/?review')
-  await p.waitForFunction(()=>window.brook?.world.structures.outside.size===8)
+  // The houses can finish before dawn. Start comparing settled title,
+  // sky and light only when the entrance has finished yielding to the walk.
+  await p.waitForFunction(()=>window.brook?.world.structures.outside.size===8&&document.getElementById('loading').hidden)
   await p.evaluate(installProbe)
   await settle(0)
   await landing(0)

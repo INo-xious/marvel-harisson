@@ -3,6 +3,7 @@ import type { Painter } from '../world/shade'
 import type { PlayContext } from './context'
 import { sluice, installedBoard } from './sluice'
 import { fishingRig } from './river-play'
+import { byHand } from './offering'
 import { scope } from './observatory'
 import { teaService } from './tea-service'
 import { Keeper, sealView } from './guardian'
@@ -25,6 +26,7 @@ type Contact = {
 // The Valley owns the render loop and camera. Every activity shares those two
 // resources, the scene lighting, water reflection pass and the same time step.
 export class PlayViews {
+  readonly byHand = byHand
   study?: import('../world/underwater').RiverStudy | import('../world/herbarium').Herbarium
   offering?: import('../world/companion').Offering
   skyTilt = 0
@@ -91,6 +93,7 @@ export class PlayViews {
 }
 
 export class SceneView {
+  moonlight?: import('./moonlight').Moonlight
   group = new T.Group()
   gardenLens?: (wide: import('../world/valley').Lens) => import('../world/valley').Lens
   paintLens?: (wide: import('../world/valley').Lens) => import('../world/valley').Lens

@@ -1,0 +1,166 @@
+import {clamp,smooth} from '../geo'
+import {P} from '../world/mesh'
+import {tap} from '../rooms/fittings'
+import {at,bath,bite,confine,footing,shore,spring,start} from './path'
+import type {Vector3} from 'three'
+import type {Living} from '../living/village'
+import type {CavernPaint} from './pigment'
+
+const {atan2,hypot,abs,sin,cos}=Math
+const turn=(a:number,b:number)=>atan2(sin(b-a),cos(b-a))
+const height=1.554
+const firstView=P(-1.7,4.341,-8.61)
+const sit=P(bath.x-2.845,bath.y+.619,bath.z+.862)
+const pool=bath.clone().add(P(.58,.69,-.226))
+const fishView=bite.clone().add(P(.21,.321,-.523))
+const foot=at(start).p
+const home=P(2.6,5.938,17.63)
+export class Trail{
+ private yaw=atan2(firstView.x-foot.x,foot.z-firstView.z)
+ private pitch=-.074
+ private guide?:number
+ private step=0
+ private resting=0
+ private looking?:Vector3
+ private glow=false
+ private pan=0
+ private time=0
+ private facing=0
+ private homeTime=0
+ private origin=foot.clone()
+ private peak=P()
+ private last=P()
+ private back=false
+ private finish=false
+ private strides=0
+ private still=false
+ s=start
+ seated=false
+ aligned(goal:number){return abs(this.s-goal)<.1&&this.origin.distanceToSquared(footing(at(goal),0,height))<.014}
+ get walking(){return this.guide!==undefined}
+ get returning(){return this.guide===0}
+ get place(){return this.s<start+1.34?'rim':abs(this.s-shore)<2.42?'lake':this.s>spring-2.11?'spring':this.s<shore?'path':'pass'}
+ get atRest(){return this.seated||this.resting>0}
+ constructor(private art:CavernPaint,private host:Living,private leave:()=>void){
+  this.still=host.still
+  this.origin.y+=height
+  this.updateCamera()
+ }
+ private updateCamera(){
+  const eye=this.art.camera
+  eye.position.copy(this.origin).lerp(sit,smooth(0,1,this.resting))
+  eye.rotation.set(this.pitch,-this.yaw,0,'YXZ')
+ }
+ follow(to:number){
+  this.halt()
+  this.seated=false
+  this.back=to<this.s
+  this.peak.copy(this.origin).sub(at(this.s).p)
+  this.peak.y=0
+  this.guide=to
+  this.homeTime=clamp(this.peak.length()*.46,.06,.762)
+  this.time=0
+ }
+ halt(){
+  this.guide=undefined
+  this.pan=0
+  this.looking=undefined
+ }
+ look(x:number,y:number){
+  this.halt()
+  this.yaw+=x
+  this.pitch=clamp(this.pitch-y,-1.37,1.343)
+ }
+ sit(value:boolean){
+  this.halt()
+  this.seated=value
+  this.focus(value?pool:bath,.89)
+  this.host.io.cue(value?'splash':'close')
+ }
+ focus(point:Vector3,duration=.91){
+  this.looking=point
+  const eye=this.art.camera.position
+  const yaw=atan2(point.x-eye.x,eye.z-point.z)
+  const pitch=atan2(point.y-eye.y,hypot(point.x-eye.x,point.z-eye.z))
+  this.facing=Math.max(duration,.91+abs(turn(this.yaw,yaw))/1.237,.57+abs(this.pitch-pitch)/.58)
+ }
+ private aim(p:Vector3,dt:number,k=1){
+  const {x,y,z}=this.art.camera.position
+  const a=atan2(p.x-x,z-p.z)
+  const e=clamp(atan2(p.y-y,hypot(p.x-x,p.z-z)),-1.12,1.18)
+  const d=turn(this.yaw,a)
+  const w=1-Math.exp(-4.35*k*dt)
+  const spin=clamp(d*4.31*k,-1.237,1.237)
+  this.pan+=clamp(spin-this.pan,-dt*4.13,dt*4.13)
+  this.yaw+=this.still?d:clamp(this.pan*dt,-abs(d),abs(d))
+  this.pitch+=this.still?e-this.pitch:clamp((e-this.pitch)*w,-.58*dt,.58*dt)
+ }
+ private stride(meters:number){
+  if(meters<.0001)return
+  if(!this.glow){
+   this.glow=true
+   if(!this.still)this.art.wave(this.origin)
+   if(this.host.sound())for(const [i,hz] of [392,587.33,783.99].entries())tap(this.host.audio(),hz,1.61,.014,.19*i)
+  }
+  if(this.still)return
+  this.strides+=meters
+  if(this.strides>.894){
+   this.strides%=.894
+   if(this.host.sound())tap(this.host.audio(),this.step++%2?111:98,.119,.022)
+  }
+ }
+ private arrive(s:number){
+  const pan=this.pan
+  this.halt()
+  this.pan=pan
+  if(s<.3){this.finish=true;return}
+  if(s===shore)this.focus(fishView,1.3)
+  else if(s===spring)this.focus(bath,1.94)
+  else if(s===start)this.focus(firstView,1.722)
+ }
+ private advance(to:number,dt:number){
+  const d=abs(to-this.s),sign=this.back?-1:1
+  this.time+=dt
+  const remain=this.still?0:Math.max(0,d-Math.min(3.61,.42+Math.sqrt(d)*2.49)*smooth(0,.81,this.time)*dt)
+  this.s=remain<.009?to:to-sign*remain
+  const p=at(this.s).p
+  const center=this.still?1:smooth(0,this.homeTime,this.time)
+  this.origin.copy(p).addScaledVector(this.peak,1-center)
+  this.origin.y+=height
+  this.updateCamera()
+  if(this.s===to){if(center===1)this.arrive(to);return}
+  const look=footing(at(this.s+sign*4.86),0,1.261)
+  if(to===shore)look.lerp(fishView,1-smooth(0,6.391,remain))
+  if(to===spring)look.lerp(bath,1-smooth(0,6.472,remain))
+  if(to===0)look.lerp(home,1-smooth(0,4.213,remain))
+  this.aim(look,dt,.742)
+ }
+ walk(dt:number,side:number,forward:number,rotate:number,running:boolean){
+  this.still=this.host.still
+  if(!dt||this.finish)return
+  this.last.copy(this.origin)
+  if(rotate!==0)this.look(rotate*dt*1.81,0)
+  const goal=this.seated?1:0
+  this.resting=this.still?goal:clamp(this.resting+(this.seated?1:-1)*dt*1.17)
+  if((side||forward)&&!this.atRest){
+   this.halt()
+   const q=(running?4.511:2.784)*dt/Math.max(1,hypot(side,forward))
+   const pos=confine(this.origin.x+(forward*sin(this.yaw)+side*cos(this.yaw))*q,
+     this.origin.z+(-forward*cos(this.yaw)+side*sin(this.yaw))*q)
+   this.s=pos.s
+   this.origin.copy(pos.p)
+   this.origin.y+=height
+   if(pos.s<.316)this.finish=true
+  }else if(this.guide!==undefined)this.advance(this.guide,dt)
+  const moved=this.origin.distanceTo(this.last)
+  this.stride(moved)
+  this.updateCamera()
+  if(this.looking){
+   this.aim(this.looking,dt,1.24)
+   this.updateCamera()
+   this.facing-=dt
+   if(this.still||this.facing<=0)this.looking=undefined
+  }
+  if(this.finish)this.leave()
+ }
+}

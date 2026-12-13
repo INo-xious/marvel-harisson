@@ -74,7 +74,10 @@ export const crest=(x:number,z:number)=>x+.43*sin(z*1.69+.6)+.26*sin(z*3.47)+.12
 export const fallLevel=(x:number,z:number)=>{
  if(x>-22)return 0
  const u=crest(x,z)
- return .38*smooth(-23.02,-23.65,u)+.67*smooth(-24.32,-24.79,u)+1.19*smooth(-26.75,-27.27,u)
+ // The headwater reaches the crown of the grotto from the western hills.
+ // Keep the bottom of the basin low underneath its vaulted roof.
+ const source=x< -30.58?3.36*smooth(-30.59,-33.74,x+.106*sin(1.61*z)):0
+ return .38*smooth(-23.02,-23.65,u)+.67*smooth(-24.32,-24.79,u)+1.19*smooth(-26.75,-27.27,u)+source
 }
 // Keep the map, the lit sign and the clearance of both arms in one place.
 const [postX,postZ]=places.signpost.pin
@@ -103,9 +106,9 @@ export function inFalls(x:number,y:number,z:number):Vec{
 export function ledgePath(z:number){
  return .81*smooth(.61,2.59,z)
 }
-export function onLedge(u:number,v:number,pad=0){
+export function onLedge(u:number,v:number,pad=0,hollow=false){
  const width=v<-.63?.583:.433
- return v>=-3.85+pad&&v<=2.79&&abs(u-ledgePath(v))<width-pad
+ return v>=(hollow?-4.853:-3.85)+pad&&v<=2.79&&abs(u-ledgePath(v))<width-pad
 }
 export function ledgeFloor(v:number){
  return 1.48-1.18*smooth(-1.67,2.78,v)
@@ -175,6 +178,13 @@ export function height(x:number,z:number,edge=path(x,z),bank=shore(x,z),d=min(ba
  if(abs(z)>3.2&&abs(z)<5.65&&abs(x)<1.92)land=mix(land,.817,(1-smooth(1.22,1.92,abs(x)))*(1-smooth(.22,.68,abs(abs(z)-4.95))))
  const rim=smooth(-1.12,1.24,d)
  land=mix(-1.09+fall+.13*noise(x,z),land,rim)
+ if(x< -25&&z>-13&&z<5){
+  // Ease the two walkable shoulders into the higher source. The water
+  // itself passes above the cave on a separate, curved bed.
+  const flank=smooth(-25,-29.84,x)*smooth(-34.2,-30.5,x)
+  const ridge=smooth(.12,1.68,bank)*(1-smooth(1.91,5.75,bank))
+  land+=flank*ridge*(2.04+.36*noise(x*.67,z*.58))
+ }
  if(x<-16&&x>-22&&z>-7&&z<-2.4){
   const e=boxEdge(...nearSeat(x,z),[-1.14,-.35,1.14,.39])
   land=mix(land,seat[2]-.07,1-smooth(0,.51,e))

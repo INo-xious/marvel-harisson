@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {random,TAU,inFalls,smooth,type Vec} from '../geo'
 import {P,Brush,rgb} from '../world/mesh'
+import {rootGate} from './seam'
 import {brassLamp} from '../world/waymarks'
 import type {Valley} from '../world/valley'
 const {PI,sin,cos}=Math
@@ -66,7 +67,8 @@ export function grotto(root:T.Group,w:Valley){
  mineralStream(vault,w)
  // Vertical faces, narrow footings and overhanging rock surround the
  // whole cove. The channel beneath the path stays at the river's level.
- b.box('#0c1a2b',0,2.29,-5.21,4.19,3.51,.274)
+ const gate=rootGate(vault,w)
+ for(const k of [-1,1])b.box('#0c1a2b',k*1.621,2.29,-5.21,1.143,3.51,.274)
  b.box('#192639',0,3.962,-2.79,4.38,.285,4.56)
  for(const k of [-1,1]){
   b.box('#162332',k*2.008,2.285,-2.841,.225,3.49,4.62)
@@ -132,15 +134,15 @@ export function grotto(root:T.Group,w:Valley){
   const notch=jewel.end(w.art.ink('GLOW'),vault,'Held note',false)!
   notch.visible=false
   b.pole(brass,x,3.427,z,.074,.118,10)
-  return {g,flash,notch}
+  return {g,flash,notch,x,y:y+.743}
  })
  b.bar(brass,P(-.93,3.465,-4.61),P(.93,3.465,-4.61),.058,.058,8)
- for(let j=0;j<31;j++)b.rock(r.pick(stone),u(-1.76,1.76),u(1.09,3.91),-5.13,.479,.39,.238,[.12,.2,j],-1)
+ for(const k of [-1,1])for(let j=0;j<14;j++)b.rock(r.pick(stone),k*u(1.247,1.79),u(1.09,3.91),-5.13,.479,.39,.238,[.12,.2,j],-1)
  b.end(w.art.ink('HOUSE UNDER'),vault,'Basalt ceiling and rope walk',false)
  crystals.end(w.art.ink('GEODE'),vault,'Prisms above the spring',false)
  lanterns.end(w.art.ink('GLOW'),vault,'Footlights',false)
  const light=w.art.lamp(inFalls(0,2.689,-2.612),0),mouth=w.art.lamp(inFalls(0,2.329,-.948),0)
- return {chimes,lights:(q:number)=>{
+ return {gate,chimes,lights:(q:number)=>{
   light.power=.82*smooth(.32,.9,q);mouth.power=.568*smooth(.42,.99,q)
   vault.visible=q>.14
  }}

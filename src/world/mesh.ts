@@ -110,7 +110,7 @@ const transform=new T.Matrix4(),centre=P(),axis=P(),rotation=new T.Quaternion()
 // Mesh positions and the physical picking surface stay in metres. Only the
 // ancillary data of static batches is packed. Half floats preserve pigments
 // brighter than white and the continuous transition through lamplight.
-function pack(g:T.BufferGeometry){
+export function pack(g:T.BufferGeometry,tiled=false){
  const a=g.attributes
  // TypedArray.from with a mapper materializes each source as an iterable.
  // These three buffers account for millions of values on the first visit.
@@ -118,10 +118,11 @@ function pack(g:T.BufferGeometry){
  const tint=new Uint16Array(c.length),normal=new Int8Array(n.length),uv=new Uint16Array(t.length)
  for(let i=0;i<c.length;i++)tint[i]=T.DataUtils.toHalfFloat(c[i])
  for(let i=0;i<n.length;i++)normal[i]=Math.round(n[i]*127)
- for(let i=0;i<t.length;i++)uv[i]=Math.round(t[i]*65535)
+ if(tiled)for(let i=0;i<t.length;i++)uv[i]=T.DataUtils.toHalfFloat(t[i])
+ else for(let i=0;i<t.length;i++)uv[i]=Math.round(t[i]*65535)
  g.setAttribute('color',new T.Float16BufferAttribute(tint,3))
  g.setAttribute('normal',new T.BufferAttribute(normal,3,true))
- g.setAttribute('uv',new T.BufferAttribute(uv,2,true))
+ g.setAttribute('uv',tiled?new T.Float16BufferAttribute(uv,2):new T.BufferAttribute(uv,2,true))
 }
 export class Scatter extends Brush{
  private repeats=new Map<T.BufferGeometry,{poses:number[],tints:number[]}>()

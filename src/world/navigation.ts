@@ -5,6 +5,13 @@ const {floor,round,abs,min,max,hypot}=Math
 
 /** Footprint tests shared by keyboard steps, touch controls and the click pathfinder. */
 export class Footpaths{
+ private passage=false
+ get hollowOpen(){return this.passage}
+ set hollowOpen(value:boolean){
+  if(this.passage===value)return
+  this.passage=value
+  this.grid.fill(0);this.edges.fill(0)
+ }
  private opened=false
  get fallsOpen(){return this.opened}
  set fallsOpen(value:boolean){
@@ -16,7 +23,7 @@ export class Footpaths{
  surface(x:number,z:number){
   if(this.opened&&x< -21&&z> -9&&z<6){
    const [u,v]=underLedge(x,z)
-   if(onLedge(u,v,-.18))return fallPortal.y+ledgeFloor(v)
+   if(onLedge(u,v,-.18,this.passage))return fallPortal.y+ledgeFloor(v)
   }
   return walkY(x,z)
  }
@@ -34,8 +41,11 @@ export class Footpaths{
  open(x:number,z:number,pad=0){
   if(x< -21&&z> -9&&z<6){
    const [u,v]=underLedge(x,z)
-   if(this.opened&&onLedge(u,v,pad))return true
+   if(this.opened&&onLedge(u,v,pad,this.passage))return true
    if(boxEdge(u,v,[-3.26,-6.211,2.266,.44])<.25+pad||hypot(u-1.67,v-1.03)<.403+pad)return false
+   // Keep the walking camera off the upper stream's sloping shoulders.
+   if(v<-.36&&u>1.89&&u<8.85&&v<.54-.614*u+pad)return false
+   if(v< -2.55&&u< -2.34&&u> -4.25-pad)return false
   }
   if(x<walkBounds[0]||z<walkBounds[1]||x>walkBounds[2]||z>walkBounds[3])return false
   // Keep the eye outside the four posts, where the lamp brackets rise
