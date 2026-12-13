@@ -92,13 +92,15 @@ export function mooncaps(paint:CavernPaint){
     gill.rock(rgb(glow,1.521),p.x,p.y,p.z,f,2.055*f,f,undefined,low?0:-1)
    }
   }
-  const root=P(x,y-.273*R,z)
+  // Sink the foot through the shoreline. A stem in the lake continues
+  // all the way down past the submerged rock, even in a low reflection.
+  const root=P(x,Math.min(y-.273*R,y<.15?-2.94:y-.36),z)
   const trunk=[root,P(x-.089*sx,y+h*.212,z-.61*sz),P(x+sx*.19,y+h*.525,z+sz*.26),P(X,Y-.284*R,Z),P(X,Y+.044*R,Z)]
   wood.limb(stalk,trunk,[.382,.241,.118,.134,.222].map(q=>q*R),big?15:8,.109,.21,.072)
   if(big){
    for(let i=0;i<12;i++){
     const a=i*TAU/12,t=R*u(.39,.896)
-    wood.limb(stalk,[P(x,y+h*.286,z),P(x+cos(a)*.221*R,y+.133*R,z+sin(a)*.221*R),P(x+cos(a)*t,y-.021*R,z+sin(a)*t)],[.078*R,.136*R,.016*R],low?4:7,.117,.176)
+    wood.limb(stalk,[P(x,y+h*.286,z),P(x+cos(a)*.221*R,y+.133*R,z+sin(a)*.221*R),P(x+cos(a)*t,y-.235*R,z+sin(a)*t)],[.078*R,.136*R,.016*R],low?4:7,.117,.176)
     if(!low&&i%2===0){
      const rig=(j:number,r:number)=>trunk[j].clone().add(P(R*r*cos(a+.036*j),0,R*r*sin(a+.036*j)))
      const threads=[rig(1,.219),rig(2,.123),rig(3,.147),rig(4,.182)]
@@ -109,19 +111,26 @@ export function mooncaps(paint:CavernPaint){
    for(let j=0;j<4;j++){
     const a=u(0,TAU)
     const base=trunk[1].clone().lerp(trunk[2],layers[j])
-    const p=base.add(P(cos(a)*R*.171,0,sin(a)*R*.171))
-    small(p,R*(.063+.061*dice.next()),style)
+    // Bracket mushrooms grow from the centre of the same taper as
+    // the parent. The inner end has to pierce even its narrowest flute.
+    const dir=P(cos(a),0,sin(a))
+    const radius=R*mix(.241,.118,layers[j])
+    const seat=base.clone().addScaledVector(dir,.55*radius)
+    const p=base.clone().addScaledVector(dir,1.154*radius)
+    small(p,R*(.063+.061*dice.next()),style,false,seat)
    }
   }
  }
  // Low mushrooms have fewer sides, but the underside is still a separate
  // glowing surface so a seated view can look up under the cap.
- function small(p:Vector3,h:number,style:number,invisible=false){
+ function small(p:Vector3,h:number,style:number,invisible=false,seat?:Vector3){
   const [dark,coat,belt,glow,stalk]=colors[style]
   const a=u(0,TAU),k=u(.183,.419),radius=h*u(.346,.814)
   if(invisible)return
   const c=p.clone().add(P(h*k*cos(a),h,h*k*sin(a)))
-  wood.bar(stalk,p,c,h*.169,h*.169,5)
+  const foot=seat??p.clone().add(P(0,-.215,0))
+  if(seat)c.addScaledVector(p.clone().sub(seat).normalize(),h*.41)
+  wood.limb(stalk,[foot,p.clone().lerp(c,.293),c.clone().lerp(p,-.094)],[h*.199,h*.161,h*.129],6,.023,.027)
   const point=(j:number,r:number,v:number)=>P(c.x+r*radius*cos(j*PI/4),c.y+radius*(v-.163*r*cos(j*PI/4-a)),c.z+r*radius*sin(j*PI/4))
   for(let j=0;j<8;j++){
    shell.face(point(j,.999,.03),point(j+1,.999,.03),point(j+1,.559,.531),point(j,.559,.531),belt,coat)
@@ -142,12 +151,12 @@ export function mooncaps(paint:CavernPaint){
   [-5.407,-.261,-2.777,3.135,1.879,4,-.129,.222],
   [-9.779,-.053,-3.79,4.779,1.881,0,.112,.033],
   [-13.228,.03,5.574,4.497,2.587,2,.128,.066],
-  [-15.282,1.018,3.506,2.201,1.431,1,.187,.055],
+  [-15.282,1.018,3.506,1.495,1.199,1,.187,.055],
   [6.983,1.044,9.365,6.207,3.486,0,.112,.056],
   [-2.289,3.691,8.182,1.576,1.126,3,.14,-.112],
   [3.971,4.12,10.617,1.952,1.257,4,-.216,-.113],
   [-19.295,1.442,-7.942,2.311,1.661,3,.158,-.104],
-  [-23.186,1.518,-10.818,3.062,1.946,1,.097,-.181],
+  [-23.186,1.518,-10.818,1.795,1.624,1,.097,-.181],
   [-18.839,1.57,-5.478,1.251,.768,3,.217,-.129]
  ]
  for(const row of family)large(...row)
@@ -159,7 +168,10 @@ export function mooncaps(paint:CavernPaint){
   const center=footing(a,s*(a.width-.124),-.081)
   const H=u(.187,.619)
   for(let j=0;j<4;j++){
-   const p=center.clone().add(P(u(-.263,.263),u(-.045,.007),u(-.188,.188)))
+   // Scatter along the actual bank. No seed is placed in open air
+   // on the outside of a bend or beyond the end of the path.
+   const lateral=u(-.263,.263),rise=u(-.045,.007),along=u(-.188,.188)
+   const p=center.clone().add(P(along*a.dx-lateral*.32*a.dz,rise,along*a.dz+lateral*.32*a.dx))
    small(p,H*(j===0?1:u(.31,.628)),ground(i),low&&j>1)
   }
  }

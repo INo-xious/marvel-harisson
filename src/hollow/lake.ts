@@ -12,7 +12,7 @@ const surface=/* glsl */`
  uniform mat4 reflected;
  void main(){
   vec3 a=(modelMatrix*vec4(position,1.)).xyz;
-  a.y+=.016*sin(a.x*3.41+a.z*1.12+seconds*1.42)+.009*sin(2.14*a.z-seconds*1.36);
+  a.y+=.007*sin(a.x*1.71+a.z*.91+seconds*.93)+.004*sin(a.z*1.61-a.x*.73-seconds*.88);
   p=a;rp=reflected*vec4(p,1.);
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
  }`
@@ -20,7 +20,7 @@ const depth=/* glsl */`
  varying vec4 rp;
  varying vec3 p;
  uniform float seconds,hot,ring;
- uniform vec3 hook,origin;
+ uniform vec3 hook,origin,bather,wake,ripple;
  uniform sampler2D lakeView,fiber;
  float ringlet(vec2 q,float time){
   float t=fract(time);
@@ -28,23 +28,45 @@ const depth=/* glsl */`
  }
  void main(){
   float t=seconds;
-  vec2 a=texture2D(fiber,p.xz*vec2(.133,.077)+vec2(t*.011,-t*.024)).rb-.5;
-  vec2 b=texture2D(fiber,p.zx*vec2(.74,.23)+vec2(t*.028,t*.046)).rg-.5;
-  float wave=sin(p.z*13.51+p.x*4.7+1.45*t+3.*a.x);
-  vec2 uv=rp.xy/rp.w*.5+.5;
-  uv+=vec2(.011,.033)*(a+.48*b)+.004*vec2(wave,wave*.53);
-  vec3 sky=texture2D(lakeView,clamp(uv,vec2(.002),vec2(.998))).rgb;
+  // Follow intersecting ripples in world space. The reflection only
+  // moves a few pixels at a time and fades with the viewing angle.
+  vec2 x=p.xz;
   vec3 ray=normalize(cameraPosition-p);
-  float fresnel=pow(1.-abs(ray.y),3.);
-  vec3 pool=mix(vec3(.006,.044,.105),vec3(.012,.163,.134),hot);
-  float shine=smoothstep(.36,.62,a.x+.36*b.y+.08*wave);
-  float ridge=1.-smoothstep(.33,2.75,abs(length(p.xz-vec2(-7.31,-5.849))-1.582));
-  pool+=vec3(.017,.096,.107)*(ridge+.43*wave*a.y);
-  vec3 color=mix(pool,sky*vec3(.65,.868,1.19),.44+.41*fresnel-.171*hot);
-  color+=vec3(.3,.66,.97)*shine*(.15+.33*fresnel);
-  float silver=exp(-.64*abs(p.x-1.63+a.y))*(.14+.26*wave+.45*b.x);
-  color+=max(silver,0.)*vec3(.018,.34,.571);
-  float distance=length(p.xz-origin.xz);
+  float grazing=1.-clamp(abs(ray.y),0.,1.);
+  float fresnel=grazing*grazing*grazing;
+  vec2 a=texture2D(fiber,x*.077+vec2(.006,-.009)*t).rb-.5;
+  vec2 b=texture2D(fiber,x*mat2(.141,-.226,.226,.141)+vec2(.02,.011)*t+.052*a).gb-.5;
+  vec2 c=texture2D(fiber,x*.64+vec2(-.018,.019)*t+.051*b).rg-.5;
+  float r=length(x-vec2(1.61,-21.31));
+  vec3 swell=sin(vec3(1.39*x.x+.67*x.y+t,1.37*x.y-x.x*.739-t*.914,.68*r-1.2*t)+vec3(a,b.y)*3.4);
+  float wave=dot(swell,vec3(.41,.29,.3));
+  vec2 obs=x-wake.xy;
+  float front=length(obs);
+  float wakeWave=sin(9.*front-t*4.+2.6*a.y)*exp(-front*.352)*wake.z;
+  float surge=ripple.z<0.?0.:exp(-pow(abs(front-ripple.z)*1.457,2.))*sin(13.*front-13.*ripple.z);
+  float bathDistance=length(x-bather.xy);
+  float soak=hot*bather.z*exp(-bathDistance*1.27)*sin(bathDistance*23.-t*3.84+1.9*b.x);
+  float moving=wakeWave+.581*surge;
+  vec2 normal=.379*a+.452*b+.219*c+.162*swell.xy;
+  normal+=moving*obs/(.61+front)+.512*soak;
+  vec2 uv=rp.xy/rp.w*.5+.5;
+  vec2 slope=vec2(.008,.016)*normal*(.4+grazing*.67+.46*abs(moving));
+  vec2 offset=vec2(.00096,.00181)*(.57+grazing);
+  vec3 sky=texture2D(lakeView,clamp(uv+slope,.002,.998)).rgb;
+  #ifndef SIMPLE
+   sky=sky*.52+.24*(texture2D(lakeView,clamp(uv+slope+offset,.002,.998)).rgb+
+    texture2D(lakeView,clamp(uv+slope-offset,.002,.998)).rgb);
+  #endif
+  vec3 pool=mix(vec3(.009,.061,.119),vec3(.018,.224,.214),hot);
+  float shine=smoothstep(.37,.61,.59*b.x-.52*b.y+.31*c.y+wave*.19);
+  float ridge=1.-smoothstep(.33,2.75,abs(length(x-vec2(-7.31,-5.849))-1.582));
+  pool+=vec3(.014,.071,.107)*(ridge+.128*wave+.47*a.x+.37*b.y);
+  vec3 color=mix(pool,sky*vec3(.75,.894,1.11),.287+.487*fresnel-.105*hot);
+  color+=vec3(.255,.63,.825)*shine*(.138+.321*grazing);
+  float silver=exp(-.48*abs(p.x-1.63+a.y*.36))*(.188+.213*wave+.39*b.x);
+  color+=max(silver,0.)*vec3(.018,.218,.363);
+  color+=vec3(.087,.28,.38)*abs(moving)+vec3(.011,.092,.095)*soak;
+  float distance=length(x-origin.xz);
   color+=vec3(.175,.581,.73)*exp(-abs(distance-ring+a.x*.19)*6.)*.57;
   vec2 q=p.xz-hook.xy+a*.046;
   if(hook.z>=0.)color+=vec3(.36,.792,.88)*(ringlet(q,hook.z*.826)+.58*ringlet(q,hook.z*.826+.38));
@@ -56,7 +78,11 @@ const depth=/* glsl */`
    color+=vec3(.044,.293,.217)*(.15+.71*smoothstep(1.7,3.,d+.42*a.x));
    color+=vec3(.52,.811,.72)*.447*ringlet(p.xz-vec2(-21.27,-7.296)+.072*b,seconds*.42);
    color+=vec3(.932,.682,.515)*.367*ringlet(p.xz-vec2(-22.87,-6.67)+.068*a,seconds*.59+.24);
-   color+=vec3(.138,.31,.386)*smoothstep(.73,.993,wave)*(.36+.34*sin(16.*d-1.896*t));
+   color+=vec3(.138,.31,.296)*shine*.29;
+   color+=vec3(.29,.662,.572)*.53*ringlet(x-vec2(-21.038,-8.515)+.037*b,seconds*.842);
+   color+=vec3(.38,.814,.678)*bather.z*.321*ringlet(x-bather.xy+.044*b,seconds*.318);
+   float penumbra=smoothstep(1.411,3.595,d)*.21;
+   color*=1.-penumbra;
   }
   float window=1.-smoothstep(1.96,4.63,length(p.xz-vec2(-7.193,2.004)));
   gl_FragColor=vec4(color,.782+.18*fresnel-.04*hot-.133*window);
@@ -74,7 +100,7 @@ export class Lake{
   this.image=new T.WebGLRenderTarget(16,16,{type:paint.w.finish.a.texture.type})
   for(const hot of [0,1]){
    const mat=new T.ShaderMaterial({
-    name:hot?'Mineral spring':'Spore reflections',
+    name:hot?'Mineral spring':'Spore reflections',defines:paint.simple?{SIMPLE:1}:{},
     uniforms:{...uniforms,hot:{value:hot},reflected:{value:this.mirror},lakeView:{value:this.image.texture}},
     side:T.DoubleSide,transparent:true,forceSinglePass:true,depthWrite:false,vertexShader:surface,fragmentShader:depth
    })

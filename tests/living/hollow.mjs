@@ -60,7 +60,7 @@ async function test(width,height,still=false){
   await stop('into-hollow')
   if(!still){
    await p.waitForSelector('[data-passage=entering]')
-   await p.waitForTimeout(1021)
+   await p.waitForTimeout(1361)
    await shot('loading')
   }
   await p.waitForSelector('[data-passage=inside]')
@@ -115,8 +115,18 @@ async function test(width,height,still=false){
   await use('ring')
   await check('cast')
   await shot('shoal')
-  if(width===1440)await p.mouse.click(width/2,height*.55)
-  else await use('cast')
+  if(width===1440){
+   await p.mouse.click(width*.415,height*.54)
+   await check('cast')
+   assert.equal(await p.locator('[data-pool]').textContent(),'Left pool')
+   await p.keyboard.press('ArrowRight')
+   assert.equal(await p.locator('[data-pool]').textContent(),'Middle pool')
+   await p.keyboard.press('Space')
+  }else{
+   await use('previous')
+   assert.equal(await p.locator('[data-pool]').textContent(),'Left pool')
+   await use('cast')
+  }
   if(!still){
    await check('wait');await p.waitForTimeout(1098)
    await shot('line')
@@ -129,6 +139,35 @@ async function test(width,height,still=false){
    await at('bite')
   }
   await use('lift')
+  await check('fight')
+  const meter=(name,level,up=true)=>p.waitForFunction(([name,level,up])=>{
+   const e=document.querySelector('.hollow-play [data-'+name+']')
+   return !e||e.hasAttribute('aria-valuenow')&&(up?Number(e.getAttribute('aria-valuenow'))>=level:Number(e.getAttribute('aria-valuenow'))<=level)
+  },[name,level,up])
+  if(width===1440){
+   // Real keyboard holds must give up the rod before it snaps.
+   for(let i=0;i<5;i++){
+    await p.keyboard.down('Space')
+    await meter('tension',68)
+    await p.keyboard.up('Space')
+    if(i===0)await shot('fight')
+    if(await moved()!=='fight')break
+    await meter('tension',7,false)
+   }
+  }else{
+   if(width===390){
+    // Releasing a pointer resting on the changed label still stops the pull.
+    const box=await f('[data-hollow=reel]')
+    await p.mouse.move(box.x+box.width*.5,box.y+17);await p.mouse.down()
+    await meter('tension',63)
+    await p.mouse.up()
+    await meter('tension',19,false)
+   }
+   await use('gentle')
+   assert(await p.evaluate(()=>brook.player.state.gentle))
+   await shot('fight')
+   for(let j=0;j<9&&await moved()==='fight';j++){await use('reel');await p.waitForTimeout(661)}
+  }
   await check('caught')
   await p.waitForTimeout(263)
   await shot('fish')
@@ -147,14 +186,14 @@ async function test(width,height,still=false){
   await shot('spring')
   await use('sit')
   await check('seated')
-  await p.waitForTimeout(still?190:1467)
+  await p.waitForTimeout(still?190:2402)
   await shot('fireflies')
   if(touch)await use('rise')
   else await p.keyboard.press('Escape')
   await at('spring')
   await p.waitForTimeout(still?137:935)
   await use('back')
-  await p.waitForFunction(()=>!brook.travel.life.sluice.visit&&brook.overlay.kind==='',undefined,{timeout:22244})
+  await p.waitForFunction(()=>!brook.travel.life.sluice.visit&&brook.overlay.kind==='',undefined,{timeout:30844})
   await p.waitForSelector('#stop [data-do=into-hollow]')
   await shot('returned')
   assert.ok(await p.evaluate(()=>brook.travel.life.sluice.listening))

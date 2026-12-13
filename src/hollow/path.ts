@@ -10,7 +10,7 @@ const controls=[
  [-10.573,.236,4.436],[-10.924,.22,2.261],[-12.435,.452,.633],
  [-14.92,.837,.114],[-16.785,1.039,-.913],[-18.25,1.232,-2.491],
  [-20.455,1.556,-3.509],[-22.751,1.843,-3.808],[-24.863,1.836,-5.136],
- [-25.008,1.799,-7.496],[-23.632,1.735,-8.584]
+ [-25.118,1.844,-7.496],[-23.887,1.906,-8.668]
 ]
 const line=new T.CatmullRomCurve3(controls.map(([x,y,z])=>P(x,y,z)))
 const widths=[1.015,2.07,1.835,1.517,1.397,1.475,1.61,2.014,1.703,1.481,1.38,1.374,1.398,1.333,1.658,1.665,1.427,1.002]
@@ -27,6 +27,7 @@ export const path=Array.from({length:n+1},(_,i)=>{
 export const span=length
 export const start=path[10].length,shore=path[74].length,spring=path[149].length
 export const bath=P(-21.361,1.703,-7.056)
+export const soak=bath.clone().add(P(-1.402,.256,.126))
 export const bite=P(-7.193,.02,2.004)
 export function at(s:number){
  s=clamp(s,0,length)

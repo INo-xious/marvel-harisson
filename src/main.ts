@@ -590,7 +590,7 @@ async function init(){
     }
     return sound.enabled
    },
-   audio:()=>sound.context,cue:(key,n)=>sound.cue(key,n),
+   audio:()=>sound.context,cue:(key,n)=>sound.cue(key,n),timing:player.timing,
    redraw(){redraw=true}
   })
   syncPacket(player.state)

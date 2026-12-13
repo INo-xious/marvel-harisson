@@ -214,6 +214,10 @@ export function createPlay(host: PlayOptions) {
       records.flush()
       close()
     },
+    timing(gentle?: boolean) {
+      if (gentle !== undefined) records.record({ type: 'timing', gentle })
+      return records.state.gentle
+    },
     get state() {
       return records.state
     },

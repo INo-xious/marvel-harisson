@@ -176,7 +176,7 @@ async function visit(width,height,reduced){
   route.frames+=frames.length
   route.steps.push({label,from,to,frames:frames.length,blended:blend.length})
  }
- const swipe=async(d,dx=0)=>{
+ const swipe=async(d,dx=0,steps=8)=>{
   const y=d<0?Math.round(height*.32):Math.round(height*.67)
   const x=await p.evaluate(y=>{
    for(const x of [.698,.79,.62,.375,.51].map(k=>Math.round(innerWidth*k)))
@@ -187,13 +187,13 @@ async function visit(width,height,reduced){
    const touch=(type,f=0)=>cdp.send('Input.dispatchTouchEvent',{type:'touch'+type,
     touchPoints:type==='End'?[]:[{x:x+dx*f,y:y-d*f,id:1}]})
    await touch('Start')
-   for(let j=1;j<=8;j++)await touch('Move',j/8)
+   for(let j=1;j<=steps;j++)await touch('Move',j/steps)
    await touch('End')
   }else{
    // WebKit exposes native taps, but no touch-drag API in Playwright.
    await p.mouse.move(x,y)
    await p.mouse.down()
-   await p.mouse.move(x+dx,y-d,{steps:8})
+   await p.mouse.move(x+dx,y-d,{steps})
    await p.mouse.up()
   }
  }
@@ -220,7 +220,10 @@ async function visit(width,height,reduced){
    if(!reduced)await record(0,0,async()=>{
     await swipe(209)
     await p.waitForFunction(()=>brook.travel.motion?.age>.06)
-    await swipe(-209)
+    // Input.dispatchTouchEvent waits for a compositor frame per move.
+    // Release the reverse flick before the .665 s opening hold ends,
+    // including on devices where those frames take longer than 70 ms.
+    await swipe(-209,0,2)
    },'Reverse the first swipe')
   }else{
    await record(0,0,async()=>{

@@ -28,6 +28,7 @@ type Services={
  release:()=>void
  sound:(value?:boolean)=>boolean
  audio:()=>AudioContext|undefined
+ timing:(gentle?:boolean)=>boolean
  cue:(key:string,n?:number)=>void
  notify:(msg:string)=>void
  redraw:()=>void

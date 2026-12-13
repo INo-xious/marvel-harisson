@@ -3,10 +3,11 @@ import type {Admission,Journey} from '../living/moonpass'
 import {basin} from './basin'
 import {mooncaps,outcrops} from './mooncaps'
 import {air} from './air'
+import {onsen} from './onsen'
 import {Lake} from './lake'
 import {Visitor} from './visitor'
 import {P,pack} from '../world/mesh'
-import {Mesh,Matrix4} from 'three'
+import {Mesh,Matrix4,Quaternion,Euler} from 'three'
 
 export async function openHollow(visit:Admission):Promise<Journey>{
  const {host,progress,signal}=visit
@@ -29,12 +30,16 @@ export async function openHollow(visit:Admission):Promise<Journey>{
   for(const part of art.scene.children)if(part instanceof Mesh)pack(part.geometry,part.material===art.cap)
   await pause(.699)
   lake=new Lake(art)
+  const bob=onsen(art)
   air(art)
   await pause(.791)
   visitor=new Visitor(visit,art,ledge)
   const forward=P(),camera=new Matrix4()
   let first=true,last='',width=0,height=0
-  const frame=(dt:number)=>{
+  const entrance={position:cam.position.clone(),quaternion:cam.quaternion.clone()}
+  let departure:typeof entrance|undefined
+  const bore=P(2.6,6.022,18.404)
+  const frame:Journey['frame']=(dt,walk)=>{
    const resize=first||width!==innerWidth||height!==innerHeight
    if(resize){
     width=innerWidth;height=innerHeight
@@ -42,7 +47,17 @@ export async function openHollow(visit:Admission):Promise<Journey>{
     cam.fov=cam.aspect<.75?78:62
     cam.updateProjectionMatrix()
    }
-   visitor!.step(dt)
+   if(walk){
+    const {arrival,progress}=walk
+    if(!arrival&&!departure)departure={position:cam.position.clone(),quaternion:cam.quaternion.clone()}
+    const source=arrival?entrance:departure!
+    const f=arrival?1-progress:progress
+    cam.position.copy(source.position).lerp(bore,f)
+    cam.position.y+=.014*Math.sin(progress*23)*Math.sin(progress*Math.PI)
+    const turn=new Quaternion().setFromEuler(new Euler(-.079,arrival?0:Math.PI,0,'YXZ'))
+    cam.quaternion.copy(source.quaternion).slerp(turn,arrival?f:Math.min(1,f*1.83))
+    cam.updateMatrixWorld()
+   }else visitor!.step(dt)
    if(signal.aborted)return
    const phase=visit.mount.dataset.view??''
    const still=host.still||dt<=0
@@ -50,6 +65,7 @@ export async function openHollow(visit:Admission):Promise<Journey>{
    if(!resize&&still&&!moved&&phase===last&&!w.expose)return
    if(!still&&w.quality.measure(dt))w.resize()
    art.step(still?0:dt)
+   bob(art.uniforms.seconds.value)
    camera.copy(cam.matrixWorld)
    last=phase
    w.render.info.reset()

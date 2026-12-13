@@ -1,11 +1,12 @@
 import type {Living} from './village'
-import {inFalls,smooth} from '../geo'
+import {inFalls,mix,smooth,type Vec} from '../geo'
 import './moonpass.css'
 
 export type Journey={
- frame(dt:number):void
+ frame(dt:number,walk?:{arrival:boolean,progress:number}):void
  dispose():void
 }
+const between=(a:Vec,b:Vec,q:number):Vec=>[mix(a[0],b[0],q),mix(a[1],b[1],q),mix(a[2],b[2],q)]
 export type Admission={
  host:Living
  mount:HTMLElement
@@ -109,34 +110,44 @@ export class MoonPass{
   this.start+=dt
   if(this.leaving){
    this.end+=dt
-   const q=smooth(0,.58,this.end)*(1-smooth(.68,1.33,this.end))
-   this.veil.style.opacity=String(q)
-   this.ui.style.opacity=String(1-smooth(0,.29,this.end))
-   if(this.end<.617)this.visit?.frame(dt)
+   // The two scenes meet in the unlit part of the tunnel. Keep the
+   // direction of travel and focal length continuous across that cut.
+   const shade=smooth(.55,1.231,this.end)*(1-smooth(1.297,2.033,this.end))
+   this.veil.style.opacity=String(shade)
+   this.ui.style.opacity=String(1-smooth(0,.27,this.end))
+   if(this.end<1.26)this.visit?.frame(dt,{arrival:false,progress:smooth(0,1.34,this.end)})
    else{
     if(this.visit){this.visit.dispose();this.visit=undefined;this.outside()}
-    world.draw(t.current,dt,this.still)
-    if(this.end>=1.332)this.host.close()
+    const p=smooth(1.26,2.894,this.end)
+    const eye=between(inFalls(0,3.029,-5.436),t.current.eye,p)
+    const target=between(inFalls(0,2.843,-2.379),t.current.target,p)
+    eye[1]+=.017*Math.sin(p*13)*Math.sin(p*Math.PI)
+    world.draw({...t.current,eye,target},dt,this.still)
+    if(p>=1)this.host.close()
    }
    return
   }
   if(this.done){this.visit?.frame(dt);return}
-  const f=this.still?1:smooth(0,.732,this.start)
+  const f=this.still?1:smooth(.55,1.23,this.start)
   if(f<1){
    this.veil.style.opacity=String(f)
-   const lens=t.current
-   world.draw({...lens,fov:lens.fov-8*f,eye:inFalls(0,3.08,-4.27-.403*f),target:inFalls(0,2.827,-6.112)},dt)
+   const lens=t.current,p=smooth(0,1.372,this.start)
+   const eye=between(lens.eye,inFalls(0,2.973,-5.43),p)
+   eye[1]+=.016*Math.sin(p*9.42)*Math.sin(p*Math.PI)
+   const target=between(lens.target,inFalls(0,2.722,-7.416),smooth(0,.86,this.start))
+   world.draw({...lens,eye,target},dt)
   }
-  if(!this.loaded&&(this.still||this.start>.213))void this.load()
+  if(!this.loaded&&(this.still||this.start>.417))void this.load()
   if(f<1)return
   if(!this.visit){this.veil.style.opacity='1';return}
-  this.visit.frame(0)
   if(this.end===0)this.report(1)
   this.end+=dt
-  const reveal=this.still?1:smooth(.58,1.985,this.end)
+  const reveal=this.still?1:smooth(.373,1.309,this.end)
+  const arrival=this.still?1:smooth(.896,3.382,this.end)
+  this.visit.frame(0,{arrival:true,progress:arrival})
   this.veil.style.opacity=String(1-reveal)
-  this.ui.style.opacity=String(smooth(.51,1,reveal))
-  if(reveal>=1){
+  this.ui.style.opacity=String(smooth(.74,1,arrival))
+  if(arrival>=1){
    this.done=true
    this.root.dataset.passage='inside'
    this.ui.inert=false

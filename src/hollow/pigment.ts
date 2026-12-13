@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {P} from '../world/mesh'
 import type {Valley} from '../world/valley'
-import {at,start} from './path'
+import {at,start,soak} from './path'
 
 const common=/* glsl */`
  uniform float seconds,ring,mirror;
@@ -64,6 +64,7 @@ const colour=common+/* glsl */`
    light+=lamp(vec3(-12.6,2.7,6.7),vec3(.451,.411,1.),7.,N);
    light+=lamp(vec3(4.7,6.9,10.7),vec3(.33,.83,1.),9.,N);
    light+=lamp(vec3(-20.6,4.2,-7.2),vec3(1.,.419,.176),38.,N);
+   light+=lamp(vec3(-20.419,2.72,-9.463),vec3(1.,.459,.127),3.,N);
    light+=lamp(vec3(-14.4,4.1,-3.05),vec3(.58,.29,1.),9.,N);
    light+=lamp(vec3(-3.36,4.69,8.9),vec3(1.,.344,.184),4.,N);
    col*=light*(.87+.41*tooth);
@@ -108,7 +109,8 @@ export class CavernPaint{
   this.scene.background=new T.Color('#182e50')
   this.uniforms={
    seconds:{value:0},mirror:{value:0},fiber:{value:w.art.uniforms.paper.value},
-   ring:{value:-42},origin:{value:at(start).p.clone()},hook:{value:P(0,0,-1)}
+   ring:{value:-42},origin:{value:at(start).p.clone()},hook:{value:P(0,0,-1)},
+   bather:{value:P(soak.x,soak.z,0)},wake:{value:P(0,0,0)},ripple:{value:P(0,0,-1)}
   }
   const make=(part:string)=>new T.ShaderMaterial({
    name:'Mooncap · '+part,uniforms:this.uniforms,defines:{[part]:1},side:T.DoubleSide,

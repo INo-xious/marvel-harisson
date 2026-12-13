@@ -9,12 +9,12 @@ const service=await createServer({
  configFile:false,logLevel:'error',cacheDir:'.cache/check/ledge-vite',
  optimizeDeps:{noDiscovery:true},server:{middlewareMode:true,watch:null,hmr:false},appType:'custom'
 })
-const modules=await Promise.all(['path','basin','mooncaps','trail'].map(n=>service.ssrLoadModule('/src/hollow/'+n+'.ts')))
+const modules=await Promise.all(['path','basin','mooncaps','trail','onsen'].map(n=>service.ssrLoadModule('/src/hollow/'+n+'.ts')))
 await service.close()
-const [{confine,at,footing,span,shore,spring},{basin},{mooncaps,outcrops},{Trail}]=modules
+const [{confine,at,footing,span,shore,spring},{basin},{mooncaps,outcrops},{Trail},{onsen}]=modules
 const material=new T.MeshBasicMaterial({side:T.DoubleSide})
 const art={simple:process.argv.includes('--low'),scene:new T.Scene(),camera:new T.PerspectiveCamera(64,1,.035,140),wave(){},shale:material,prism:material,light:material,cap:material}
-basin(art);mooncaps(art);outcrops(art)
+basin(art);mooncaps(art);outcrops(art);onsen(art)(0)
 art.scene.updateMatrixWorld(true)
 const samples=[],bins=new Map()
 const key=(x,z)=>Math.floor(x)*100+Math.floor(z)
@@ -69,7 +69,7 @@ for(const to of [shore,spring,0]){
  if(to===spring){
   for(const seated of [true,false]){
    trail.sit(seated)
-   for(let i=0;i<90;i++){trail.walk(1/60,0,0,0,false);add(to,art.camera.position.clone(),0,true)}
+   for(let i=0;i<137;i++){trail.walk(1/60,0,0,0,false);add(to,art.camera.position.clone(),0,true)}
   }
  }
 }
@@ -83,6 +83,7 @@ for(const obj of art.scene.children){
   tri.a.fromBufferAttribute(position,index.getX(i))
   tri.b.fromBufferAttribute(position,index.getX(i+1))
   tri.c.fromBufferAttribute(position,index.getX(i+2))
+  for(const point of [tri.a,tri.b,tri.c])point.applyMatrix4(obj.matrixWorld)
   box.setFromPoints([tri.a,tri.b,tri.c]).expandByScalar(.639)
   if(box.max.y<1.73||box.min.y>6.2)continue
   for(let x=Math.floor(box.min.x);x<=box.max.x;x++){
@@ -104,6 +105,12 @@ const short=samples.filter(x=>x.clearance<(x.auto?.41:.205))
 const nearest=group=>Math.min(...samples.filter(x=>x.auto===group).map(x=>x.clearance))
 for(const item of new Set(short.map(x=>x.item))){
  const group=short.filter(x=>x.item===item)
+ if(debug){
+  const nearest=group.reduce((a,b)=>a.clearance<b.clearance?a:b)
+  const obj=art.scene.getObjectByName(item)
+  const ix=obj.geometry.index
+  console.log('Near',nearest.pos.toArray(),[0,1,2].map(d=>new T.Vector3().fromBufferAttribute(obj.geometry.attributes.position,ix.getX(nearest.index*3+d)).toArray().map(x=>x.toFixed(2)).join(',')))
+ }
  const bySide=new Map()
  for(const row of group){
   const k=(row.auto?'route':row.side)+' '+Math.round(row.at)

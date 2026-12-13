@@ -23,5 +23,6 @@
  from{opacity:.14;transform:translate(-9px,17px)}
  to{opacity:.97;transform:translate(24px,-42px)}
 }
+.under-hill[data-passage=return] .blue-hour{background:#020308}
 .under-hill[data-passage=return] .blue-hour>*{display:none}
 @media(prefers-reduced-motion:reduce){.blue-hour *{animation:none!important;transition:none!important}}

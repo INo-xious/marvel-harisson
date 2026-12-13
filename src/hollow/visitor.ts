@@ -2,32 +2,20 @@ import * as T from 'three'
 import {tap} from '../rooms/fittings'
 import {glyph} from '../ui/glyphs'
 import type {Admission} from '../living/moonpass'
-import {P} from '../world/mesh'
 import type {CavernPaint} from './pigment'
 import {Trail} from './trail'
 import {Glassfin} from './glassfin'
+import {button,Line,type Panel} from './line'
 import {bath,closest,shore,spring,start} from './path'
 import './visitor.css'
 
 const {abs,hypot}=Math
 const walkKeys=['KeyW','KeyS','KeyA','KeyD','KeyQ','KeyE','ArrowUp','ArrowDown','ArrowRight','ArrowLeft','ShiftLeft','ShiftRight']
-const button=(id:string,label:string)=>`<button data-hollow="${id}">${label}</button>`
-type Panel=[string,string,string?]
-const cue:Record<string,Panel>={
- calling:['','', 'Listen for the glassfins.'],
- cast:['',button('cast','Cast the line'),'Tap the water to choose where to cast.'],
- wait:['','','Watch the float. Reel in when it dips.'],
- bite:['',button('lift','Reel in!'),'The float dipped.'],
- missed:['',button('cast','Cast again'),'It slipped away.'],
- lifting:['','',''],
- caught:['A glassfin',button('release','Let it swim free'),'An opal scale for your satchel.'],
- release:['','','']
-}
 export class Visitor{
+ private line:Line
  private trail:Trail
  private fish:Glassfin
  private ray=new T.Raycaster()
- private plane=new T.Plane(P(0,1,0),0)
  private root:HTMLElement
  private text:HTMLElement
  private left:HTMLButtonElement
@@ -56,12 +44,14 @@ export class Visitor{
    <nav aria-label="Mooncap Hollow">
    <button data-hollow="back">${glyph('return')}<span>Echo pool</span></button>
    <button data-hollow="lock" title="Lock mouse (V)">${glyph('aim')}<span>Lock mouse</span></button>
+   <button data-hollow="gentle" data-gentle aria-label="Gentle timing" title="No time limit. Tap once for each short pull." hidden>Gentle</button>
    <button data-hollow="sound"></button>
    </nav>
    <div class="cave-stop" aria-live="polite" aria-atomic="true"></div>
    <div class="cave-stick" aria-hidden="true"><i></i></div>
    <i class="cave-aim" aria-hidden="true"></i>
    <span class="cave-alert" role="status"></span>`
+  this.line=new Line(this.fish,mount,signal)
   this.text=mount.querySelector('.cave-stop')!
   this.left=mount.querySelector('[data-hollow=back]')!
   this.toggle=mount.querySelector('[data-hollow=lock]')!
@@ -70,6 +60,7 @@ export class Visitor{
   this.toggle.hidden=typeof mount.requestPointerLock!=='function'
   mount.addEventListener('click',e=>{
    const action=(e.target as Element).closest<HTMLElement>('[data-hollow]')?.dataset.hollow
+   if(action==='reel'&&e.detail)return
    if(action&&!this.locked){e.preventDefault();this.act(action)}
   },{signal})
   document.addEventListener('keydown',this.keyDown,{signal,capture:true})
@@ -93,17 +84,18 @@ export class Visitor{
  }
  private reset=()=>{
   this.keys.clear()
+  this.line.reset()
   this.drag=undefined
   this.stick=undefined;this.forward=this.horizontal=0
   this.pad.firstElementChild?.removeAttribute('style')
  }
  private get panel():Panel{
   const t=this.trail
-  if(this.fish.playing)return cue[this.fish.state]
-  if(t.seated)return ['',button('rise','Stand up')]
+  if(this.fish.playing)return this.line.panel
+  if(t.seated)return ['',button('rise','Step out')]
   if(t.walking)return ['',button('stop','Stop walking')]
   if(t.place==='rim')return ['Mooncap Hollow',button('lake','Walk to the lake')]
-  if(t.place==='spring')return ['The hot spring',button('sit','Sit by the water')+button('lake','Back to the lake')]
+  if(t.place==='spring')return ['The hot spring',button('sit','Step into the spring')+button('lake','Back to the lake')]
   if(t.place==='lake')return ['The underground lake',button('ring','Ring the rain chime')+button('mist','Follow the mist')]
   if(t.place==='pass')return ['',button('mist','Follow the mist')+button('lake','Back to the lake')]
   return ['',button('lake','Walk to the lake')]
@@ -114,7 +106,7 @@ export class Visitor{
  }
  private draw(){
   const on=this.visit.host.sound(),phase=this.phase
-  const key=phase+'-'+on+'-'+this.locked
+  const key=phase+'-'+on+'-'+this.locked+(this.fish.playing?this.line.stamp:'')
   if(key===this.key)return
   this.key=key
   this.root.dataset.view=phase
@@ -126,11 +118,14 @@ export class Visitor{
   this.mute.setAttribute('aria-label',on?'Mute sound':'Turn on sound')
   this.mute.setAttribute('aria-pressed',String(on))
   this.mute.innerHTML=glyph(on?'on':'off')
+  this.line.update()
   const [heading,actions,hint]=this.panel
   const focused=this.text.contains(document.activeElement)
   this.text.innerHTML=(heading?'<h2>'+heading+'</h2>':'')+(hint?'<p>'+hint+'</p>':'')+'<div>'+actions+'</div>'
-  this.primary=this.text.querySelector<HTMLElement>('button')?.dataset.hollow??''
-  if(focused)(this.text.querySelector('button')??this.root.parentElement)?.focus({preventScroll:true})
+  const first=this.text.querySelector<HTMLElement>('[data-hollow=cast]')??this.text.querySelector<HTMLElement>('button')
+  this.primary=first?.dataset.hollow??''
+  this.line.frame(0)
+  if(focused)(first??this.root.parentElement)?.focus({preventScroll:true})
  }
  private lockChange=()=>{
   this.reset()
@@ -173,7 +168,7 @@ export class Visitor{
   this.draw()
   return true
  }
- private act(name:string,where?:T.Vector3){
+ private act(name:string){
   if(this.root.inert)return
   const {host}=this.visit
   const t=this.trail,fish=this.fish
@@ -182,7 +177,7 @@ export class Visitor{
    case 'lock':this.lock();break
    case 'back':
     this.pending=''
-    if(t.atRest||fish.playing)this.cancel()
+    if(t.seated||fish.playing)this.cancel()
     else t.follow(0)
     break
    case 'stop':this.cancel();break
@@ -193,12 +188,20 @@ export class Visitor{
     this.reset()
     const goal=name==='sit'?spring:shore
     if(!t.aligned(goal)){this.pending=name;t.follow(goal)}
-    else if(name==='ring')fish.call()
+    else if(name==='ring'){
+     if(this.locked)document.exitPointerLock()
+     fish.call()
+    }
     else t.sit(true)
     break
    }
    case 'rise':t.sit(false);break
-   case 'cast':fish.cast(where);break
+   case 'previous':fish.choose(-1);break
+   case 'next':fish.choose(1);break
+   case 'cast':fish.cast();break
+   case 'gentle':this.line.reset();fish.toggle();break
+   case 'retrieve':fish.retrieve();break
+   case 'reel':fish.reel();fish.game.release();break
    case 'lift':fish.lift();break
    case 'release':fish.release();break
   }
@@ -206,6 +209,7 @@ export class Visitor{
  }
  private keyDown=(e:KeyboardEvent)=>{
   if(this.root.inert||e.defaultPrevented||e.altKey||e.metaKey||e.ctrlKey)return
+  if(this.line.press(e)){this.draw();return}
   if(e.code==='Escape'){
    if(this.locked||performance.now()-this.unlock<201){
     if(this.locked)document.exitPointerLock()
@@ -234,6 +238,7 @@ export class Visitor{
  }
  private down=(e:PointerEvent)=>{
   if(e.button!==0||this.root.inert)return
+  if(this.line.down(e))return
   if(this.locked){e.preventDefault();this.tap(innerWidth/2,innerHeight/2);return}
   const target=e.target as Element
   if(target.closest('button'))return
@@ -258,6 +263,7 @@ export class Visitor{
   }
  }
  private release(id:number){
+  this.line.up(id)
   if(id===this.drag?.id)this.drag=undefined
   if(id===this.stick){
    this.stick=undefined;this.forward=this.horizontal=0
@@ -273,8 +279,11 @@ export class Visitor{
   const t=this.trail
   this.ray.setFromCamera(new T.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),this.art.camera)
   if(this.fish.playing){
-   const q=this.ray.ray.intersectPlane(this.plane,P())
-   this.act(this.primary,q??undefined);return
+   const s=this.fish.state
+   if(s==='cast'||s==='missed'){this.fish.aim(x,y);this.draw()}
+   if(s==='bite')this.act('lift')
+   if(s==='caught')this.act('release')
+   return
   }
   if(t.seated){this.act('rise');return}
   if(t.place==='rim'&&this.ray.ray.direction.z>.661){this.act('back');return}
@@ -295,7 +304,7 @@ export class Visitor{
   if(tilt)this.trail.look(0,tilt*dt*1.055)
   this.trail.walk(dt,d,f,a,!!(k('ShiftLeft')||k('ShiftRight')))
   if(this.visit.signal.aborted)return
-  if(this.pending&&!this.trail.walking){
+  if(this.pending&&!this.trail.walking&&!this.trail.atRest){
    const next=this.pending;this.pending=''
    this.act(next)
   }
@@ -311,6 +320,7 @@ export class Visitor{
    }
   }
   this.draw()
+  this.line.frame(dt)
  }
  dispose(){
   this.reset()

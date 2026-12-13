@@ -59,3 +59,23 @@
  .hollow-play[data-view=caught] .cave-stop>div,.hollow-play[data-view=caught] .cave-stop h2{display:inline-flex;margin-right:36px}
  .hollow-play[data-view=caught] .cave-stop p{display:none}
 }
+.hollow-play:has([data-gentle]:not([hidden])){cursor:pointer}
+.hollow-play:has([data-hollow=reel]){cursor:grab}
+.hollow-play [data-gentle][aria-pressed=true]{color:#ffdf97;text-decoration:underline;text-underline-offset:.23em}
+.hollow-play .cave-stop>div:has([data-pool]){align-items:center;gap:0 min(4vw,23px);margin-left:-12px}
+.hollow-play .cave-stop [data-hollow=previous]:before{display:none}
+.hollow-play .cave-stop [data-pool]{text-align:center;min-width:5.4em}
+.hollow-play .cave-stop :is([data-hollow=previous],[data-hollow=next]){font-size:32px;justify-content:center}
+.hollow-play .cave-stop [data-hollow=cast]{color:#acffef}
+.hollow-play .cave-stop [data-hollow=reel]{min-width:134px;touch-action:none}
+.cave-gauges{width:min(284px,100%);display:grid;gap:4px;align-self:center;font-size:17px}
+.cave-gauges label{display:grid;grid-template-columns:4em 1fr;align-items:center}
+.cave-gauges [role=meter]{display:block;height:6px;background:#000819a1;box-shadow:0 0 1px #ccc9}
+.cave-gauges i{display:block;height:100%;transform:scaleX(0);transform-origin:0;background:#9bffdb}
+.cave-gauges [data-tension] i{background:#ffce67}
+.hollow-play[data-urgent] [data-tension] i{background:#fa663b}
+.hollow-play[data-urgent] [data-hollow=reel]{color:#ffb292}
+@media(max-width:460px){
+ .hollow-play:has([data-gentle]:not([hidden])) nav{gap:7px;font-size:16px}
+ .hollow-play .cave-stop>div:has([data-pool]){gap:0 10px;font-size:16px}
+}

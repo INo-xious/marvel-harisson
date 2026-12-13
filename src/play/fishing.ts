@@ -1,14 +1,7 @@
-import { Angling, castingField, pools, shoal, type Outcome, type Phase } from './angling'
+import { Angling, castingField, pools, shoal, result, type Phase } from './angling'
 import { hands } from './hud'
 import { find, focus, type PlayContext, type Session } from './context'
 import { species } from './model'
-
-const result: Record<Outcome, string> = {
-  missed: 'It slipped away. Hook as soon as the float dips.',
-  snapped: 'The line snapped. Let go when the tension climbs.',
-  retrieved: 'Line retrieved. Choose a pool and cast again.',
-  slack: 'Too much slack. Reel in short pulls to keep the fish close.',
-}
 
 export function fishing(ctx: PlayContext): Session {
   const { stage, records, signal } = ctx
@@ -90,14 +83,8 @@ export function fishing(ctx: PlayContext): Session {
       urgent = game.urgent
       meters.classList.toggle('wbp-urgent', urgent)
       if (urgent) ctx.sound('bell', 1)
-      say(
-        urgent
-          ? 'Let go now. Give the line some slack.'
-          : game.gentle
-            ? 'Tap the rod or water for a short pull.'
-            : 'Hold the rod or press on the water to reel.',
-      )
-      label(game.gentle ? 'Reel a little' : urgent ? 'Let go!' : reeling ? 'Reeling…' : 'Hold to reel')
+      say(game.instruction)
+      label(game.action)
       surface.style.cursor = game.gentle ? 'pointer' : reeling ? 'grabbing' : 'grab'
     }
   }

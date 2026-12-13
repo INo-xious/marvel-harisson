@@ -31,7 +31,21 @@ export function castingField(width: number, height: number) {
   }
 }
 
+export const result: Record<Outcome, string> = {
+  missed: 'It slipped away. Hook as soon as the float dips.',
+  snapped: 'The line snapped. Let go when the tension climbs.',
+  retrieved: 'Line retrieved. Choose a pool and cast again.',
+  slack: 'Too much slack. Reel in short pulls to keep the fish close.',
+}
+
 export class Angling {
+  get instruction() {
+    if (this.urgent) return 'Let go now. Give the line some slack.'
+    return this.gentle ? 'Tap the rod or water for a short pull.' : 'Hold the rod or press on the water to reel.'
+  }
+  get action() {
+    return this.gentle ? 'Reel a little' : this.urgent ? 'Let go!' : this.reeling ? 'Reeling…' : 'Hold to reel'
+  }
   phase: Phase = 'idle'
   age = 0
   held = false

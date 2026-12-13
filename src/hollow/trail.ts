@@ -1,7 +1,7 @@
 import {clamp,smooth} from '../geo'
 import {P} from '../world/mesh'
 import {tap} from '../rooms/fittings'
-import {at,bath,bite,confine,footing,shore,spring,start} from './path'
+import {at,bath,bite,confine,footing,shore,spring,start,soak} from './path'
 import type {Vector3} from 'three'
 import type {Living} from '../living/village'
 import type {CavernPaint} from './pigment'
@@ -10,11 +10,10 @@ const {atan2,hypot,abs,sin,cos}=Math
 const turn=(a:number,b:number)=>atan2(sin(b-a),cos(b-a))
 const height=1.554
 const firstView=P(-1.7,4.341,-8.61)
-const sit=P(bath.x-2.845,bath.y+.619,bath.z+.862)
-const pool=bath.clone().add(P(.58,.69,-.226))
+const pool=bath.clone().add(P(1.891,.408,-.397))
 const fishView=bite.clone().add(P(.21,.321,-.523))
 const foot=at(start).p
-const home=P(2.6,5.938,17.63)
+const home=P(2.6,5.938,19.261)
 export class Trail{
  private yaw=atan2(firstView.x-foot.x,foot.z-firstView.z)
  private pitch=-.074
@@ -48,7 +47,11 @@ export class Trail{
  }
  private updateCamera(){
   const eye=this.art.camera
-  eye.position.copy(this.origin).lerp(sit,smooth(0,1,this.resting))
+  const dip=smooth(0,1,this.resting)
+  eye.position.copy(this.origin).lerp(soak,dip)
+  // Step over the stone lip before lowering the shoulders into the water.
+  eye.position.y+=.31*Math.sin(Math.PI*dip)
+  if(this.art.uniforms)this.art.uniforms.bather.value.z=smooth(.37,.864,dip)
   eye.rotation.set(this.pitch,-this.yaw,0,'YXZ')
  }
  follow(to:number){
@@ -74,7 +77,7 @@ export class Trail{
  sit(value:boolean){
   this.halt()
   this.seated=value
-  this.focus(value?pool:bath,.89)
+  this.focus(value?pool:bath,2.531)
   this.host.io.cue(value?'splash':'close')
  }
  focus(point:Vector3,duration=.91){
@@ -120,6 +123,15 @@ export class Trail{
  }
  private advance(to:number,dt:number){
   const d=abs(to-this.s),sign=this.back?-1:1
+  if(to===0&&d<4.31&&!this.still){
+   const target=atan2(home.x-this.origin.x,this.origin.z-home.z)
+   // If the exit is just behind the visitor, finish facing it before
+   // walking into the narrow throat. A short walk cannot absorb a U-turn.
+   if(abs(turn(this.yaw,target))>.461){
+    this.aim(home,dt)
+    return
+   }
+  }
   this.time+=dt
   const remain=this.still?0:Math.max(0,d-Math.min(3.61,.42+Math.sqrt(d)*2.49)*smooth(0,.81,this.time)*dt)
   this.s=remain<.009?to:to-sign*remain
@@ -141,7 +153,7 @@ export class Trail{
   this.last.copy(this.origin)
   if(rotate!==0)this.look(rotate*dt*1.81,0)
   const goal=this.seated?1:0
-  this.resting=this.still?goal:clamp(this.resting+(this.seated?1:-1)*dt*1.17)
+  this.resting=this.still?goal:clamp(this.resting+(this.seated?1:-1)*dt*.524)
   if((side||forward)&&!this.atRest){
    this.halt()
    const q=(running?4.511:2.784)*dt/Math.max(1,hypot(side,forward))
@@ -151,7 +163,7 @@ export class Trail{
    this.origin.copy(pos.p)
    this.origin.y+=height
    if(pos.s<.316)this.finish=true
-  }else if(this.guide!==undefined)this.advance(this.guide,dt)
+   }else if(this.guide!==undefined&&!this.atRest)this.advance(this.guide,dt)
   const moved=this.origin.distanceTo(this.last)
   this.stride(moved)
   this.updateCamera()

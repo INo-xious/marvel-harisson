@@ -2,6 +2,7 @@ import * as T from 'three'
 import {tap} from '../rooms/fittings'
 import {P,Brush,rgb} from '../world/mesh'
 import {Swimmer} from '../play/swimmers'
+import {Angling,biteDelay,castDuration,castingField} from '../play/angling'
 import {clamp,smooth} from '../geo'
 import {bite} from './path'
 import type {Living} from '../living/village'
@@ -59,14 +60,16 @@ function tackle(art:CavernPaint){
  }
  return {root,bob,rod,tip,thread}
 }
-export type Fishing='idle'|'calling'|'cast'|'wait'|'bite'|'missed'|'lifting'|'caught'|'release'
-const lose=['wait','bite','lifting','caught','release']
+export type Fishing='idle'|'calling'|'cast'|'wait'|'bite'|'fight'|'missed'|'lifting'|'caught'|'release'
+const lineOut=['wait','bite','fight','lifting','caught','release']
 export class Glassfin{
  private shoal:Swimmer[]=[]
  private tackle
  private age=0
  private time=0
- private tries=0
+ readonly game:Angling
+ private urgent=false
+ private run=P()
  private origin=P()
  private float=bite.clone()
  private pet=P()
@@ -77,6 +80,7 @@ export class Glassfin{
  state:Fishing='idle'
  get playing(){return this.state!=='idle'}
  constructor(private art:CavernPaint,private host:Living,private trail:Trail){
+  this.game=new Angling(host.io.timing())
   const group=new T.Group()
   group.name='Glassfin shoal'
   art.scene.add(group)
@@ -109,16 +113,37 @@ export class Glassfin{
   this.trail.focus(bite.clone().add(P(.14,.096,0)),1.412)
   this.go('calling')
   this.still=this.host.still
-  this.tries=0
+  this.game.reset()
+  this.game.gentle=this.host.io.timing()
+  this.game.choose(1)
   this.time=0
   this.float.copy(bite)
   if(!this.still)this.art.wave(this.camera.position)
   this.play(659.25);this.play(392,.028,.36);this.play(523.25,.026,.78)
  }
- cast(aim?:T.Vector3){
+ choose(direction:number){
+  if(this.game.phase!=='idle')return
+  this.game.choose(this.game.lane+direction)
+  this.go('cast')
+  this.host.io.cue('click')
+ }
+ aim(x:number,y:number){
+  if(this.game.phase!=='idle'||y<innerHeight*.37)return
+  this.game.aim(castingField(innerWidth,innerHeight).unproject(x),y/innerHeight)
+  this.go('cast')
+ }
+ private spot(){
+  const {x,y}=this.game
+  this.float.set(bite.x+(.58-y)*6.1,0,bite.z+(x-.5)*4.25)
+ }
+ toggle(){
+  this.game.switchTiming()
+  this.host.io.timing(this.game.gentle)
+  this.host.io.cue('click')
+ }
+ cast(){
   if(this.state!=='cast'&&this.state!=='missed')return
-  const q=aim??bite
-  this.float.set(clamp(q.x,bite.x-.778,bite.x+.945),0,clamp(q.z,bite.z-1.232,bite.z+1.391))
+  this.spot()
   this.trail.focus(this.float,1.066)
   let best=Infinity
   this.shoal.forEach(({mesh},i)=>{
@@ -126,16 +151,28 @@ export class Glassfin{
    if(d<best){best=d;this.active=i}
   })
   this.origin.copy(this.shoal[this.active].mesh.position)
-  this.tries++
+  // The glassfin uses the moon koi's pull and bite timing. The chime
+  // only calls the shoal. All decisions on the line belong to Angling.
+  this.game.cast(3)
   this.go('wait')
-  this.host.io.cue('page')
+  this.host.io.cue('cast')
+ }
+ retrieve(){
+  if(this.state!=='wait')return
+  this.game.reset('retrieved')
+  this.ready()
+  this.host.io.cue('reel')
  }
  lift(){
   if(this.state!=='bite')return
-  this.go('lifting')
-  this.entry.copy(this.shoal[this.active].mesh.position)
-  this.angle.copy(this.shoal[this.active].mesh.quaternion)
+  this.game.hook()
+  this.urgent=false
+  this.go('fight')
   this.host.io.cue('splash')
+ }
+ reel(){
+  if(!this.game.reeling)this.host.io.cue('reel')
+  this.game.reel()
  }
  release(){
   if(this.state!=='caught')return
@@ -146,6 +183,7 @@ export class Glassfin{
  }
  stop(){
   if(!this.playing)return
+  this.game.reset()
   this.go('idle')
   this.art.uniforms.hook.value.z=-1
   this.tackle.root.visible=false
@@ -156,16 +194,29 @@ export class Glassfin{
   this.still=this.host.still
   this.age+=dt
   this.time+=dt
-  // A visitor using reduced motion never has to race a timer. A missed
-  // strike widens the next opportunity, with no loss of the shoal.
-  const still=this.still
-  const delay=still?.48:2.11+.257*(this.tries%3)
+  const still=this.still,game=this.game
+  const delay=castDuration+biteDelay[3]
   if(this.state==='calling'&&this.age>(still?.3:1.758))this.ready()
-  if(this.state==='wait'&&this.age>=delay){
-   this.go('bite');this.host.io.cue('splash');this.play(886,.024);this.play(1174,.021,.098)
+  if(this.state==='cast'||this.state==='missed'){
+   this.spot()
+   this.art.uniforms.hook.value.set(this.float.x,this.float.z,still?.28:this.time*.64)
   }
-  if(this.state==='bite'&&!still&&this.tries<3&&this.age>1.67+this.tries*.46){
-   this.go('missed');this.art.uniforms.hook.value.z=-1
+  if(['wait','bite','fight'].includes(this.state)){
+   game.tick(dt)
+   if(game.phase==='bite'&&this.state==='wait'){
+    this.go('bite');this.host.io.cue('bell',5);this.play(886,.024);this.play(1174,.021,.098)
+   }else if(game.phase==='idle'){
+    this.go('missed')
+    this.host.io.cue('splash')
+   }else if(game.phase==='landed'){
+    this.go('lifting')
+    this.entry.copy(this.shoal[this.active].mesh.position)
+    this.angle.copy(this.shoal[this.active].mesh.quaternion)
+    this.host.io.cue('splash')
+   }else if(game.phase==='fight'){
+    if(!this.urgent&&game.urgent)this.host.io.cue('bell',1)
+    this.urgent=game.urgent
+   }
   }
   if(this.state==='lifting'&&(still||this.age>1.11)){
    this.go('caught')
@@ -177,10 +228,11 @@ export class Glassfin{
   }
   const a=this.age,s=this.state
   const t=still?1.861:this.time
-  const cast=s==='wait'&&!still?smooth(0,.538,a):1
+  const cast=s==='wait'&&!still?smooth(0,castDuration,a):1
   const drawn=s==='wait'?smooth(.43,delay,a):1
   const hooked=s==='lifting'||s==='caught'||s==='release'
-  const active=lose.includes(s)
+  const active=lineOut.includes(s)
+  const fight=s==='fight'
   const landing=s==='lifting'&&!still?smooth(0,1.11,a):1
   const release=s==='release'?smooth(0,1.395,a):0
   const swim=still?1:smooth(.195,1.71,t)
@@ -191,13 +243,20 @@ export class Glassfin{
   rod.position.copy(cam.localToWorld(P(rodW,-.694,-.592)))
   rod.quaternion.copy(cam.quaternion)
   rod.rotateZ(.119*(1-cast))
-  rod.rotateX(-.288*cast+(hooked?.871*landing:0))
+  const strain=fight?game.tension*.252+.091*game.pull+(still?0:.033*sin(t*9.01)):0
+  rod.rotateX(-.288*cast+(hooked?.871*landing:strain))
+  this.run.copy(this.float)
+  if(fight){
+   const pull=game.pull
+   this.run.x-=.962*pull
+   this.run.z+=(still?0:.378*sin(4.68*a)*smooth(0,.47,a)*(1-.61*pull))-(this.float.z-bite.z)*pull*.716
+  }
   const from=rod.localToWorld(tip.clone())
-  const sinking=s==='bite'?(still?1:smooth(0,.19,a)):0
+  const sinking=fight?1:s==='bite'?(still?1:smooth(0,.19,a)):0
   bob.visible=!hooked
-  bob.position.copy(from).lerp(this.float,cast)
+  bob.position.copy(from).lerp(this.run,cast)
   bob.position.y+=1.03*sin(PI*cast)+.013*sin(t*4.25)-sinking*(.16+.041*sin(t*17.27))
-  if(active&&cast===1)this.art.uniforms.hook.value.set(this.float.x,this.float.z,still?.31:s==='bite'?2.11*a:a-.529)
+  if(active&&cast===1)this.art.uniforms.hook.value.set(this.run.x,this.run.z,still?.31:fight||s==='bite'?2.11*a:a-.529)
   const show=clamp(1.041/Math.max(.34,cam.aspect),1.49,3.079)
   this.pet.copy(cam.localToWorld(P(.053,.046,-show)))
   this.shoal.forEach((f,i)=>{
@@ -229,12 +288,13 @@ export class Glassfin{
      bend=.923-(s==='caught'?.661:.109)
     }else{
      const toward=this.float.clone().sub(this.origin);toward.y=0;toward.normalize()
+     if(fight)toward.lerp(P(-1,0,still?0:.617*cos(a*4.68)).normalize(),smooth(0,.365,a)).normalize()
      const face=atan2(-toward.z,toward.x)
-     const end=this.float.clone().addScaledVector(toward,-.465*size)
-     end.y=-.13+.038*sin(12*t)
+     const end=this.run.clone().addScaledVector(toward,-.465*size)
+     end.y=-.13+.038*sin(12*t)+(fight?.059*game.pull:0)
      m.position.copy(this.origin).lerp(end,drawn)
      m.quaternion.slerp(new T.Quaternion().setFromAxisAngle(P(0,1,0),face),still?1:s==='wait'?smooth(.16,.981,a):1)
-     bend+=.49*sinking
+     bend+=.49*sinking+(fight?.583*game.tension:0)
     }
    }else if(s==='release'){
     m.position.y-=.41*smooth(.16,1.16,a)
@@ -244,7 +304,7 @@ export class Glassfin{
   })
   if(root.visible){
    const end=hooked?this.shoal[this.active].mesh.localToWorld(P(.482,0,0)):bob.position.clone().add(P(0,.211,0))
-   thread(from,end,hooked?.016:.054+.174*sin(PI*cast))
+   thread(from,end,hooked?.016:fight?.058*(1-game.tension):.054+.174*sin(PI*cast))
   }
  }
 }
