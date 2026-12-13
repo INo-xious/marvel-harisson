@@ -1,7 +1,7 @@
 import type {Group,Ray} from 'three'
 import type {House, Vec} from '../geo'
 import type {Valley} from '../world/valley'
-export type Upper='attic'|'gallery'|'cellar'
+export type Upper='attic'|'gallery'|'cellar'|'crown'
 export type Floor=House|Upper
 export type Rect=[number,number,number,number]
 /** All points are local to this floor. The host places and hides upstairs groups. */
@@ -44,6 +44,7 @@ export interface Focus {
  end?:()=>void
  /** Pass through free look when seated */
  look?:boolean
+ lookBounds?:Rect
 }
 export interface HouseHost {
  world:Valley

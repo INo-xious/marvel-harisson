@@ -25,6 +25,10 @@ With reduced motion, Moth takes up position at the next bend. The guide still wo
 
 Paint the sail at the cottage easel. A wash or a freehand mark is enough. Back at Lantern Bridge, look for the same boat sailing under the bridge. Its linen carries the saved strokes even if you return directly to the bridge in a later visit.
 
+Once the boat comes into view, choose **Take the helm**. Tap the water, use W A S D, or steer with the left stick. Start at the red flag just beyond the jetty. A letter lands on deck. Steer between the buoys, under the arch and towards the red postbox on the other side. The mast folds to clear the bridge. Look in the satchel for your postmark.
+
+**Sail to flag** and **Follow buoys** steer for you. **Sail back** brings the boat back through the arch. Take over by steering at any time. The posts are solid. Back up and change course if you catch one. If the bow or stern runs onto the bank, the boat breaks up and sinks. Use **Relaunch boat** at Lantern Bridge to sail the same painting again.
+
 ## Programming the mill arm
 
 At the watermill, face the workbench on the right and open the brass star demonstration. Choose **Program arm** to fit the sorting jig. The same arm, wrist, fingers and moving cable now work over three castings and their moulds. The workbench can also be opened directly at `/#workbench`.
@@ -55,10 +59,10 @@ Use Node 24 and the running local development server. The browser checks open fr
 node tests/companions-arm.mjs
 node tests/companions-workshop.mjs
 node tests/companions.mjs
-node tests/living/directions.mjs
-node tests/living/directions.mjs --webkit
-node tests/living/meadow.mjs
-node tests/living/meadow.mjs --webkit
+WILLOW_SCRATCH=1 node tests/living/directions.mjs
+WILLOW_SCRATCH=1 node tests/living/directions.mjs --webkit
+WILLOW_SCRATCH=1 node tests/living/meadow.mjs
+WILLOW_SCRATCH=1 node tests/living/meadow.mjs --webkit
 ```
 
 The geometry check samples the exported finger meshes through pickup, placement and joint-limit poses. The browser checks cover pointer cancellation, keys, touch, journal pause, a saved replay after reload, resource cleanup, a single visible cat, the meadow walk, the library board and the cold-start sail texture.

@@ -94,6 +94,22 @@ export const underLedge=(x:number,z:number):Pair=>{
  const u=x-fallPortal.x,v=z-fallPortal.z,c=cos(fallPortal.angle),s=sin(fallPortal.angle)
  return [u*c-v*s,u*s+v*c]
 }
+// World coordinates of the sluice, the landing and the crystal pool.
+// They share a single physical frame with the rock shelf at the falls.
+export function inFalls(x:number,y:number,z:number):Vec{
+ const {x:a,y:h,z:b,angle}=fallPortal,c=cos(angle),s=sin(angle)
+ return [a+x*c+z*s,h+y,b+z*c-x*s]
+}
+export function ledgePath(z:number){
+ return .81*smooth(.61,2.59,z)
+}
+export function onLedge(u:number,v:number,pad=0){
+ const width=v<-.63?.583:.433
+ return v>=-3.85+pad&&v<=2.79&&abs(u-ledgePath(v))<width-pad
+}
+export function ledgeFloor(v:number){
+ return 1.48-1.18*smooth(-1.67,2.78,v)
+}
 export const readingLamp:Pair=[-20.43,-4.97]
 export const branch:Vec=[-21.08,1.638,-3.61]
 export const nearSeat=(x:number,z:number):Pair=>{
@@ -129,7 +145,17 @@ export function houseEdge(id:House,x:number,z:number){
  const u=(x-a)*c-(z-b)*s,v=(x-a)*s+(z-b)*c
  return circle?distance(u,v,circle[0],circle[1])-circle[2]:boxEdge(u,v,footprint)
 }
-export const stepping:Vec[]=Array.from({length:12},(_,i)=>[19+.185*sin(i*1.51),.25+.044*sin(i*1.96),-1.64+i*.774])
+// Individual crowns, ordered north to south. Their tops, markers and
+// footfalls all use these coordinates. The strip in crosses() is only a
+// routing edge between banks, never a surface on which to stand.
+export const stepping=valley.stepping as Vec[]
+export const riverPost=valley.riverPost as {letter:Pair,post:Pair}
+export const stepIndex=(z:number)=>{
+ let i=0
+ while(i<stepping.length-1&&z>(stepping[i][2]+stepping[i+1][2])*.5)i++
+ return i
+}
+export const onSteps=(x:number,z:number)=>abs(x-19)<.567&&z>-.913&&z<6.041
 export function height(x:number,z:number,edge=path(x,z),bank=shore(x,z),d=min(bank,pond(x,z))){
  const f=smooth(-.38,1.28,edge)
  let land=.94+noise(x*.28,z*.28)*.14+f*(noise(x*1.43,z*1.43)*.11+.26*noise(x*.54,z*.54))-.072*(1-f)
@@ -164,13 +190,16 @@ export function height(x:number,z:number,edge=path(x,z),bank=shore(x,z),d=min(ba
 export function walkY(x:number,z:number){
  if(abs(x)<1.32&&abs(z)<5.05)return deck(z)
  if(x>1.18&&x<3.57&&abs(z)<1.29)return 1.53
- if(abs(x-19)<1&&z>=-1.55&&z<=6.55) return max(.26,height(x,z))
+ if(abs(x-19)<.753&&z>=-.81&&z<=5.96){
+  const [a,h,b]=stepping[stepIndex(z)]
+  if(((x-a)/.423)**2+((z-b)/.326)**2<=1)return max(h,height(x,z))
+ }
  return height(x,z)
 }
 export const walkBounds=[-32.5,-41.5,33,22.5]
 export function crosses(x:number,z:number){
  if(abs(x)<1.04&&abs(z)<5.25)return true
  if(x>=.69&&x<3.4&&abs(z)<1.01&&!(abs(x-1.21)<.22&&abs(z)<.22))return true
- if(abs(x-19)<.57&&z>=-1.72&&z<=6.8)return true
+ if(onSteps(x,z))return true
  return false
 }

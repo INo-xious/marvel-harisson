@@ -4,6 +4,7 @@ import type {Travel} from '../world/travel'
 import type {Lens} from '../world/valley'
 import type {Pose,Upper} from './contracts'
 import {Footing} from './footing'
+import {ladderRide,spiralStair} from './climb'
 
 /** A room keeps the outdoor walk and tour bookmarks. Positions inside are in
  * local floor coordinates so a rotated building uses exactly the same controls. */
@@ -33,19 +34,30 @@ export class Indoors{
  change(level:Upper|'down'){
   const t=this.t
   if(!t.room||t.active||t.crossing||t.busy)return false
-  if(level==='down'){
-   if(!this.upper||!this.paused)return false
-   const back=this.paused
-   this.reset()
-   this.moved=back.moved
-   t.setRoomPose(back.pose,back.side,back.free)
-   return true
+  const up=level!=='down'
+  const plan=up?this.ground.floors.get(level):this.plan
+  if(!plan||plan.house!==t.room||(up?!!this.upper:!this.paused))return false
+  const start={pose:t.current,side:t.side,moved:this.moved,free:!t.roomView}
+  const change=()=>{
+   const motion=t.motion
+   if(level==='down'){
+    const back=this.paused!
+    this.reset()
+    this.moved=back.moved
+    t.setRoomPose(back.pose,back.side,back.free)
+   }else{
+    this.paused=start
+    this.upper=level;this.moved=true
+    t.setRoomPose(this.pose(plan.spawn),'middle',true)
+   }
+   // setRoomPose also restores visible meshes and the room controls.
+   // Keep the climb in charge of the lens until both feet have landed.
+   if(motion?.passage)t.motion=motion
+   return t.current
   }
-  const plan=this.ground.floors.get(level)
-  if(!plan||plan.house!==t.room||this.upper)return false
-  this.paused={pose:t.current,side:t.side,moved:this.moved,free:!t.roomView}
-  this.upper=level;this.moved=true
-  t.setRoomPose(this.pose(plan.spawn),'middle',true)
+  if(t.reduced)change()
+  else if(plan.house==='tree')spiralStair(t,up,change)
+  else ladderRide(t,plan,up,change)
   return true
  }
  private location(){
@@ -137,6 +149,18 @@ export class Indoors{
    const heading=yaw+places[id].house[3]
    const c=Math.cos(heading),s=Math.sin(heading),d=step/Math.max(1,power)
    const u=d*(forward*s+side*c),v=d*(side*s-forward*c)
+   if(id==='tree'){
+    // The upper landing lies directly above the vestibule. Keep the
+    // thresholds distinct so a trip to the locket never starts a climb.
+    if(!this.upper&&u>.0001&&x+u>1.08&&z+v< -1.14&&z+v> -1.81){
+     t.life?.go('crown')
+     return
+    }
+    if(level==='crown'&&v<-.0001&&z+v<.526&&Math.abs(x+u-.39)<.48){
+     t.life?.go('down')
+     return
+    }
+   }
    if(!this.upper&&v>.001&&Math.abs(x+u)<.377&&z+v>-.49){
     const keys=t.keys,held=[...keys],thumb=t.thumb
     if(t.walkThrough()){

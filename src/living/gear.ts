@@ -147,6 +147,16 @@ export class Gear {
      options.querySelector<HTMLElement>('[data-gear="glass"]')?.focus()
     },'glass')
    }
+   if(id==='river-post')afford('Find Riverside Walk',()=>host.io.guide('river'),'guide')
+   if(id==='rain-chime'){
+    const rain=host.world.weather.mode!=='rain'
+    afford(rain?'Call the rain':'Clear the sky',()=>{
+     host.close()
+     host.world.weather.set(rain?'rain':'clear')
+     host.io.cue('star',rain?2:3)
+     host.redraw()
+    },'ring')
+   }
    if(id==='creel'){
     const here=!this.t.upper&&!this.t.boat&&!this.t.rest
     if(here&&(this.t.room==='cottage'||!this.t.room&&this.t.id==='bridge'||host.world.moth.here))

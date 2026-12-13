@@ -116,9 +116,6 @@ button:not(:disabled),a{transition:background-color .22s,color .2s,transform .23
 .stop-actions:not(:has(:hover,:focus-visible))>:first-child:before,
 .stop-actions :is(a,button):is(:hover,:focus-visible):before{visibility:inherit}
 #world #stop :is(button,a):is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:.24em;text-decoration-thickness:1px}
-#loading{display:grid;place-content:center;justify-items:center;z-index:5;background:#0e1c20;color:#f8f8f6;pointer-events:none;gap:19px}
-#loading p{font:500 44px var(--display);margin:0}
-#loading span{font-size:18px}
 #world .pin{position:absolute;min-width:46px;min-height:46px;transform:translate(-50%,-50%);cursor:pointer}
 #world .pin .ico{display:none}
 #world .pin:before{content:'';width:8px;height:8px;background:currentColor;border:2px solid #342718d1;

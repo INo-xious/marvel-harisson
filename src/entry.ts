@@ -1,4 +1,6 @@
 import './ui/frame.css'
+import './ui/loading.css'
+import {cancelReveal} from './ui/loading'
 import './ui/print.css'
 import {artwork} from './ui/glyphs'
 import {reading} from './ui/reading'
@@ -24,6 +26,7 @@ function loadWorld(){
  })
 }
 export function fallback(){
+ cancelReveal()
  const root=el('loading')
  el('world').dataset.status='unavailable'
  root.className='unavailable'
@@ -39,3 +42,5 @@ let loading:Promise<void>|undefined
 artwork()
 document.documentElement.dataset.motion=motionChoice()?'reduced':'full'
 reading.start(loadWorld)
+// A direct chapter can claim the screen before the browser fetches the river.
+el('loading').dataset.routed=''

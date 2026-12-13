@@ -24,6 +24,7 @@ uniform vec2 riverFish[6];
 uniform vec3 launches[3];
 uniform vec3 ripples[5];
 uniform vec3 rises[2];
+uniform vec3 impact;
 varying vec3 vP,vCol;
 varying vec4 mirror;
 float chord(vec2 p,vec2 a,vec2 b){
@@ -79,6 +80,16 @@ void main(){
      a+=wave*.47*q/max(.02,d);
      rings+=(wave*(.61+.23*h)-.118*exp(-169.*moving*moving)*scale);
    }
+ }
+ float elapsed=clock-impact.z;
+ if(elapsed>=0.&&elapsed<1.24){
+   vec2 q=p-impact.xy;
+   float r=length(q);
+   float d=r-.221-elapsed*.81+.026*a.y;
+   float crown=exp(-1250.*d*d)+.5*exp(-2200.*(d+.123)*(d+.123));
+   float crest=crown*(1.-smoothstep(.27,1.19,elapsed));
+   rings+=crest*(.78+b.x*.36);
+   a+=q*crest*.37/max(r,.09);
  }
  vec3 water=mix(vec3(.115,.53,.423),vec3(.013,.244,.259),depth);
  water=mix(water,vec3(.014,.065,.149),night);
@@ -138,6 +149,7 @@ export class Brook{
  private lastView=0
  u={riverView:{value:this.map.texture},reflected:{value:this.matrix},silver:{value:0},mirrorOn:{value:0},
     riverFish:{value:charts[0].points.map(([x,y])=>new T.Vector2((x-74.5)*.034,(y-50)*.048))},
+    impact:{value:P(0,0,-8)},
     rises:{value:[P(0,0,-1),P(0,0,-1)]},
     ripples:{value:Array.from({length:5},()=>P(0,0,-10))}}
  constructor(private art:Painter){

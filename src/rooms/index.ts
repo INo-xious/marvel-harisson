@@ -6,6 +6,7 @@ import { sashes } from './sashes'
 import { drawers } from './drawers'
 import { furniture } from './rest'
 import {gallery,rooftop,beneathGallery} from './gallery'
+import {willowDeck,lookout} from './lookout'
 import {attic} from './attic'
 import {nursery} from './nursery'
 import './rooms.css'
@@ -22,7 +23,10 @@ export class Furnishings {
     if(!room)return
     const ticks:Tick[]=[]
     this.rooms.set(id,ticks)
-    if(id==='tree')return
+    if(id==='tree'){
+      lookout(host)
+      return
+    }
     const shell=new Fittings(room)
     sashes(host,id,room,shell,ticks)
     drawers(host,id,room,shell)
@@ -35,6 +39,7 @@ export class Furnishings {
     }
   }
   exterior(id: House) {
+    if(id==='tree')willowDeck(this.host)
     if(id!=='library')return
     const room=this.host.world.structures.outside.get(id)
     if(!room||room.getObjectByName('The library roof · outside'))return
@@ -45,7 +50,7 @@ export class Furnishings {
     this.cabin?.()
     const level=this.host.level
     if(level==='gallery'){for(const tick of this.upstairs)tick(dt);return}
-    if(!level||level==='attic'||level==='cellar')return
+    if(!level||level==='attic'||level==='cellar'||level==='crown')return
     for(const tick of this.rooms.get(level)??[])tick(dt)
   }
 }

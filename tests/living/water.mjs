@@ -6,7 +6,7 @@ import {join,basename,dirname} from 'node:path'
 const local=join('.cache/browser-engines',basename(dirname(webkit.executablePath())),basename(webkit.executablePath()))
 const url=process.env.WILLOW_URL||'http://127.0.0.1:4173'
 const kit=process.env.WILLOW_BROWSER==='webkit'||process.argv.includes('--webkit')
-const out='.cache/living/water'
+const out='.cache/living/water-'+(kit?'webkit':'chrome')
 await mkdir(out,{recursive:true})
 const browser=await (kit?webkit:chromium).launch(kit?{executablePath:existsSync(local)?local:webkit.executablePath()}:{channel:'chrome',args:['--mute-audio']})
 const errors=[]
@@ -64,21 +64,72 @@ try{
   await tap('#stop [data-do=sail-boat]')
   await p.waitForFunction(()=>brook.world.sail.helm&&brook.travel.boat==='sail')
   await shot('sail')
-  const a=await state()
-  if(phone)await p.touchscreen.tap(width*.5,height*.41)
-  else await p.mouse.click(width*.5,height*.41)
-  await p.waitForFunction(x=>brook.world.sail.boat.position.x>x+.25,a.x)
-  await p.keyboard.down('w')
-  await p.waitForFunction(()=>brook.world.sail.boat.position.x>17.35,null,{timeout:11600})
-  await p.keyboard.up('w')
-  await shot('stones')
-  const east=await state()
-  assert(east.x<=17.47)
+  const route=()=>tap('#stop [data-do=sail-route]')
+  const reached=stage=>p.waitForFunction(s=>brook.travel.life.boats.post.stage===s,stage,{timeout:23900})
+  const art=()=>p.evaluate(()=>localStorage.getItem('willow.brook.easel.1'))
+  const painted=await art()
+  const aboard=await state()
+  assert.equal(aboard.boat,'sail')
+  await route();await reached('arch')
+  await p.waitForTimeout(925)
+  await shot('letter')
+  // The pilot may be interrupted at any moment.
+  await route()
+  await p.keyboard.down('d');await p.waitForTimeout(139);await p.keyboard.up('d')
+  assert.equal(await p.evaluate(()=>!!brook.travel.life.boats.pilot),false)
+  await route()
+  await p.waitForFunction(()=>brook.world.sail.boat.position.x<5.86,null,{timeout:11700})
+  await shot('approach')
+  await p.waitForFunction(()=>Math.abs(brook.world.sail.boat.position.x)<.91)
+  const under=await p.evaluate(()=>{
+   const w=brook.world,s=w.sail
+   return {mast:s.ship.hinge.rotation.z,eye:w.camera.position.y,z:s.boat.position.z}
+  })
+  assert(under.mast>.4&&under.eye<.836&&Math.abs(under.z)<.625,JSON.stringify(under))
+  await shot('under')
+  await reached('deliver')
+  await reached('delivered')
+  await p.waitForTimeout(1030)
+  await shot('delivered')
+  assert(await p.evaluate(()=>brook.travel.life.has('river-post')))
+  await route()
+  await p.waitForFunction(()=>brook.world.sail.boat.position.x>-.86,null,{timeout:17100})
+  await shot('upstream')
+  await p.waitForFunction(()=>!brook.travel.life.boats.pilot)
+  const homeX=(await state()).x
+  assert(homeX>5&&homeX<6.33)
+  // Use the real controls to steer across the current into the bank.
   await p.keyboard.down('d')
-  await p.waitForTimeout(430)
+  await p.waitForFunction(()=>{const b=brook.travel.life.boats;return -Math.cos(b.heading)>.96})
   await p.keyboard.up('d')
-  const turn=await state()
-  assert(turn.heading>east.heading+.18,'D should turn right')
+  await p.keyboard.down('w')
+  if(width!==320){
+   await p.waitForFunction(()=>brook.travel.life.boats.wreck>.249)
+   await p.keyboard.up('w')
+   await shot('wreck')
+   const splits=await p.evaluate(()=>{
+    const b=brook.world.sail.boat
+    return ['Stern boards','Keel','Bow'].map(name=>b.getObjectByName(name)?.position.toArray())
+   })
+   assert(splits.every(Boolean)&&Math.abs(splits[0][0]-splits[2][0])>.022)
+   await p.waitForFunction(()=>brook.travel.life.boats.wreck>.819)
+   await shot('sinking')
+  }
+  await p.waitForFunction(()=>!brook.travel.boat)
+  await p.keyboard.up('w')
+  await p.waitForTimeout(540);await shot('sunk')
+  assert(await p.evaluate(()=>{const s=brook.world.sail;return !s.helm&&s.sunk&&s.painted&&!s.active}))
+  assert.equal(await art(),painted)
+  assert.match(await p.locator('#stop [data-do=sail-boat]').innerText(),/Relaunch/i)
+  await tap('#stop [data-do=sail-boat]')
+  await p.waitForFunction(()=>brook.world.sail.active&&!brook.world.sail.sunk&&brook.world.sail.helm)
+  await shot('again')
+  assert(await p.evaluate(()=>brook.world.sail.ship.hull.visible))
+  assert.equal(await art(),painted)
+  const beforeTap=await state()
+  if(phone)await p.touchscreen.tap(width*.5,height*.422)
+  else await p.mouse.click(width*.5,height*.422)
+  await p.waitForFunction(x=>brook.world.sail.boat.position.x>x+.23,beforeTap.x)
   await p.keyboard.press('Escape')
   await p.waitForFunction(()=>!brook.travel.boat&&!brook.world.sail.helm)
   await p.waitForTimeout(180)
@@ -88,7 +139,43 @@ try{
   await p.reload({waitUntil:'domcontentloaded'})
   await wait()
   assert.equal((await state()).crane,true)
-  console.log(kit?'WebKit':'Chrome',width,'skiff, crane, return, painted sail, banks, restore')
+  assert(await p.evaluate(()=>brook.travel.life.has('river-post')))
+  console.log(kit?'WebKit':'Chrome',width,'skiff, crane, return, river post, bridge both ways, break-up, sinking, painted relaunch')
+  if(width===1440){
+   // A visitor can take the helm at any point on the idle loop. Sample
+   // both banks and both sides of the posts, including slow devices.
+   await p.evaluate(()=>brook.travel.warp('bridge'))
+   await wait()
+   await tap('#stop [data-do=sail-boat]')
+   await p.waitForFunction(()=>brook.world.sail.helm)
+   const failures=await p.evaluate(()=>{
+    const s=brook.world.sail,b=brook.travel.life.boats,pos=s.boat.position
+    const failures=[]
+    for(const fps of [15,30,60]){
+     for(let i=0;i<128;i++){
+      s.path(Math.PI*2*i/128,pos)
+      b.course=b.steering=b.pilot=undefined
+      b.post.begin()
+      const next=b.post.route(pos.x,pos.z)[0]
+      b.heading=b.sight=Math.atan2(next[0]-pos.x,pos.z-next[1])
+      b.spin=b.wreck=b.boost=b.speed=0
+      for(const [leg,stage] of ['arch','delivered','delivered'].entries()){
+       b.sailRoute()
+       let frames=0
+       while(b.pilot&&!b.wreck&&frames++<fps*30)b.steer(1/fps)
+       if(b.wreck||frames>=fps*30||b.post.stage!==stage||
+          (leg===2&&Math.hypot(pos.x-5.974,pos.z-.078)>.55)){
+        failures.push({fps,i,stage,x:pos.x,z:pos.z})
+        break
+       }
+      }
+     }
+    }
+    return failures
+   })
+   assert.deepEqual(failures,[],'Repeat voyages failed at '+JSON.stringify(failures.slice(0,3)))
+   console.log('PASS full mail route at 128 embarkation points for 15, 30 and 60 Hz')
+  }
   await p.close()
  }
 }finally{await browser.close();if(errors.length)console.log(errors.slice(0,4))}

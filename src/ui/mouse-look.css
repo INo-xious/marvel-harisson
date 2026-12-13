@@ -29,6 +29,14 @@
  #world #tools button{min-width:40px}
  #world #travelMode button[data-do=exit] .ico,#world #travelMode button[data-do=resume] .ico{display:none}
 }
+#world[data-mode=walk] #stop:has([data-do=echo-call]) p,
+#world[data-boat=sail] #stop p{display:block}
+@media(max-width:630px),(max-height:490px){
+ #world #stop:has([data-do=echo-call]) p,#world[data-boat=sail] #stop p{font-size:15px;margin:.2em 0}
+}
+@media(max-height:410px){
+ #world #stop:has([data-do=echo-call]) h1{display:none}
+}
 /* Walking and rowing share one stationary left thumb control. The other
    thumb can start a look on any part of the scene between the actions. */
 @media(pointer:coarse){

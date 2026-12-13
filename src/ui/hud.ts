@@ -121,10 +121,6 @@ export class HUD{
    if(t.mode==='walk'&&guide.light.near>.8&&guide.near(camera,x,y)&&guide.onWing(camera,x,y))return 'chime-5'
    if(lamp||opening)return lamp
   }
-  if(t.rest==='river'){
-   const hidden=this.sight.at(x,y,precise)
-   if(hidden==='behind-falls')return hidden
-  }
   if(t.rest&&t.rest!=='bridge'&&t.rest!=='lake')return
   const object=this.sight.at(x,y,precise)
   if(t.rest){

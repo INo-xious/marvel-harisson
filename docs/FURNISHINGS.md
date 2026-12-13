@@ -1,6 +1,8 @@
 # The cottage attic, library nursery and roof garden
 
-The small brass stars mark two ladders. The one between the cottage bookshelves leads to a bed and an upright piano. The ladder beside the library shelves reaches a reading gallery with an open balcony. Both upper floors have a hatch with handrails. Select the hatch to climb back down.
+Look for the brass stars on the ladders. The one between the cottage bookshelves leads to a bed and an upright piano. The ladder beside the library shelves reaches a reading gallery with an open balcony. Both upper floors have a hatch with handrails. Select the hatch to climb back down.
+
+The mill hatch has its own ladder. The ancient tree has a staircase around the trunk. At the top, the door opens to a lookout with a working camera. Follow the same stairs downstairs to leave.
 
 ## Exploring
 
@@ -8,8 +10,8 @@ Select an object in the room or press **R** for a list. The magnifying glass ope
 
 - Open a window by touching its frame. Touch it again to close it. The curtain hems catch the breeze where there is fabric.
 - Slide a drawer out, then use the arrows to browse its neighbours. The left easel drawer holds sheet music. The last reading desk drawer has a maple key.
-- Sit at a bench or chair and drag to look around. The arrow keys turn the view. Use **Stand up** or **Escape** to leave the seat.
-- Choose morning or evening under the attic quilt. The new light stays with you when you go back outside.
+- Sit at a bench or chair and drag to look around. Moth’s chair stays occupied while the cat is watching the chessboard. The arrow keys turn the view. Use **Stand up** or **Escape** to leave the seat.
+- Choose **Changing**, **Clear** or **Rain** under the attic quilt. Select **Morning** or **Evening** to sleep. The new light and weather stay with you when you go back outside.
 - The bluebell beside the balcony rail swings when touched. With sound enabled you can hear it over the brook.
 
 ## Propagating flowers under glass
@@ -49,7 +51,7 @@ The lark's song is **C E G A G**. On the marked octave, press **A D G H G**. The
 
 ## Rendering and controls
 
-The two new floors use the house coordinates and the existing Three.js materials. The gallery borrows the exterior library meshes below the rail so the greenhouse remains visible from above. The attic fits under the cottage roof.
+The two new floors use the house coordinates and the existing Three.js materials. The gallery borrows the exterior library meshes below the rail so the greenhouse remains visible from above. The cottage roof follows the slope and dormer in `blender/houses/cottage.py`.
 
 The packed house models still contain their original window bars, hanging fabric, pulls and drawer fronts. `src/rooms/fittings.ts` decodes the positions once at entry and moves the selected triangles to a shared floating-point mesh. It keeps fixed faces in the original indexed buffers. All the piano keys share a second mesh. Transparent controls follow the projected surfaces of the physical keys when the camera changes.
 
@@ -61,10 +63,10 @@ Run the first command from the project root. The browser checks use the site at 
 
 ```sh
 node tests/furnishings-geometry.mjs
-node tests/furnishings.mjs
-node tests/furnishings.mjs --webkit
-node tests/living/nursery.mjs
-node tests/living/nursery.mjs --webkit
+WILLOW_SCRATCH=1 node tests/furnishings.mjs
+WILLOW_SCRATCH=1 node tests/furnishings.mjs --webkit
+WILLOW_SCRATCH=1 node tests/living/nursery.mjs
+WILLOW_SCRATCH=1 node tests/living/nursery.mjs --webkit
 ```
 
 The geometry check opens and closes all 18 windows and 23 drawers in the packed house models. The browser checks use the scene controls, inspect real key positions and generated audio, play a chord, save and replay a take, and visit both levels. Chrome exercises simultaneous touch points. Both browser runs include a phone viewport with reduced motion and blocked local storage. The nursery checks also aim at the indoor planters, follow a seedling from a tray to the vase, reopen the saved room, check Moth's packet and verify that the outdoor pots stay untouched. With the scratch flag, screenshots go to the `furnishings` and `nursery` folders under `.cache/check/results/screenshots/`.

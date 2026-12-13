@@ -1,3 +1,4 @@
+import type {Scenery} from '../ui/loading'
 import {Weather} from '../living/weather'
 import {Quality,type Preference} from './quality'
 import {Fold} from './fold'
@@ -40,6 +41,8 @@ export type Lens={eye:Vec;target:Vec;fov:number;day:number;mist:number;focus?:[n
 export class Valley{
  scene=new T.Scene()
  render:T.WebGLRenderer
+ /** One exposure in the frame where the final colour pass is still readable. */
+ expose?:(frame:HTMLCanvasElement)=>void
  quality:Quality
  art=new Painter(this.scene)
  private sill?:SillLight
@@ -88,12 +91,15 @@ export class Valley{
   this.garden.apply(s);this.mill.set(s.mill);this.views.apply(s)
   this.structures.unlock(s.shrine)
  }
- async start(room?:House){
+ async start(room?:House,complete?:(stage:Scenery)=>void){
   // Send a direct visitor's room first. It can arrive alongside the
   // ground. The binding shares the request, including its failure path.
   const visit=room?this.structures.load(room,true).catch(()=>undefined):undefined
-  const structures=Promise.all([installBridge(this.art),this.structures.load('cottage'),this.landscape()])
-  await structures
+  await Promise.all([
+   installBridge(this.art).then(()=>complete?.('bridge')),
+   this.structures.load('cottage').then(()=>complete?.('cottage')),
+   this.landscape(complete)
+  ])
   const rest=()=>{for(const id of available as House[])if(id!=='cottage')void this.exterior(id)}
   if(visit){
    // Leave bandwidth for the requested room, with a limit for a stalled
@@ -101,15 +107,18 @@ export class Valley{
    void Promise.race([visit,new Promise(resolve=>setTimeout(resolve,750))]).then(rest)
   }else rest()
  }
- private async landscape(){
-  const ground=valleyFloor(this.art,this.trees)
+ private async landscape(complete?:(stage:Scenery)=>void){
+  const ground=valleyFloor(this.art,this.trees).then(()=>complete?.('terrain'))
   await yieldToPage()
   headwaters(this.art)
   this.wheels=waymarks(this.art);riverside(this.art);shoreline(this.art)
+  complete?.('brook')
   await yieldToPage()
   wood(this.art,this.trees)
+  complete?.('trees')
   await yieldToPage()
   meadows(this.art);groundCover(this.art);underwood(this.art)
+  complete?.('meadow')
   await ground
  }
  async exterior(id:House){
@@ -202,5 +211,10 @@ export class Valley{
   this.art.regions.select(cam,false,q.detail)
   this.n++
   this.finish.draw(this.render,this.scene,cam,this.level==='low'?undefined:lens.focus)
+  if(this.expose){
+   const expose=this.expose
+   this.expose=undefined
+   expose(this.render.domElement)
+  }
  }
 }

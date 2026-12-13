@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {random,waterline,path,height,stream,halfWidth,stepping} from '../geo'
-import {rgb,tiles} from './mesh'
+import {rgb,tiles,P,type Brush} from './mesh'
 import type {Painter} from './shade'
 import {squares,sampleGround,type Trunk,type SoilTile} from './soil'
 export type {Trunk} from './soil'
@@ -61,7 +61,7 @@ export async function valleyFloor(p:Painter,roots:Trunk[]){
   const s=u(.019,.089)
   rocks.at(x,z).rock(pick(['#d6b170','#b48f67','#b27842','#977858','#efd49f']),x,height(x,z)+.009,z,s,.42*s,s*.78,[0,u(0,6),0])
  }
- for(const [x,y,z] of stepping)rocks.at(x,z).rock('#8c8381',x,y-.19,z,u(.49,.65),.235,.45,[.01,u(-.28,.28),.017],-1)
+ stepping.forEach(([x,y,z],i)=>singleStone(rocks.at(x,z),x,y,z,i))
  rocks.finish(36,16)
  for(const [i,{verts,colors,indices,normals}] of (await banks).entries()){
   const tile=meshes[i],g=tile.geometry
@@ -70,4 +70,34 @@ export async function valleyFloor(p:Painter,roots:Trunk[]){
   p.regions.add(tile)
  }
  return floor
+}
+
+// Flat split slate. The wet band is darker and the upper lip catches
+// skylight. Irregular silhouettes leave visible running water between.
+function singleStone(b:Brush,x:number,y:number,z:number,i:number){
+ const {sin,cos,PI}=Math
+ const n=8+i%3,r=random(4407+i*17)
+ const top=rgb(['#b9a68c','#9da195','#ad9b86','#ada59a'][i%4])
+ const turns=Array.from({length:n},(_,j)=>2*PI*(j+r.range(-.148,.148))/n+i*.611)
+ const edge=turns.map(()=>r.range(.891,1.073))
+ const pt=(j:number,s:number,h:number)=>{
+  const k=j%n,a=turns[k]
+  return P(x+sin(a)*s*.448*edge[k],h,z+cos(a)*s*.325*edge[k])
+ }
+ for(let j=0;j<n;j++){
+  const tint=r.range(.86,1.06)
+  b.face(pt(j,1.159,-.354),pt(j+1,1.159,-.354),pt(j+1,1.066,.061),pt(j,1.066,.061),'#353e43','#4b6264')
+  b.face(pt(j,1.066,.061),pt(j+1,1.066,.061),pt(j+1,.99,y-.068),pt(j,.99,y-.068),rgb('#4f5051',tint),rgb(top,tint*.436))
+  b.face(pt(j,.99,y-.068),pt(j+1,.99,y-.068),pt(j+1,.87,y),pt(j,.87,y),rgb(top,tint*.603),rgb(top,tint*.99))
+  b.face(pt(j,.87,y),pt(j+1,.87,y),P(x+.033,y+.009,z-.033),null,rgb(top,tint),rgb(top,1.16))
+ }
+ for(let j=0;j<18;j++){
+  const v=pt(j,r.range(.416,.841),y+.002)
+  const size=r.range(.016,.064)
+  b.rock(j%3?'#817c6b':'#d6c396',v.x,v.y,v.z,size,.004,size*.37,[0,-.23,0],0)
+ }
+ for(let j=0;j<6;j++){
+  const v=pt(i+j%2,r.range(.61,.979),y-.005)
+  b.rock(j%3?'#8f9944':'#6a7739',v.x+r.range(-.043,.043),v.y,v.z,.061,.02,.038)
+ }
 }

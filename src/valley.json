@@ -1,20 +1,25 @@
 {
  "places":{
   "forest":{"title":"The forest path","line":"Start beneath the willows","pin":[1,19]},
-  "bridge":{"title":"Lantern Bridge","line":"Fishing & the village cat","pin":[0,0]},
+  "bridge":{"title":"Lantern Bridge","line":"Fishing, Moth & river post","pin":[0,0]},
   "signpost":{"title":"Village fork","line":"About Marvel","pin":[-2.14,-8.52]},
   "library":{"title":"Garden Library","line":"Projects & planting","pin":[-9,-12],"house":[-9,-12,1.17,0.12]},
-  "river":{"title":"Riverside Walk","line":"Timeline & a quiet seat","pin":[-18.8,-5.8]},
+  "river":{"title":"Riverside Walk","line":"Timeline & the path to the falls","pin":[-18.8,-5.8]},
   "mill":{"title":"Watermill Workshop","line":"Robotics & irrigation","pin":[-17.8,-23],"house":[-17.8,-23,2.66,0.16]},
   "observatory":{"title":"Hilltop Observatory","line":"Stars, awards & résumé","pin":[1.1,-29.5],"house":[1.1,-29.5,6.32,-0.22]},
   "post":{"title":"Post Office","line":"Letters & contact","pin":[15.6,-10.3],"house":[15.6,-10.3,1.06,-0.26]},
   "outlook":{"title":"South bank","line":"The village by starlight","pin":[9,9.4]},
-  "cottage":{"title":"My cottage","line":"Hearth & painting easel","pin":[6,-10.8],"house":[6,-10.8,1.02,-0.28]},
+  "cottage":{"title":"My cottage","line":"Painting, piano & a bed","pin":[6,-10.8],"house":[6,-10.8,1.02,-0.28]},
   "tea":{"title":"Tea House","line":"Steep a cup","pin":[25.2,-20.8],"house":[25.2,-20.8,0.94,-0.38]},
-  "lake":{"title":"Hidden lake","line":"Fish or skip stones","pin":[24.6,-9]},
+  "lake":{"title":"Hidden lake","line":"Row, fish or skip stones","pin":[24.6,-9]},
   "shrine":{"title":"Forest shrine","line":"Wake the stone guardian","pin":[-28.4,-27.4],"house":[-28.4,-27.4,3.21,0.42]},
-  "tree":{"title":"The ancient tree","line":"A door among the roots","pin":[-14.8,-36.2],"house":[-14.8,-36.2,4.37,0.21]}
+  "tree":{"title":"The ancient tree","line":"From the roots to the lookout","pin":[-14.8,-36.2],"house":[-14.8,-36.2,4.37,0.21]}
  },
+ "stepping":[
+  [18.917,0.453,-0.394],[19.21,0.235,0.459],[18.905,0.191,1.274],[18.773,0.249,2.168],
+  [19.157,0.204,3.049],[19.212,0.18,3.873],[18.807,0.217,4.712],[19.052,0.453,5.574]
+ ],
+ "riverPost":{"letter":[8.924,0.107],"post":[-16.431,-1.136]},
  "water":[[-44,-5],[-32,-3.7],[-25,-1],[-17,0.42],[-12,-0.46],[-8,-1.05],[-3,-0.75],[0,0],[5,0.98],[10,0.63],[14,1.32],[19,2.65],[22,2.72],[29,1.7],[36,0],[44,-2]],
  "lake":[24.9,-13.65,5.45,4.65],
  "paths":[

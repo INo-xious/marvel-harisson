@@ -155,7 +155,7 @@ export function arch(parent:T.Object3D,paint:Varnish) {
 
 export function launch(parent:T.Object3D,paint:Varnish,afloat=false) {
   const boat=group(parent,'A sailing boat',.092,-.179,.18)
-  const b=new Brush(),sail=new Brush(),rig=afloat?new Brush():b
+  const b=new Brush(),sail=new Brush(),rig=afloat?new Brush():b,spar=afloat?new Brush():b
   // Bow and stern sweep upwards. Four courses form a clinker-built hull.
   for(let i=0;i<14;i++){
     const t=i/7-1,u=t+1/7
@@ -182,7 +182,7 @@ export function launch(parent:T.Object3D,paint:Varnish,afloat=false) {
     // wale, a tiller and standing rigging, keeping the artist's coordinates.
     for(const s of [-1,1]){
       const foot=P(-.012,.023,.0202*s)
-      b.bar('#f6d291',foot,P(.003,.106,.005),.00086)
+      spar.bar('#f6d291',foot,P(.003,.106,.005),.00086)
       b.rock(brass,foot.x,foot.y+.002,foot.z,.0024)
       b.bar('#ffc66e',P(-.055,.017,.014*s),P(.055,.017,.014*s),.0011)
     }
@@ -194,7 +194,7 @@ export function launch(parent:T.Object3D,paint:Varnish,afloat=false) {
     b.box('#924725',-.031,.027,0,.015,.002,.015)
     for(let j=0;j<4;j++)b.box('#d9a765',-.037+.004*j,.028,0,.0014,.0007,.013)
   }
-  b.bar(ink,P(.003,.017,.005),P(.003,.127,.003),.0035)
+  spar.bar(ink,P(.003,.017,.005),P(.003,.127,.003),.0035)
   rig.bar('#633d32',P(-.066,.033,.006),P(.004,.033,.006),.0028)
   for(const x of [-.046,-.026,-.006,.014,.034,.054]){
     if(!afloat)stud(b,'#472e2a',x,.014,.021,.0024)
@@ -229,14 +229,18 @@ export function launch(parent:T.Object3D,paint:Varnish,afloat=false) {
   cut(flag,'#db492a',.001,.001,[[0,.003],[-.029,.002],[-.035,-.001],[-.03,-.007],[-.028,-.005],[0,-.01]])
   flag.bar(light,P(-.024,0,.002),P(0,-.002,.002),.0013)
   flag.end(paint.fixed,mark,'Flag',false)
-  b.rock(light,.003,.132,.009,.0036)
-  b.bar('#805533',P(.006,.115,.005),P(.076,.026,.003),.0012)
+  spar.rock(light,.003,.132,.009,.0036)
+  spar.bar('#805533',P(.006,.115,.005),P(.076,.026,.003),.0012)
   const cloth=sail.end(paint.pieces.boat.mat,boat,'Linen sails',false)!
   const hull=b.end(paint.detail('boat'),boat,'Hull, luff and mast',false)!
   const wake=group(boat,'Rings behind the keel',0,0,-.008)
   if(afloat){
     const boom=rig.end(paint.fixed,boat,'Swinging boom and sail edging',false)!
-    return {boat,cloth,hull,mark,wake,boom}
+    const mast=spar.end(paint.fixed,boat,'Mast and stays',false)!
+    const hinge=group(boat,'Lowering the mast',.003,.022,.005)
+    const rigging=group(hinge,'Rigging',-.003,-.022,-.005)
+    rigging.add(cloth,mark,boom,mast)
+    return {boat,cloth,hull,mark,wake,boom,hinge,mast}
   }
   for(const s of [-1,1]){
     for(let j=0;j<3;j++){

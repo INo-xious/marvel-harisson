@@ -1,9 +1,8 @@
 import * as T from 'three'
-import {random,TAU,type Vec} from '../geo'
+import {random,TAU,inFalls,smooth,type Vec} from '../geo'
 import {P,Brush,rgb} from '../world/mesh'
 import {brassLamp} from '../world/waymarks'
 import type {Valley} from '../world/valley'
-import {curtain} from './falls'
 const {PI,sin,cos}=Math
 const oak='#875038',end='#be7b43',tea='#244346',brass='#d99742',iron='#372c35'
 export const poolFloor=-8.28
@@ -41,8 +40,8 @@ function mineralStream(root:T.Group,w:Valley){
     gl_FragColor=vec4(c,1.);
    }`
  })
- const water=new T.Mesh(new T.PlaneGeometry(10.5,6.59),m)
- water.position.set(0,-.346,1.1)
+ const water=new T.Mesh(new T.PlaneGeometry(4.54,3.41),m)
+ water.position.set(0,1.321,-3.372)
  water.rotation.x=-PI*.5;water.name='Underground stream'
  root.add(water)
 }
@@ -55,60 +54,96 @@ function prism(b:Brush,at:T.Vector3,h:number,r:number,ink:string,yaw:number){
  }
 }
 
+export const chimes=['Amethyst','Aquamarine','Amber']
+export const crystalHue=['#b585ff','#48f5d9','#ffb63f']
+export const chimeAt=(i:number):Vec=>[(i-1)*.61,2.693,-4.61]
 export function grotto(root:T.Group,w:Valley){
  const b=new Brush(),crystals=new Brush(),lanterns=new Brush(),r=random(439005),u=r.range
- const stone=['#674e63','#596377','#475361','#706378','#51676a','#3c5974']
- mineralStream(root,w)
- b.box('#152539',0,1.61,4.287,10.75,5.7,.285)
- b.box('#1b2933',0,4.39,1.04,10.75,.38,7.64)
- b.box('#0e1e2a',0,-.69,.98,10.57,.375,6.83)
+ const stone=['#3d314b','#354255','#3d4652','#423954','#2d4a51','#293d4f']
+ const vault=new T.Group()
+ root.add(vault)
+ vault.name='The echo pool'
+ mineralStream(vault,w)
+ // Vertical faces, narrow footings and overhanging rock surround the
+ // whole cove. The channel beneath the path stays at the river's level.
+ b.box('#0c1a2b',0,2.29,-5.21,4.19,3.51,.274)
+ b.box('#192639',0,3.962,-2.79,4.38,.285,4.56)
  for(const k of [-1,1]){
-  b.box('#1d3546',k*4.925,1.52,1.04,.39,6.46,7.82)
-  b.box('#1d2939',k*3.03,1.6,-1.577,3.775,6.21,.84)
-  for(let j=0;j<33;j++){
-   const angle=u(-.23,.59),x=k*u(3.44,4.7),y=u(-.53,4.1),z=u(-1.67,4.12)
-   b.rock(r.pick(stone),x,y,z,u(.59,1.47),u(.762,1.76),u(.804,1.35),[angle,j,.196],-1,.54)
+  b.box('#162332',k*2.008,2.285,-2.841,.225,3.49,4.62)
+  for(let j=0;j<27;j++){
+   const x=k*u(1.761,2.017),y=u(1,3.72),z=u(-4.95,-.884)
+   b.rock(r.pick(stone),x,y,z,u(.36,.659),u(.387,.768),u(.396,.789),[.18,j,.196],-1,.53)
   }
-  for(let j=0;j<18;j++){
-   const at=P(k*u(1.64,3.14),u(-.372,-.141),u(-1.39,3.37))
-   b.rock(r.pick(stone),at.x,at.y,at.z,.591,.292,.737,[.07,j,.16],-1)
-   const ink=r.pick(['#63b2f0','#34dfc9','#d497ec','#51cca8'])
-   for(let i=0;i<5;i++){
-    const h=u(.21,.951)
-    prism(crystals,at.clone().add(P(.17*cos(i*1.256),.091,.171*sin(i*1.256))),h,u(.056,.16),ink,i*1.256)
+  for(let j=0;j<10;j++){
+   const at=P(k*u(1.03,1.55),1.313,u(-4.83,-1.32))
+   b.rock(r.pick(stone),at.x,at.y-.107,at.z,.337,.23,.396,[.07,j,.16],-1)
+   for(let i=0;i<5;i++)prism(crystals,at.clone().add(P(.119*cos(i*1.256),.031,.141*sin(i*1.256))),
+    u(.12,.52),u(.036,.102),r.pick(['#63b2f0','#34dfc9','#d497ec','#51cca8']),i*1.256)
+  }
+  for(const z of [-1.653,-2.96,-4.031]){
+   const x=k*.743
+   b.pole(oak,x,1.569,z,.057,.96,9)
+   b.pole(brass,x,2.02,z,.071,.092,9)
+   b.pole(tea,x,1.937,z,.062,.085,9)
+   if(z===-1.653)brassLamp(w.art,b,lanterns,x,2.243,z,.457,true)
+  }
+  const cord=[P(k*.743,1.959,-1.653),P(k*.743,1.783,-2.32),P(k*.743,1.959,-2.96),P(k*.743,1.778,-3.61),P(k*.743,1.959,-4.031)]
+  b.limb('#b89a6d',cord,cord.map(()=>.019),7,.08,.08,.03)
+  b.bar(iron,P(k*.485,1.345,-1.389),P(k*.485,1.345,-4.17),.144,.151)
+ }
+ for(let j=0;j<16;j++){
+  const z=-1.347-j*.18
+  b.box(j%2?oak:'#9c5732',.014*u(-1,1),1.409,z,u(1.511,1.589),.139,.176,[0,u(-.02,.021),u(-.016,.017)])
+  for(const k of [-1,1])b.pole(iron,k*.48,1.483,z,.018,.011,7)
+ }
+ for(let j=0;j<48;j++){
+  const x=u(-2.01,2.01),z=u(-4.86,-.97)
+  b.rock(r.pick(stone),x,u(3.913,4.047),z,u(.35,.693),u(.221,.341),u(.41,.68),[.1,x,-.148],-1)
+  if(Math.abs(x)<.93)continue
+  const h=u(.29,.82)
+  b.limb(r.pick(stone),[P(x,3.6,z),P(x+.043,3.6-h*.43,z),P(x-.07,3.6-h,z+.109)],[h*.24,h*.148,.007],6,.04,.3)
+ }
+ // Three crystal pendulums. Hollow sockets over the arch catch each
+ // successful note. The drop at the centre is the final keepsake.
+ const chimes=crystalHue.map((ink,i)=>{
+  const [x,y,z]=chimeAt(i),angle=(i-1)*.64
+  const g=new T.Group()
+  vault.add(g);g.position.set(x,y+.743,z);g.name='Cut crystal '+i
+  const body=new Brush()
+  body.pole(brass,0,-.128,0,.013,.414,6)
+  for(const k of [-1,1]){
+   const radius=.164
+   for(let j=0;j<6;j++){
+    const a=j*TAU/6,t=a+TAU/6
+    const at=(f:number)=>P(radius*cos(f),-.739,radius*sin(f))
+    body.face(at(a),at(t),P(0,-.739+k*.392,0),null,rgb(ink,.64+.096*j),k===1?'#efffea':rgb(ink,.32))
    }
   }
-  for(const z of [-.74,.558,1.97,2.84]){
-   const x=k*.833
-   b.pole(oak,x,.087,z,.081,1.316,9)
-   b.pole(brass,x,.702,z,.082,.093,9)
-   b.pole(tea,x,.623,z,.087,.091,9)
-   if(z===-.74||z===1.97)brassLamp(w.art,b,lanterns,x,.948,z,.54,true)
-  }
-  const cord=[P(k*.83,.52,-1.52),P(k*.83,.602,-.74),P(k*.83,.432,-.082),P(k*.83,.602,.558),P(k*.83,.458,1.29),P(k*.83,.602,1.97),P(k*.83,.524,2.562),P(k*.83,.602,2.84)]
-  b.limb('#c4915b',cord,cord.map(()=>.024),7,.08,.08,.03)
-  b.bar(iron,P(k*.575,-.121,-1.39),P(k*.575,-.121,3.08),.144,.157)
-  for(let j=0;j<8;j++)b.rock(r.pick(stone),k*u(1.78,3),u(.09,3.09),3.85,.596,1.3,.693,[.1,j,.1],-1)
- }
- for(let j=0;j<22;j++){
-  const z=j*.201-1.275
-  b.box(j%2?oak:'#9c5732',.014*u(-1,1),-.062,z,u(1.61,1.739),.126,.194,[0,u(-.02,.021),u(-.027,.027)])
-  for(const k of [-1,1])b.pole(iron,k*.549,.007,z,.022,.012,7)
- }
- for(let j=0;j<65;j++){
-  const x=u(-4.44,4.44),y=u(3.44,4.13),z=u(-1.52,4.17)
-  b.rock(r.pick(stone),x,y,z,u(.8,1.42),u(.432,.951),u(.71,1.07),[.1,x,-.148],-1)
-  const h=Math.abs(x)>1.59?u(.43,1.74):u(.19,.756)
-  b.limb(r.pick(stone),[P(x,y,z),P(x+.043,y-h*.43,z),P(x-.07,y-h,z+.109)],[h*.384,h*.148,.007],6,.04,.3)
- }
- b.box(iron,0,3.625,-1.524,3.23,1.37,1.12)
- // The same falling streams seen from the back. Silver light catches
- // the rim of the tunnel and the first wet boards.
- const tunnel=curtain(w,root,true)
- tunnel.position.set(0,-.333,3.535);tunnel.rotation.y=PI
- b.end(w.art.ink('HOUSE UNDER'),root,'Basalt ceiling and rope walk',false)
- crystals.end(w.art.ink('GEODE'),root,'Prisms above the underground stream',false)
- lanterns.end(w.art.ink('GLOW'),root,'Footlights',false)
+  body.ring(brass,0,-.74,0,.165,[PI/2,0,0],12)
+  body.pole(brass,0,-.382,0,.052,.072,7)
+  body.end(w.art.ink('GEODE'),g,'Singing stone',false)
+  const light=new Brush()
+  light.rock('#e1fffb',0,-.744,.135,.046,.088,.037)
+  light.ring(ink,0,-.738,0,.25,undefined,27)
+  const flash=light.end(w.art.ink('GLOW'),g,'Echo',false)!
+  flash.visible=false
+  const jewel=new Brush()
+  jewel.rock(ink,.49*sin(angle),3.274+.144*cos(angle),-4.371,.061,.061,.054)
+  const notch=jewel.end(w.art.ink('GLOW'),vault,'Held note',false)!
+  notch.visible=false
+  b.pole(brass,x,3.427,z,.074,.118,10)
+  return {g,flash,notch}
+ })
+ b.bar(brass,P(-.93,3.465,-4.61),P(.93,3.465,-4.61),.058,.058,8)
+ for(let j=0;j<31;j++)b.rock(r.pick(stone),u(-1.76,1.76),u(1.09,3.91),-5.13,.479,.39,.238,[.12,.2,j],-1)
+ b.end(w.art.ink('HOUSE UNDER'),vault,'Basalt ceiling and rope walk',false)
+ crystals.end(w.art.ink('GEODE'),vault,'Prisms above the spring',false)
+ lanterns.end(w.art.ink('GLOW'),vault,'Footlights',false)
+ const light=w.art.lamp(inFalls(0,2.689,-2.612),0),mouth=w.art.lamp(inFalls(0,2.329,-.948),0)
+ return {chimes,lights:(q:number)=>{
+  light.power=.82*smooth(.32,.9,q);mouth.power=.568*smooth(.42,.99,q)
+  vault.visible=q>.14
+ }}
 }
 
 function arch(b:Brush,x:number,z:number){
@@ -135,7 +170,7 @@ function furniture(b:Brush,x:number,z:number,width:number,depth:number){
   b.rock(brass,x+k*width*.21,.761,z+depth*.5-.01,.052,.041,.043)
  }
 }
-/** The suspended floor between the rock vault and the watermill. */
+/** The mill workshop has a single way in and out, through its service hatch. */
 export function shop(root:T.Group,w:Valley){
  const b=new Brush(),g=new Brush(),r=random(1683),u=r.range
  const trim='#c48741',wall='#384854',beam='#50343a'
@@ -172,7 +207,18 @@ export function shop(root:T.Group,w:Valley){
   b.box('#6c2e23',x,.049,-4.514,.221,.009,.221,[0,PI/4,0])
  }
  for(const side of [-1,1])for(let i=0;i<38;i++)b.bar('#ecd094',P(-.218+(i-19)*.086,.014,-4.514+side*1.191),P(-.218+(i-19)*.086,.013,-4.514+side*1.278),.008,.022)
- arch(b,0,-1.404)
+ b.box(beam,0,1.36,-1.698,2.395,3.077,.217)
+ arch(b,0,-1.87)
+ for(let i=0;i<9;i++)b.box(i%2?tea:'#284d52',.223*(i-4),1.099,-1.849,.217,2.17,.069)
+ // A stationary gear rack on the closed end wall.
+ for(const [x,y,size] of [[-.454,1.465,.347],[.283,1.17,.388],[-.378,.772,.244]]){
+  b.ring(trim,x,y,-1.903,size,undefined,20)
+  for(let i=0;i<6;i++){
+   const a=i*TAU/6
+   b.bar(brass,P(x,y,-1.909),P(x+size*cos(a),y+size*sin(a),-1.909),.027,.026)
+  }
+  b.pole(beam,x,y,-1.914,.076,.124,9,[PI/2,0,0])
+ }
  // Ladder and raised hatch to the mill.
  for(const d of [-1,1]){
   b.bar(oak,P(2.735,.004,-5.128+d*.44),P(3.273,3.621,-5.128+d*.44),.132)

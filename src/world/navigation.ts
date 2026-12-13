@@ -1,10 +1,25 @@
 import * as T from 'three'
-import {underLedge,nearSeat,signClearance,distance,places,height,walkY,walkBounds,path,localXZ,boxEdge,houseEdge,plans,houses,waterline,crosses,smooth,clamp,pathLights,readingLamp,branch,type Vec,type Pair} from '../geo'
+import {underLedge,ledgeFloor,onLedge,fallPortal,nearSeat,signClearance,distance,places,height,walkY,walkBounds,path,localXZ,boxEdge,houseEdge,plans,houses,waterline,crosses,smooth,clamp,pathLights,readingLamp,branch,type Vec,type Pair} from '../geo'
 import type {Tree} from './grove'
 const {floor,round,abs,min,max,hypot}=Math
 
 /** Footprint tests shared by keyboard steps, touch controls and the click pathfinder. */
 export class Footpaths{
+ private opened=false
+ get fallsOpen(){return this.opened}
+ set fallsOpen(value:boolean){
+  if(value===this.opened)return
+  this.opened=value
+  // Rebuild only on a physical change in the crossing.
+  this.grid.fill(0);this.edges.fill(0)
+ }
+ surface(x:number,z:number){
+  if(this.opened&&x< -21&&z> -9&&z<6){
+   const [u,v]=underLedge(x,z)
+   if(onLedge(u,v,-.18))return fallPortal.y+ledgeFloor(v)
+  }
+  return walkY(x,z)
+ }
  private trees=new Map<number,Tree[]>()
  private grid=new Int8Array(216*216)
  private edges=new Int8Array(216*216*9)
@@ -17,6 +32,11 @@ export class Footpaths{
   }
  }
  open(x:number,z:number,pad=0){
+  if(x< -21&&z> -9&&z<6){
+   const [u,v]=underLedge(x,z)
+   if(this.opened&&onLedge(u,v,pad))return true
+   if(boxEdge(u,v,[-3.26,-6.211,2.266,.44])<.25+pad||hypot(u-1.67,v-1.03)<.403+pad)return false
+  }
   if(x<walkBounds[0]||z<walkBounds[1]||x>walkBounds[2]||z>walkBounds[3])return false
   // Keep the eye outside the four posts, where the lamp brackets rise
   // higher than the rest of the railing.
@@ -26,7 +46,6 @@ export class Footpaths{
   if(abs(z)<5.19+pad&&abs(x)<1.49+pad)return false
   if(abs(z)<1.42+pad&&x>1-pad&&x<3.77+pad)return false
   if(signClearance(x,z)<pad)return false
-  if(x< -24&&z> -7&&boxEdge(...underLedge(x,z),[-3.69,-4.12,2.26,.59])<.26+pad)return false
   for(const [a,b] of pathLights)if((x-a)**2+(z-b)**2<(.45+pad)**2)return false
   if(x<-17&&x>-22){
    if(boxEdge(...nearSeat(x,z),[-1.16,-.48,1.16,.36])<.21+pad)return false
@@ -186,7 +205,7 @@ export class Footpaths{
  }
  ground(ray:T.Ray,cutoff=42,underPier=false){
   const pt=new T.Vector3()
-  const surface=underPier?height:walkY
+  const surface=underPier?height:(x:number,z:number)=>this.surface(x,z)
   for(let s=.28;s<cutoff;s+=.09){
    ray.at(s,pt)
    if(pt.y<Math.max(0,surface(pt.x,pt.z)))return [pt.x,pt.z] as Pair

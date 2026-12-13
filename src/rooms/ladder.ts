@@ -1,7 +1,7 @@
 import type { Group } from 'three'
 import { P } from '../world/mesh'
 import type { HouseHost } from '../living/contracts'
-import { brass, cedar, dark, gilt, green, maple, Timber, walnut } from './timber'
+import { group, brass, cedar, dark, gilt, green, maple, Timber, walnut } from './timber'
 
 // The shelves end just below the joists. The library model already has a
 // ladder, so only the head, guide rail and ceiling hatch are fitted there.
@@ -30,16 +30,23 @@ export function ladder(host:HouseHost,room:Group,library=false){
       b.box(cedar,0,y,back(y),.507,.051,.105)
       b.box(maple,0,y+.024,back(y)+.036,.457,.015,.038)
     }
-    b.box(green,0,h,back(h)+.227,.728,.073,.771)
+    b.box(dark,0,h+.012,back(h)+.227,.738,.019,.776)
     for(const s of [-1,1])b.box(cedar,0,h-.027,back(h)+.217+s*.383,.871,.104,.069)
-    b.box(brass,0,h-.055,back(h)+.541,.143,.031,.067)
-    b.ring(gilt,0,h-.112,back(h)+.542,.059)
     // The star marks the climb, including when labels are suppressed.
     const y=library?1.253:1.255
     b.box(green,0,y,back(y)+.043,.156,.156,.059,[0,0,.785])
     b.star(gilt,0,y,back(y)+.074,.066,.083)
   })
   b.done(host,room,'A ladder in the stacks')
+  const lid=group('Ladder hatch',room,[x,h,z-h*(library?.247:.213)-.156])
+  b.box(green,0,0,.383,.728,.073,.771)
+  b.box(brass,0,-.055,.697,.143,.031,.067)
+  b.ring(gilt,0,-.112,.698,.059)
+  for(const k of [-1,1]){
+    b.box(maple,k*.221,-.043,.381,.044,.016,.72)
+    b.stud(brass,k*.221,-.053,.648,.023)
+  }
+  b.done(host,lid,'Trapdoor, hinges and brass pull','HOUSE INSIDE',false)
   host.block(floor,[x-.296,z-(library?.91:.675),x+.296,z+.059])
   host.prop({
     floor,id:'room-'+dest,label:library?'Climb to the roof garden':'Climb to the attic',

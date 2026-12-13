@@ -124,9 +124,16 @@ export function wood(p:Painter,trees:Tree[]){
       const skirt=Math.max(Math.abs(sx)-27,sz-18,-sz-35)
       const edge=skirt>0?smooth(0,2.5,skirt)*max(0,height(sx,sz)+2.38-bottom):0
       const clipped=bottom+edge+lift*max(0,4.12-bottom)+window*max(0,2.91-bottom)+glade(sx,sz)*max(0,3.48-bottom)
-      const len=h-(clipped-bottom)
+      // Open one window through the fringe below the fork of the old tree.
+      let trim=0
+      if(sx>-20&&sx< -6&&sz> -37&&sz< -27){
+       const [u,v]=localXZ('tree',sx,sz)
+       const gap=(1-smooth(1.62,2.57,abs(u-.21)))*smooth(-.83,.29,v)
+       trim=gap*max(0,11.69+.15*sin(sx*1.37+sz*2.15)-clipped)
+      }
+      const len=h-(clipped+trim-bottom)
       const w=R*u(.137,.31)
-      if(len>.04)print(B,sx-d*sin(a),clipped,sz+d*cos(a),a,w,len,d,[end,rgb(color,.96)],HANG,P(.18*cos(a),.54,.2*sin(a)).normalize())
+      if(len>.04)print(B,sx-d*sin(a),clipped+trim,sz+d*cos(a),a,w,len,d,[end,rgb(color,.96)],HANG,P(.18*cos(a),.54,.2*sin(a)).normalize())
       sx-=d*sin(a);sz+=d*cos(a)
      }
     }

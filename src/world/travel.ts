@@ -1,5 +1,7 @@
 import { portraitFrame } from './framing'
-import {places,placeIds,plans,isHouse,toWorld,smooth,mix,clamp,distance,walkY,localXZ,type Place,type House,type Vec,type Pair} from '../geo'
+import {tap} from '../rooms/fittings'
+import {crossStep,footRoute,type Footfall} from './footfalls'
+import {onSteps,places,placeIds,plans,isHouse,toWorld,smooth,mix,clamp,distance,walkY,localXZ,type Place,type House,type Vec,type Pair} from '../geo'
 import {type Rest,vista,balcony,angles,point,spin,journey,between,postcard,roomLens,stops,maximum,activityView,localLens,chessLens,overBoard,type Side} from './lenses'
 import {Indoors} from '../living/inside'
 import type {Living} from '../living/village'
@@ -8,7 +10,13 @@ import type {Lens,Valley} from './valley'
 import type {Activity} from '../play'
 const {min,max,abs,cos,sin,hypot,PI}=Math
 type Turn={start:number;end:number;hold:number;blend:number;captured:boolean}
-type Transition={age:number;duration:number;from:Lens;to:Lens;kind:'enter'|'exit'|'walk'|'turn'|'arrive'|'through'|'stop';rail?:[number,number,number];stop?:Turn}
+export type Passage={
+ frame:(u:number)=>Lens
+ shade:(u:number)=>number
+ finish:()=>void
+ cancel?:()=>void
+}
+type Transition={age:number;duration:number;from:Lens;to:Lens;kind:'enter'|'exit'|'walk'|'turn'|'arrive'|'through'|'stop'|'climb';passage?:Passage;rail?:[number,number,number];stop?:Turn}
 const leafTime=.665
 const limit=(a:number)=>clamp(a,-1.089,1.09)
 // Limit automatic camera changes independently of the speed of a
@@ -36,6 +44,7 @@ export class Travel{
  private lightChange?:{from:number;age:number;duration:number}
  current:Lens=journey(0)
  route:Pair[]=[]
+ private stride?:Footfall
  motion?:Transition
  keys=new Set<string>()
  thumb:Pair=[0,0]
@@ -53,6 +62,7 @@ export class Travel{
  private focusLock?:Vec
  private overlay?:Activity
  private cutAge=1
+ fadeIn(){this.cutAge=0}
  private previous?:Place
  private entryTurn?:{age:number;from:number;to:number}
  private approach?:House|'bridge'|'signpost'
@@ -156,11 +166,18 @@ export class Travel{
   if(this.cutAge<.25&&!this.reduced)return .89*(1-smooth(0,.25,this.cutAge))
   if(!m||this.overlay)return 0
   const f=m.age/m.duration
+  if(m.passage)return m.passage.shade(f)
   return m.kind==='arrive'||m.kind==='enter'||m.kind==='exit'?1-smooth(0,m.kind==='enter'?.145:.28,f):0
  }
  reset(){
   if(this.motion?.stop)this.settle(this.pos)
+  if(this.stride){
+   const [x,z]=this.stride.to
+   this.stride=undefined
+   if(this.canMove&&this.mode==='walk')this.put(x,z,...angles(this.current))
+  }
   this.inside.resetPath()
+  this.arrival=undefined
   this.route=[];this.keys.clear();this.autoLook=false;this.thumb=[0,0];this.speed=0
   this.entryTurn=undefined
   this.approach=undefined
@@ -263,28 +280,18 @@ export class Travel{
    this.current=balcony(this.arc,this.current.day,this.tilt)
   }
  }
- async enter(id:House,view?:'door'|'cellar'){
+ async enter(id:House,view?:'door'){
   if(this.room||this.rest||!await this.prepare(id))return false
   this.previous=this.id;this.detour=this.current
   const day=this.light
   // The book and the letter sit on the centreline. Keep them in reach
   // on a tall screen as soon as the visitor crosses the threshold.
-  this.side=portraitFrame()&&id!=='post'&&id!=='library'?'left':'middle'
+  this.side=portraitFrame()&&id!=='post'&&id!=='library'&&id!=='tree'?'left':'middle'
   this.freeLook=false
   this.inside.reset()
   this.room=this.id=id
   this.life?.arrive(id)
   this.showSurfaces(id)
-  if(view==='cellar'&&id==='mill'){
-   // A visitor who climbs the service ladder should leave through the
-   // mill's door. The original riverbank is kept by the water entrance.
-   this.previous='mill';this.detour=postcard('mill')
-   this.detour.day=day
-   this.mode='walk';this.motion=undefined
-   this.current=roomLens(id,this.side,day)
-   this.stateChanged=true
-   return true
-  }
   if(view==='door'){
    this.side='exit'
    const exit=roomLens(id,'exit',day)
@@ -315,7 +322,12 @@ export class Travel{
   if(abs(spin(a,b,1)-a)>.97)this.moveTo(next,next,'arrive',.55)
   else this.moveTo(this.current,next,'turn',.52)
  }
- get crossing(){return this.motion?.kind==='through'}
+ passage(duration:number,path:Passage){
+  this.reset()
+  this.motion={from:this.current,to:this.current,age:0,duration,kind:'climb',passage:path}
+  this.stateChanged=true
+ }
+ get crossing(){return this.motion?.kind==='through'||this.motion?.kind==='climb'}
  get facingDoor(){
   if(!this.room||this.motion?.kind==='enter'||this.crossing||this.overlay)return false
   return this.inside.facingExit
@@ -358,6 +370,7 @@ export class Travel{
   if(!this.room&&!this.rest)return
   if(this.rest==='lake')this.world.stones.watch(false)
   const id=this.room||this.rest!,d=this.detour??postcard(id)
+  this.motion?.passage?.cancel?.()
   if(this.room){this.inside.reset();this.room=undefined;this.showSurfaces()}
   this.rest=undefined
   this.reset()
@@ -502,6 +515,7 @@ export class Travel{
   else if(dx||dy){this.freeLook=true;this.route=[];this.inside.resetPath()}
   this.entryTurn=undefined
   this.approach=undefined
+  this.arrival=undefined
   this.motion=undefined;this.autoLook=false
   if(this.rest==='observatory'){
    this.arc=clamp(this.arc+dx*1.17,-1,1)
@@ -517,17 +531,54 @@ export class Travel{
   // of a doorway. Update the ray now and leave rendering to the frame loop.
   this.world.pose(this.current)
  }
+ faceObject(at:Vec,fov:number){
+  if(!this.canMove)return
+  const from=this.current,eye=from.eye
+  const yaw=Math.atan2(at[0]-eye[0],eye[2]-at[2])
+  const pitch=Math.atan2(at[1]-eye[1],Math.max(1,distance(eye[0],eye[2],at[0],at[2])))
+  const next={...from,target:point(eye,yaw,clamp(pitch,-.54,.54)),fov}
+  const a=angles(from)[0],turn=abs(spin(a,yaw,1)-a)
+  if(turn>1.14)this.moveTo(next,next,'arrive',.51)
+  else this.moveTo(from,next,'turn',.51+turn*.51)
+ }
+ /** Keep narrow walks on their boards. A return from a cul-de-sac
+  * faces the exit before the first step, with the same brief cut as
+  * looking at a room door. Walking and looking still interrupt it. */
+ follow(path:Pair[],aim:Vec,pitch=-.13){
+  if(!this.canMove||!path.length)return
+  this.walk(false)
+  this.reset()
+  const [x,,z]=this.current.eye
+  const [a,b]=path[0]
+  this.bearing=Math.atan2(aim[0]-x,z-aim[2])
+  const [yaw]=angles(this.current),start=Math.atan2(a-x,z-b)
+  if(abs(spin(yaw,start,1)-yaw)>1.26){
+   this.current={...this.current,target:point(this.current.eye,start,pitch)}
+   this.cutAge=0
+  }
+  this.route=footRoute(x,z,path);this.autoLook=true
+  this.arrival={aim,pitch}
+  if(this.reduced){
+   const [u,v]=this.route.at(-1)??[x,z]
+   this.put(u,v,Math.atan2(aim[0]-u,v-aim[2]),pitch)
+   this.route=[];this.arrival=undefined;this.updatePlace()
+  }
+ }
+ private arrival?:{aim:Vec,pitch:number}
  click(x:number,z:number){
+  this.arrival=undefined
   if(!this.canMove)return
   this.walk(false)
   this.entryTurn=undefined
   this.approach=undefined
-  const [u,,v]=this.current.eye,path=this.paths.toward(u,v,x,z)
+  const [u,v]=this.stride?.to??[this.current.eye[0],this.current.eye[2]]
+  const path=footRoute(u,v,this.paths.toward(u,v,x,z))
   this.bearing=Math.atan2(x-u,v-z)
   this.route=path;this.autoLook=true
   if(!path.length)this.status('Try the footpath or choose a stop on the map.')
   else if(this.reduced){
    const [a,b]=path.at(-1)!
+   this.stride=undefined
    this.put(a,b,Math.atan2(a-u,v-b),-.081)
    this.route=[];this.updatePlace()
   }
@@ -536,7 +587,7 @@ export class Travel{
   if(this.overlay||this.busy)return
   if(!this.room&&!this.boat)this.walk()
   if(this.room)this.inside.resetPath()
-  this.route=[];this.keys.add(code)
+  this.arrival=undefined;this.route=[];this.keys.add(code)
  }
  private facePath(x:number,z:number,yaw:number,dt:number){
   // Follow the curve a few footsteps ahead. A short grid edge beside
@@ -552,11 +603,11 @@ export class Travel{
   const side=clamp(spin(aim,toward,1)-aim,-.48,.48)
   return pan(yaw,aim+side,1-Math.exp(-3.75*dt),dt)
  }
- private put(x:number,z:number,yaw:number,pitch:number,dt=Infinity){
+ private put(x:number,z:number,yaw:number,pitch:number,dt=Infinity,strideY?:number){
   // The view from the map can start well above the ground. Ease down
   // to eye level as we walk. Leave the lens still when the input stops.
-  const c=this.current,y=c.eye[1],surface=walkY(x,z),ease=1-Math.exp(-dt*8)
-  const rise=clamp((surface+1.64-y)*ease,-dt*1.65,dt*2.55)
+  const c=this.current,y=c.eye[1],surface=this.paths.surface(x,z),ease=1-Math.exp(-dt*8)
+  const rise=clamp(strideY===undefined?(surface+1.64-y)*ease:strideY-y,-dt*1.65,dt*2.55)
   const fov=c.fov+clamp(((innerWidth<615?69:62)-c.fov)*ease*.44,-dt*16,dt*16)
   const eye:Vec=[x,max(surface+1.25,y+rise),z]
   this.current={eye,target:point(eye,yaw,limit(pitch)),fov,day:c.day,mist:mix(c.mist,.83*smooth(8,20,z),ease*.62)}
@@ -596,6 +647,16 @@ export class Travel{
    // visitor is crossing. Run the last frame, including its exit action.
    m.age=this.reduced ? m.duration : m.age+dt
    if(m.stop){this.progressStop(m,m.stop);return}
+   if(m.passage){
+    const progress=clamp(m.age/m.duration)
+    this.current=m.passage.frame(progress)
+    if(progress===1){
+     this.motion=undefined
+     m.passage.finish()
+     this.stateChanged=true
+    }
+    return
+   }
    if(m.kind==='through'){
     const f=clamp(m.age/m.duration)
     // Level steps in the middle, slowing only at the two ends.
@@ -676,8 +737,14 @@ export class Travel{
      pitch=tilt(pitch,Math.atan2(h-this.current.eye[1],Math.max(2,hypot(x-a,z-b))),k,dt)
     }
    }
-   let u=x,v=z
-   if(d>0){
+   let u=x,v=z,complete=false
+   const stepping=this.stride||onSteps(x,z)
+   if(this.stride){
+    if(this.route.length&&this.autoLook){
+     yaw=this.facePath(x,z,yaw,dt)
+     pitch=tilt(pitch,-.473,1-Math.exp(-dt*3.6),dt)
+    }
+   }else if(d>0){
     const length=step/max(1,hypot(side,forward))
     ;[u,v]=this.paths.step(x,z,(sin(yaw)*forward+cos(yaw)*side)*length,(-cos(yaw)*forward+sin(yaw)*side)*length)
    }else if(this.route.length){
@@ -685,20 +752,55 @@ export class Travel{
     // Shorten the stride on steep banks. A direct aim over a bump
     // should climb at walking pace, even close to the landing.
     let c=clamp(step/len)
-    const lift=Math.abs(walkY(mix(x,a,c),mix(z,b,c))-walkY(x,z))
+    const lift=Math.abs(this.paths.surface(mix(x,a,c),mix(z,b,c))-this.paths.surface(x,z))
     if(lift>dt*2.12)c*=max(.35,dt*2.12/lift)
     u=mix(x,a,c);v=mix(z,b,c)
     if(this.autoLook){
-     yaw=this.facePath(x,z,yaw,dt)
-     pitch=tilt(pitch,-.11,1-Math.exp(-dt*3.1),dt)
+     if(this.arrival&&this.route.length===1){
+      const {aim}=this.arrival
+      const direction=Math.atan2(aim[0]-a,b-aim[2])
+      yaw=pan(yaw,direction,1-Math.exp(-dt*5.3),dt)
+     }else yaw=this.facePath(x,z,yaw,dt)
+     const overWater=stepping||abs(x-19)<1.05&&z>-2.43&&z<7.59
+     pitch=tilt(pitch,this.arrival?.pitch??(overWater?-.473:-.11),1-Math.exp(-dt*3.6),dt)
     }
-    if(c>=1)this.route.shift()
+    complete=c>=1
    }
-   if(x===u&&z===v&&!d&&(turn||yawDelta||pitchDelta)){
-    this.current={...this.current,target:point(this.current.eye,yaw,limit(pitch))}
-   }else if(d>0||x!==u||z!==v){
-    this.put(u,v,yaw,pitch,dt)
+   // A crossing is made of committed strides. Releasing a key, lifting a
+   // thumb or looking around still lets the leading foot find its stone.
+   if(!this.stride&&(u!==x||v!==z)&&(stepping||onSteps(u,v))){
+    this.stride=crossStep(this.current.eye,u,v,step>dt*4)
+    if(!this.stride&&stepping){
+     u=x;v=z
+    }
+   }
+   const crossing=this.stride
+   if(crossing){
+    const [a,y,b]=crossing.advance(dt,this.reduced)
+    this.put(a,b,yaw,pitch,dt,y)
     this.updatePlace()
+    complete=false
+    if(crossing.done){
+     this.stride=undefined
+     if(crossing.stone&&!this.reduced){
+      this.world.brook?.u.impact.value.set(a,b,this.world.time)
+      tap(this.life?.audio(),193+crossing.index%3*17,.089,.029)
+     }
+     const next=this.route[0]
+     if(next&&distance(a,b,...next)<.007)complete=true
+    }
+   }
+   if(complete){
+    this.route.shift()
+    if(!this.route.length)this.arrival=undefined
+   }
+   if(!crossing){
+    if(x===u&&z===v&&!d&&(turn||yawDelta||pitchDelta)){
+     this.current={...this.current,target:point(this.current.eye,yaw,limit(pitch))}
+    }else if(d>0||x!==u||z!==v){
+     this.put(u,v,yaw,pitch,dt)
+     this.updatePlace()
+    }
    }
   }
   this.speed=Math.min(7,distance(x,z,this.current.eye[0],this.current.eye[2])/max(.0001,dt))

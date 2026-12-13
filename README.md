@@ -8,13 +8,15 @@ Marvel Harisson’s interactive portfolio, built with TypeScript, Three.js and V
 
 Scroll or swipe once to move to the next landmark. Choose **Explore freely** to walk. On a phone, move with the left joystick and drag on the right to look. On desktop, walk with **W A S D** and drag to look. Press **V** for mouse lock and a crosshair. Click or press Space to use the object in front of you. Escape releases the pointer.
 
-[Play Marvelous](https://marvelharisson.com/#chess) at the library table, [program the robot arm](https://marvelharisson.com/#workbench) or [paint the sail](https://marvelharisson.com/?place=cottage&play=paint) and take the helm at the bridge. The cottage also has a piano upstairs. Look for the ladder between the bookshelves. The bed lets you choose the weather and the time you wake up.
+[Play Marvelous](https://marvelharisson.com/#chess) at the library table, [program the robot arm](https://marvelharisson.com/#workbench) or [paint the sail](https://marvelharisson.com/?place=cottage&play=paint) and take the helm at the bridge. Deliver a letter under the arch for a river postmark. The cottage also has a piano upstairs. Look for the ladder between the bookshelves. The bed lets you choose the weather and the time you wake up.
 
 - **M** opens the [map](https://marvelharisson.com/guide/atlas.svg). The [route diagram](https://marvelharisson.com/guide/flow.svg) also links straight to the activities. **J** opens the journal. **H** changes the time, weather, motion, graphics and sound.
 - **Find the workshop** or **Find the library** shows the way on foot. The map lets you skip the walk.
 - Open **Projects** to read where you are. Hover over a title, use the arrow keys, or swipe the small atlas on the desk to turn its pages. Select a title to read it. Back turns the paper in reverse. In the journal you can also use the arrow keys.
 - **R** lists nearby objects indoors. To leave, walk through the doorway or tap the wood or path you see beyond it.
 - **I** opens the satchel. **B** lights the hand lantern. Take Moth’s seeds to the window pots inside the library or plant them outside.
+
+Take the stepping stones past the Post Office, look upstream from Riverside Walk, or wake the guardian at the forest shrine. The tree staircase leads to a camera above the rooftops.
 
 The [visitor guide](docs/LIVING.md) includes controls and optional hints. Discoveries, drawings, recordings and games stay in this browser. The text editions in [English](https://marvelharisson.com/folio/index.html) and [Japanese](https://marvelharisson.com/folio/ja.html) work without JavaScript.
 
@@ -40,11 +42,12 @@ With the preview running, use a second terminal for the browser checks. These us
 | Command | Coverage |
 | --- | --- |
 | `pnpm test:browser` | Tour, doorways, painting and interactive reader |
-| `pnpm test:world` | Indoor and outdoor walks, mouse lock, touch controls, nightfall, page turns, the nursery, Moth, weather, boats, piano and robot arm |
+| `pnpm test:world` | Loading and direct links, walks, mouse lock, touch controls, nightfall, page turns, the nursery, Moth, weather, boats, the falls, stairs, camera, piano and robot arm |
 | `pnpm test:chess` | A simulated HTTPS origin serving the built `dist/`, including engine replies and download recovery |
 
 ## Project files
 
+- The [loading screen](src/ui/loading.ts) uses two perspectives of the live bridge. Run `node tools/lantern-dusk.mjs` against a running local production preview to photograph the village again. The moth and progress line are [separate elements](src/ui/loading.css).
 - [src/world](src/world) contains the landscape, cameras, lighting, animals and animated models. The building exports live in [public/houses](public/houses).
 - [src/living](src/living) and [src/rooms](src/rooms) handle movement indoors, weather, sailing, inventory and [interactive furniture](docs/FURNISHINGS.md). After changing a house mesh, use `node tools/walk-floors.mjs` to rebuild the walkable floor data.
 - [src/play](src/play) handles activities and saved progress, including [Moth, the painted sail and the mill arm](docs/COMPANIONS.md). [src/ui](src/ui) contains the village controls and navigation.

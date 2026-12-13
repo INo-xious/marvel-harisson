@@ -17,7 +17,7 @@ for(const [floorId,rows] of Object.entries(bands)){
  for(const [z,Z,...segments] of rows)for(let v=z;v<=Z;v++)byZ.set(v,segments)
  layouts.set(floorId as Floor,byZ)
 }
-export const up=(level:Floor):level is Upper=>level==='attic'||level==='gallery'||level==='cellar'
+export const up=(level:Floor):level is Upper=>level==='attic'||level==='gallery'||level==='cellar'||level==='crown'
 
 /** The same floor in house space serves touch walking, keyboard, doors and pads.
  * Narrow shelves and the curved tree come from the GLBs. Movable or added props

@@ -10,6 +10,7 @@ import {btn} from '../ui/destinations'
 import {Furnishings} from '../rooms'
 import type {Floor,Focus,HouseHost,Prop,Rect,Upper,UpperFloor} from './contracts'
 import {up} from './footing'
+import {Sluice} from './sluice'
 import {Undercroft} from './undercroft'
 import {Meadow} from './meadow'
 import {Gear} from './gear'
@@ -45,6 +46,7 @@ export class Living implements HouseHost{
  readonly gear:Gear
  readonly meadow:Meadow
  readonly underground:Undercroft
+ readonly sluice:Sluice
  readonly props=new Map<string,Hit>()
  private outside=new Set<House>()
  private inside=new Set<House>()
@@ -59,10 +61,11 @@ export class Living implements HouseHost{
  get night(){return this.t.light>.64}
  get still(){return this.t.reduced}
  get rain(){return this.world.rain}
- get state(){return [this.revision,this.pocket.light,this.pocket.items.size,this.meadow?.near,this.underground?.riverside,this.underground?.cave].join('-')}
+ get state(){return [this.revision,this.pocket.light,this.pocket.items.size,this.meadow?.near,this.sluice?.state].join('-')}
  constructor(readonly t:Travel,private hud:HUD,private overlay:Overlay,readonly io:Services){
   this.directions=new Directions(t)
   this.underground=new Undercroft(this)
+  this.sluice=new Sluice(this)
   this.gear=new Gear(this)
   this.meadow=new Meadow(this)
   this.rooms=new Furnishings(this)
@@ -194,6 +197,11 @@ export class Living implements HouseHost{
   const lens=this.level?this.t.inside.pose(pose):{...pose,day:this.t.light,mist:0,fov:pose.fov??60}
   if(cfg.look){
    const [yaw,pitch]=angles(lens)
+   if(cfg.lookBounds){
+    const [x,y,X,Y]=cfg.lookBounds
+    this.viewing.yaw=clamp(this.viewing.yaw,x,X)
+    this.viewing.tilt=clamp(this.viewing.tilt,y,Y)
+   }
    lens.target=point(lens.eye,yaw+this.viewing.yaw,clamp(pitch+this.viewing.tilt,-1.19,1.19))
   }
   this.world.pose(lens)
@@ -209,6 +217,7 @@ export class Living implements HouseHost{
   this.boats.tick(dt)
   this.meadow.tick(dt)
   this.underground.tick(dt)
+  this.sluice.tick(dt)
  }
  upperActions(){
   const candidates=[...this.props.values()].filter(({p,enabled})=>enabled()&&!p.id.includes('down-')&&p.pin!==false).slice(0,2)
@@ -266,7 +275,7 @@ export class Living implements HouseHost{
   this.changed()
  }
  act(key:string){
-  if(this.underground.act(key))return true
+  if(this.sluice.act(key))return true
   const prop=this.props.get(key)
   if(prop){
    if(prop.enabled()&&!this.t.busy&&!this.t.crossing){
@@ -279,6 +288,7 @@ export class Living implements HouseHost{
   switch(key){
    case 'row-boat':this.boats.board('skiff');break
    case 'sail-boat':this.boats.board('sail');break
+   case 'sail-route':this.boats.sailRoute();break
    case 'paddle':this.boats.paddle();break
    case 'boat-turn':this.boats.about();break
    case 'nearby':this.nearby();break
@@ -292,6 +302,7 @@ export class Living implements HouseHost{
   }
   return true
  }
+ boatPanel(){return this.boats.panel()}
  disembark(){this.boats.land()}
  paddleTo(x:number,y:number){this.boats.tap(x,y)}
  steer(dt:number){this.boats.steer(dt)}

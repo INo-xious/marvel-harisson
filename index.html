@@ -57,7 +57,33 @@
  <div id="reticle" aria-hidden="true" hidden><i></i><span></span></div>
  <div id="unpin" hidden>Esc to release the mouse</div>
  <div id="walkpad" hidden><div></div></div>
- <section id="loading" role="status"><img src="/lettering/wordmark.svg" width="192" alt="Willow Brook"><span>Opening the path…</span></section>
+ <section id="loading" aria-label="Opening Willow Brook">
+  <div class="night-air" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <img class="village-mark" src="/lettering/wordmark.svg" width="534" height="311" alt="Willow Brook">
+  <div class="crossing" role="progressbar" aria-label="Loading the village" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+   <div class="thread">
+    <i class="silk"></i>
+    <div class="silkmoth" aria-hidden="true">
+     <svg viewBox="0 0 48 36">
+      <g transform="translate(23 0)">
+      <g id="gold-wing">
+       <path d="M1 18Q8 15 17 18Q19 26 11 31L6 34L8 30Q1 29 1 18" fill="#e99933" stroke="#ffe69a"/>
+       <path d="M1 19Q3 11 15 5Q22 1 22 4Q22 17 13 20Q8 22 1 19" fill="#ffcb58" stroke="#fff2ab"/>
+       <path d="M3 18L17 8L12 15ZM4 21L12 23L7 26Z" fill="#fff5bd"/>
+       <path d="M13 14a3 3 0 1 1 6 0a3 3 0 1 1-6 0" fill="#a75223"/>
+       <circle cx="16" cy="14" r="1.6" fill="#ffebaa"/>
+      </g></g>
+     </svg>
+     <svg viewBox="0 0 48 36"><use x="23" href="#gold-wing"/></svg>
+     <svg viewBox="0 0 48 36">
+      <path d="M24 16Q23 11 19 9M24 16Q25 11 29 9" fill="none" stroke="#fff7bd" stroke-width="1.2"/>
+      <path d="M24 13Q29 17 24 27Q19 17 24 13" fill="#fff4ac"/>
+     </svg>
+    </div>
+   </div>
+   <div class="load-caption"><span>Loading the village</span><span>0%</span></div>
+  </div>
+ </section>
  <aside id="notice" role="status" hidden></aside>
  <div class="visually-hidden" id="report" role="status" aria-live="polite"></div>
  <noscript><style>#world>:not(noscript){display:none!important}#world{background:#fff6e3;color:#243c38;overflow:auto;padding:clamp(20px,7vw,98px);font:19px/1.54 Georgia}#world p{max-width:33em}#world a:link,#world a:visited{font:inherit;display:inline;color:#164e41;text-decoration:underline;text-shadow:none}</style>

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import type {UpperFloor} from './contracts'
 import type {Valley} from '../world/valley'
-import {random,plans,places,smooth,clamp} from '../geo'
+import {fallPortal,random,plans,places,smooth,clamp} from '../geo'
 export type Forecast='auto'|'clear'|'rain'
 const key='willow.brook.weather.1'
 const forecast=(s:string|null):s is Forecast=>s==='clear'||s==='auto'||s==='rain'
@@ -111,7 +111,12 @@ export class Weather{
    const [left,far,right,near]=plans[w.room].footprint
    if(this.cover)rainU.wall.value.fromArray(this.cover)
    else rainU.wall.value.set(left-.27,far-.27,right+.27,near+.24)
-  }else rainU.wall.value.set(1000,1000,0,0)
+  }else{
+   // The stone roof shelters the tunnel, leaving the doorway wet.
+   const {x,z,angle}=fallPortal
+   rainU.shelter.value.set(x,z,Math.cos(angle),Math.sin(angle))
+   rainU.wall.value.set(-2.71,-5.21,2.19,-.09)
+  }
   rain.visible=true
   rainU.stride.value=innerWidth<651?1.28:1
   const maximum=w.level==='high'?1900:w.level==='low'?630:1190

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import valley from '../valley.json'
-import {clamp,distance,isHouse,path,places,stepping,toWorld,walkY,type Pair,type Place} from '../geo'
+import {clamp,distance,isHouse,path,places,stepping,stepIndex,toWorld,walkY,type Pair,type Place} from '../geo'
 import type {Footpaths} from '../world/navigation'
 import type {Travel} from '../world/travel'
 import {Brush,P} from '../world/mesh'
@@ -225,7 +225,7 @@ function lay(where:ReturnType<typeof leaf>,walk:Walk,foot:Footpaths){
   let y=walkY(x,z),sx=0,sz=0
   if(abs(x-19)<.61&&z> -1.6&&z<6.62){
    // Centre each glint on one real stepping stone, never the gap between.
-   const index=Math.round((z-stepping[0][2])/.774)
+   const index=stepIndex(z)
    if(index===stone)continue
    stone=index
    const [a,h,b]=stepping[index]
@@ -345,7 +345,7 @@ export class Directions{
      this.walk=undefined
      this.last=[Infinity,Infinity]
     }
-    this.hint(t.upper==='cellar'?'Climb the ladder.':t.upper?'Take the ladder down.':'Step through the door.')
+    this.hint(t.upper==='crown'?'Go down the stairs.':t.upper==='cellar'?'Climb the ladder.':t.upper?'Take the ladder down.':'Step through the door.')
    }
    return
   }

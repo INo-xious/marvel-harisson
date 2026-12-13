@@ -4,6 +4,7 @@ import {Painting,paintKey} from '../play/paintbox'
 import {Brush,P} from './mesh'
 import {Varnish} from './easel-ink'
 import {launch} from './easel-village'
+import {Timbers} from './shipwreck'
 import {surface} from './drift'
 import type {Painter} from './shade'
 import type {Casement} from './casement'
@@ -104,6 +105,10 @@ export class BrookSail {
   readonly boat=new T.Group()
   painted=false
   helm=false
+  sunk=false
+  private broken?:Timbers
+  private fall=0
+  private reef=0
   private source=new Painting()
   private revision=-1
   private stamp=sheet
@@ -159,6 +164,7 @@ export class BrookSail {
     ship.mark.name='Swallowtail flag'
     ship.cloth.name='Linen on the brook'
     ship.cloth.material=lacquer(this.art,source,false)
+    if(ship.mast)ship.mast.material=this.art.ink('PLAIN')
     if(ship.boom)ship.boom.material=this.art.ink('PLAIN')
     ship.hull.name='Planks on the brook'
     ship.hull.material=lacquer(this.art,source,true)
@@ -167,6 +173,25 @@ export class BrookSail {
     this.foam=watermarks(this.boat,this.art)
     this.advance(0)
     this.last.copy(this.boat.position)
+  }
+  // A fresh launch uses the saved pigment and the original three meshes.
+  // The wreck never edits the visitor's work on the cottage easel.
+  launch(){
+    this.broken?.restore()
+    this.sunk=false;this.fall=0;this.foam!.value=0
+    this.boat.visible=this.painted
+    this.boat.position.set(5.884,0,.044)
+    this.boat.rotation.set(0,0,0)
+    this.last.copy(this.boat.position)
+    this.phase=1.224;this.returning=false;this.tack=0;this.hand=false
+  }
+  wreck(progress:number){
+    this.fall=progress
+    if(progress>=1){
+      this.sunk=true
+      this.boat.visible=false
+      this.hand=this.returning=false
+    }
   }
   private check(stand?:Casement){
     if(stand&&this.source!==stand.book){
@@ -183,6 +208,7 @@ export class BrookSail {
     this.painted=face.colour>=0||face.marks.length>0
     this.boat.visible=this.painted||this.helm
     if(!this.active)return
+    if(this.sunk&&this.painted&&!this.helm)this.launch()
     if(!this.ship)this.build(this.ink=stand?.art??new Varnish(new T.Matrix4(),this.art))
     // A returning visitor can already be on the bridge before opening the
     // cottage. Reuse the material in that case, without loading an interior.
@@ -242,7 +268,17 @@ export class BrookSail {
     this.flow+=((dt?clamp(this.last.distanceTo(position)/dt/.64):0)-this.flow)*(dt?1-Math.exp(-7*dt):1)
     this.last.copy(position)
     this.foam!.value=this.flow
-    const {boat,mark,cloth,boom}=this.ship
+    const {boat,mark,cloth,boom,hinge,hull}=this.ship
+    // The arch and landing are made separately. Reef before either
+    // overhead beam, then raise the rig as the stern clears the timber.
+    const bridge=1-smooth(1.903,3.882,abs(x))
+    const boards=(1-smooth(3.993,5.33,x))*smooth(.09,1.271,x)*(1-smooth(1.596,2.045,abs(z)))
+    this.reef=Math.max(bridge,boards)
+    const folded=this.reef
+    if(hinge){
+      hinge.rotation.z=.543*folded
+      hinge.scale.y=1-folded*.397
+    }
     // Swing boom, seams and painted canvas together about the foot of
     // the mast. Keep pigment coordinates in the original artist's frame.
     const rig=this.helm?-.97-.083*sin(.87*t):-.166*sin(.76*t)
@@ -250,7 +286,10 @@ export class BrookSail {
     const a=this.tack
     cloth.rotation.y=a
     cloth.position.set(.003-.003*cos(a)-.005*sin(a),0,.005+.003*sin(a)-.005*cos(a))
-    if(boom){boom.rotation.y=a;boom.position.copy(cloth.position)}
+    // Gather the sail against the spar, retaining its freehand UVs.
+    cloth.scale.x=1-.815*folded
+    cloth.position.x+=.003*(1-cloth.scale.x)*cos(a)
+    if(boom){boom.rotation.y=a;boom.position.copy(cloth.position);boom.scale.x=cloth.scale.x}
     const dx=cos(rotation.y)*.46,dz=-sin(rotation.y)*.46
     const fore=surface(x+dx,z+dz,t),aft=surface(x-dx,z-dz,t)
     boat.position.set(0,(fore+aft)*.5-.033,0)
@@ -258,5 +297,10 @@ export class BrookSail {
     boat.rotation.x=.052*sin(1.47*t)+.16*(surface(x+dz,z-dx,t)-surface(x-dz,z+dx,t))
     mark.rotation.y=.36*sin(5.21*t)+.106*sin(11.43*t)
     mark.rotation.z=.061*cos(4.2*t)
+    if(this.fall&&hinge){
+      this.foam!.value=0
+      this.broken??=new Timbers(hull,hinge)
+      this.broken.fall(this.fall,this.reef)
+    }
   }
 }

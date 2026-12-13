@@ -1,4 +1,5 @@
 import {fallback as showFallback,motionChoice,firstActivity,firstDoor} from './entry'
+import {progress,reveal} from './ui/loading'
 import {reading} from './ui/reading'
 import {validPlace,plans,places,type Place,type House,isHouse,type Vec,clamp} from './geo'
 import {glyph} from './ui/glyphs'
@@ -404,9 +405,19 @@ let nearPost=false,lastPose=''
 function solvedGazette(){
  t?.life?.collect('brass-knight','Brass knight','From the chess column of The Brook Gazette. Your first checkmate in the daily column.')
 }
+let opening=true
 function render(now:number){
  requestAnimationFrame(render)
  if(!ready||document.hidden)return
+ frame(now)
+ // A background tab must paint once when it comes back to the front.
+ // A chapter supplies its own view and never waits for the walk.
+ if(opening&&ready){
+  opening=false
+  reveal(reduced||reading.open)
+ }
+}
+function frame(now:number){
  const dt=last?Math.min(.067,(now-last)/1000):1/60
  last=now
  t.life?.directions.frame(dt,overlay.open||!!t.boat||!!t.rest||t.crossing)
@@ -496,8 +507,10 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('visibilitychange',suspend)
 async function init(){
  try{
+  progress('script')
   const {Valley}=await import('./world/valley')
   world=new Valley(canvas)
+  progress('renderer')
   world.stones.onStrike=i=>sound.cue('skip',i)
   world.rise.onStrike=landing=>sound.cue('rise',landing?1:0)
   world.bird.onReply=delay=>{if(t.rest==='river'||binding?.page==='timeline')sound.cue('answer',delay)}
@@ -506,7 +519,7 @@ async function init(){
    if(!initialized||lost)return
    const loading=el('loading')
    const wasFocused=loading.contains(document.activeElement)
-   loading.hidden=true;loading.className=''
+   if(loading.classList.contains('unavailable'))reveal(true)
    if(!reading.open&&!overlay.open)el('world').inert=false
    el('world').dataset.status='ready';document.documentElement.dataset.ready='true'
    ready=true;redraw=true;last=0
@@ -528,7 +541,7 @@ async function init(){
   const initial=query.get('place'),chapter=query.get('tour'),page=reading.chapter
   const doorway=firstDoor&&!page&&validPlace(initial)&&isHouse(initial)&&plans[initial].inside&&
     (initial!=='tree'||player.state.shrine)?initial:undefined
-  await world.start(page==='workbench'?'mill':page?study(page).house:doorway)
+  await world.start(page==='workbench'?'mill':page?study(page).house:doorway,progress)
   t=new Travel(world,notify,()=>{
    sound.cue('close')
    el('report').textContent='Outside '+places[t.id].title+'. Turn around to see the door again.'
@@ -572,6 +585,7 @@ async function init(){
     void t.enter(doorway,'door')
    }
   }
+  progress('controls')
   initialized=true
   resume()
   render(performance.now())
