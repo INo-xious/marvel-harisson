@@ -1,6 +1,6 @@
 import {chromium,webkit} from '@playwright/test'
 import assert from 'node:assert/strict'
-import {mkdir} from 'node:fs/promises'
+import {mkdir,writeFile} from 'node:fs/promises'
 import {existsSync} from 'node:fs'
 import {join,basename,dirname} from 'node:path'
 const local=join('.cache/browser-engines',basename(dirname(webkit.executablePath())),basename(webkit.executablePath()))
@@ -9,7 +9,9 @@ const kit=process.env.WILLOW_BROWSER==='webkit'||process.argv.includes('--webkit
 const out='.cache/living/water-'+(kit?'webkit':'chrome')
 await mkdir(out,{recursive:true})
 const browser=await (kit?webkit:chromium).launch(kit?{executablePath:existsSync(local)?local:webkit.executablePath()}:{channel:'chrome',args:['--mute-audio']})
-const errors=[]
+const errors=[],trips=[]
+const rates=[15,30,60]
+const samples=128
 try{
  for(const [width,height] of [[1440,900],[390,844],[320,568]]){
   const phone=width<600
@@ -141,6 +143,7 @@ try{
   assert.equal((await state()).crane,true)
   assert(await p.evaluate(()=>brook.travel.life.has('river-post')))
   console.log(kit?'WebKit':'Chrome',width,'skiff, crane, return, river post, bridge both ways, break-up, sinking, painted relaunch')
+  trips.push({width,height,under,homeX,restored:home.id,crane:true,postmark:true,paintPreserved:true})
   if(width===1440){
    // A visitor can take the helm at any point on the idle loop. Sample
    // both banks and both sides of the posts, including slow devices.
@@ -148,12 +151,12 @@ try{
    await wait()
    await tap('#stop [data-do=sail-boat]')
    await p.waitForFunction(()=>brook.world.sail.helm)
-   const failures=await p.evaluate(()=>{
+   const failures=await p.evaluate(({rates,samples})=>{
     const s=brook.world.sail,b=brook.travel.life.boats,pos=s.boat.position
     const failures=[]
-    for(const fps of [15,30,60]){
-     for(let i=0;i<128;i++){
-      s.path(Math.PI*2*i/128,pos)
+    for(const fps of rates){
+     for(let i=0;i<samples;i++){
+      s.path(Math.PI*2*i/samples,pos)
       b.course=b.steering=b.pilot=undefined
       b.post.begin()
       const next=b.post.route(pos.x,pos.z)[0]
@@ -172,7 +175,7 @@ try{
      }
     }
     return failures
-   })
+   },{rates,samples})
    assert.deepEqual(failures,[],'Repeat voyages failed at '+JSON.stringify(failures.slice(0,3)))
    console.log('PASS full mail route at 128 embarkation points for 15, 30 and 60 Hz')
   }
@@ -180,3 +183,4 @@ try{
  }
 }finally{await browser.close();if(errors.length)console.log(errors.slice(0,4))}
 assert.deepEqual(errors,[])
+await writeFile(out+'/voyages.json',JSON.stringify({trips,rates,samples,errors},null,2)+'\n')

@@ -62,6 +62,10 @@ export class Footpaths{
    if(id==='shrine'){
     const [l,b,r,f]=plans.shrine.footprint
     if(hypot(max(l-u,0,u-r),max(b-v,0,v-f))<.61+pad)return false
+    // The basin projects beyond the shrine. A rounded apron keeps a
+    // straight approach clear of the stone without cutting off the bend
+    // towards the tree at the right-hand end of the step.
+    if(hypot(max(abs(u)-.92,0),v-.61)<1.07+pad)return false
     continue
    }
    if(houseEdge(id,x,z)<.61+pad)return false

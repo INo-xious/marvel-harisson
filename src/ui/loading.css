@@ -16,7 +16,11 @@
             radial-gradient(ellipse at 50% 50%,transparent 40%,#030f234a)
 }
 #loading.leaving{opacity:0;transition:opacity .29s ease-in;will-change:opacity}
-#loading.leaving .village-mark{opacity:0;transition:opacity .18s ease-out}
+#loading.leaving .village-mark{opacity:0;transition:opacity .11s ease-out}
+/* The title moves to the edge of the trail. Let the first impression
+   clear before the second appears, especially on a narrow phone. */
+#world:has(#loading.leaving) #welcome h1{animation:day-title .29s both}
+@keyframes day-title{0%,40%{opacity:0}100%{opacity:1}}
 .village-mark{
  position:absolute;top:29%;left:50%;transform:translate(-50%,-50%);
  width:min(45vw,36vh,389px);height:auto;
