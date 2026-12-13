@@ -1,0 +1,215 @@
+.wbc {
+  --side: max(26px, 3.9vw);
+  --top-edge: max(20px, 4.6vh, env(safe-area-inset-top));
+  --bottom-edge: max(20px, 4.6vh, env(safe-area-inset-bottom));
+  color: #fff9e7;
+  font: 500 16px/1.45 var(--body);
+  text-shadow:
+    0 1px 4px #1e0e05,
+    0 2px 11px #180c06;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.wbc,
+.wbc-layout,
+.wbc-space,
+.wbc-dialog {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.wbc h2,
+.wbc h3,
+.wbc p {
+  margin: 0;
+}
+.wbc button,
+.wbc select {
+  display: block;
+  color: inherit;
+  min-height: 44px;
+  min-width: 44px;
+  background: transparent;
+  border: none;
+  text-shadow: inherit;
+  font: 570 16px/1.25 var(--body);
+  cursor: pointer;
+  touch-action: manipulation;
+  text-align: left;
+}
+.wbc button:enabled:hover,
+.wbc button:enabled:active,
+.wbc select:hover {
+  color: #ffdd8f;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.wbc button:disabled {
+  cursor: default;
+  opacity: 0.48;
+}
+.wbc :focus-visible {
+  outline: 2px solid #ffde83;
+  outline-offset: 3px;
+}
+.wbc-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.wbc-layout [data-ch] {
+  position: absolute;
+}
+.wbc-layout [data-ch='close'] {
+  top: var(--top-edge);
+  right: var(--side);
+}
+.wbc-layout [data-ch='options'] {
+  bottom: var(--bottom-edge);
+  left: var(--side);
+}
+.wbc-layout [data-ch='undo'] {
+  bottom: var(--bottom-edge);
+  right: var(--side);
+}
+.wbc-status {
+  position: absolute;
+  left: var(--side);
+  top: var(--top-edge);
+  max-width: min(27vw, 330px);
+  pointer-events: none;
+}
+.wbc-status h2,
+.wbc-dialog h3 {
+  font: 600 clamp(25px, 2.3vw, 36px)/1.1 var(--serif);
+}
+.wbc-status p {
+  margin-top: 5px;
+  font-size: 15px;
+}
+.wbc-space {
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.wbc-grid {
+  position: absolute;
+  width: 800px;
+  height: 800px;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+.wbc-grid [role='row'] {
+  display: flex;
+}
+.wbc-grid [role='gridcell'] {
+  flex: 0 0 100px;
+  height: 100px;
+}
+.wbc-grid[aria-readonly='false'] [data-piece]:not([data-piece='']) {
+  cursor: grab;
+}
+.wbc-grid [role='gridcell'].wbc-target {
+  cursor: pointer;
+}
+.wbc-grid [role='gridcell']:focus-visible {
+  outline: 5px solid #fbe89b;
+  outline-offset: -8px;
+  box-shadow: inset 0 0 0 10px #382d238a;
+}
+.wbc-dialog {
+  display: grid;
+  place-items: safe center;
+  overflow: auto;
+  background: #161510e6;
+  overscroll-behavior: contain;
+  padding: max(24px, env(safe-area-inset-top)) 28px max(24px, env(safe-area-inset-bottom));
+}
+.wbc-dialog section {
+  width: min(100%, 369px);
+}
+.wbc-dialog h3 {
+  margin-bottom: 20px;
+  font-size: 35px;
+}
+.wbc-dialog p {
+  margin: 10px 0 16px;
+  max-width: 36ch;
+  color: #e8e1d0;
+}
+.wbc-dialog label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.wbc-dialog select {
+  max-width: 100%;
+  text-align: right;
+  color: #f4d691;
+}
+.wbc-dialog option {
+  color: #1f211d;
+  background: white;
+}
+.wbc-dialog button:last-child[data-ch='dismiss'] {
+  color: #ffdf96;
+  margin-top: 16px;
+}
+.wbc-dialog [data-ch='promote'] {
+  text-transform: capitalize;
+}
+.wbc-scores {
+  max-height: 31vh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: 20px 0;
+}
+.wbc-scores table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.wbc-scores td,
+.wbc-scores th {
+  text-align: left;
+  font-weight: 500;
+  padding: 6px;
+}
+.wbc-scores thead {
+  position: sticky;
+  top: 0;
+  color: #ffda90;
+  background: #1d1c17;
+}
+@media (max-aspect-ratio: 1/1) {
+  .wbc {
+    --side: max(16px, 5vw);
+  }
+  .wbc-status {
+    max-width: 55vw;
+  }
+}
+@media (max-width: 660px), (max-height: 490px) {
+  .wbc {
+    --side: max(14px, env(safe-area-inset-left));
+    --top-edge: max(11px, env(safe-area-inset-top));
+    --bottom-edge: max(9px, env(safe-area-inset-bottom));
+  }
+  .wbc button,
+  .wbc select,
+  .wbc-dialog p {
+    font-size: 14px;
+  }
+  .wbc-status p {
+    font-size: 13px;
+  }
+  .wbc-status h2 {
+    font-size: 23px;
+  }
+  .wbc-dialog h3 {
+    font-size: 29px;
+  }
+}

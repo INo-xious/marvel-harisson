@@ -1,0 +1,177 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Marvel Harisson · ポートフォリオ</title>
+<link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/folio/type.css"><link rel="stylesheet" href="/folio/read.css"></head>
+<body style="margin:0"><div class="folio folio-static">
+<aside class="folio-spine"><a class="folio-exit" href="/">村へ戻る</a>
+<nav id="folio-contents" aria-label="目次"><a href="#about">自己紹介</a><a href="#projects">プロジェクト</a><a href="#contributions">オープンソース</a><a href="#lab">ロボットと研究室</a><a href="#timeline">これまでの歩み</a><a href="#awards">受賞歴</a><a href="#resume">履歴書</a><a href="#contact">連絡先</a></nav><a href="/folio/index.html" lang="en">English</a></aside>
+<main class="folio-reading"><div class="folio-pages"><article id="about" data-story="about" data-title="Marvel Harisson"><h1 class="folio-title" tabindex="-1">Marvel Harisson</h1>
+    <div class="folio-about">
+      <div>
+        <p class="folio-intro">大阪の立命館大学で情報理工学を学ぶ1回生です。ロボットを動かすソフトウェアを開発しています。</p>
+        <div class="folio-inline"><a href="#projects">プロジェクト</a><a href="#resume">履歴書</a><a href="#contact">連絡先</a></div>
+        <p>インターン先のiCOM技研では、積み方が毎回違う箱をロボットでパレットから降ろすにはどうすればいいか、という課題に取り組んでいます。</p>
+        <p>大学では<a href="#lab">Ri-one</a>で家庭用サービスロボットを開発しています。個人では<a href="#projects/marveious-style-engine">C++のチェスエンジン</a>や、<a href="#projects/idx-ownership-data-pipeline">インドネシア証券取引所の開示資料を読み取るPythonツール</a>を作っています。</p>
+        <p>GitHubでは<a href="https://github.com/INo-xious" target="_blank" rel="noopener noreferrer">INo-xious</a>としてコードを公開しています。</p>
+      </div>
+      <div class="folio-about-photo"><figure><a class="folio-photo" href="/folio/ri-one.jpg" target="_blank" rel="noopener" aria-label="画像を開く — 研究室でロボットに載せたノートパソコンを使うRi-oneのメンバー。"><img src="/folio/ri-one.jpg" alt="研究室でロボットに載せたノートパソコンを使うRi-oneのメンバー。" loading="lazy" width="891" height="670" decoding="async"></a><figcaption>Ri-oneの@Homeリーグでの開発風景。</figcaption></figure></div>
+    </div>
+    <p class="folio-personal">オフの時間はチェスやポケモンで遊んだり、Minecraftでレッドストーン回路を組んだりしています。</p></article>
+<article id="projects" data-story="projects" data-title="プロジェクト"><h2 class="folio-title" tabindex="-1">プロジェクト</h2>
+    <div class="folio-index">
+      <div><ul><li><a href="#projects/marveious-style-engine" data-project="marveious-style-engine"><span>Marvelous Engine</span><small>局面を評価し、次の一手を探索するC++20のエンジン。</small><img width="1600" height="1089" src="/folio/marveious-style-engine-preview.webp" alt="" loading="lazy" decoding="async"></a></li><li><a href="#projects/idx-ownership-data-pipeline" data-project="idx-ownership-data-pipeline"><span>IDX Ownership Data Pipeline</span><small>インドネシアの開示PDFから株式保有表を復元し、Excelに出力。</small><img width="1600" height="795" src="/folio/idx-ownership-data-pipeline-preview.webp" alt="" loading="lazy" decoding="async"></a></li><li><a href="#projects/robotics-soda-task" data-project="robotics-soda-task"><span>飲み物を取ってくるロボットの構想</span><small>移動台車、カメラ、アームを組み合わせて缶を取りに行く実験構想。</small><img width="1200" height="1600" src="/folio/robotics-soda-task-preview.webp" alt="" loading="lazy" decoding="async"></a></li><li><a href="#projects/pacman-processing-game" data-project="pacman-processing-game"><span>Processingの迷路ゲーム</span><small>TCP経由でJavaの迷路ゲームを操作するPythonエージェント。</small><img width="1536" height="1024" src="/folio/pacman-processing-game-preview.webp" alt="" loading="lazy" decoding="async"></a></li><li><a href="#projects/github-profile-readme" data-project="github-profile-readme"><span>GitHub Profile README</span><small>制作物と学んでいる技術をまとめたMarkdownの自己紹介。</small><img width="1420" height="1208" src="/folio/github-profile-readme-preview.webp" alt="" loading="lazy" decoding="async"></a></li></ul>
+      <h2>その他の制作</h2><ul><li><a href="#projects/stockbit-mcp" data-project="stockbit-mcp"><span>Stockbit MCP</span><small>インドネシアの市場データに接続する非公式のTypeScript製MCPサーバー。</small></a></li><li><a href="#projects/deterministic-regression-testing" data-project="deterministic-regression-testing"><span>AIエージェントの回帰テスト</span><small>AIエージェントのやり取りを記録し再生するPythonツール。</small></a></li><li><a href="#projects/robotic-palletizing" data-project="robotic-palletizing"><span>不規則に積まれた箱の荷降ろしと積み付け</span><small>iCOM技研で取り組んだ、荷積みと荷降ろしのロボット制御。</small></a></li><li><a href="#projects/ritsumeikan-coursework" data-project="ritsumeikan-coursework"><span>立命館大学の授業課題</span><small>立命館大学で取り組んだプログラミング演習。</small></a></li></ul></div>
+    </div>
+    <p><a href="#contributions">オープンソースへの貢献</a></p></article>
+<article id="projects/marveious-style-engine" data-story="projects/marveious-style-engine" data-title="Marvelous Engine"><p class="folio-back"><a href="#projects">プロジェクト一覧へ戻る</a></p><h2 class="folio-title" tabindex="-1">Marvelous Engine</h2>
+      <div class="folio-detail">
+        <div><time datetime="2026">2026</time>
+          <p class="folio-intro">局面を評価し、次の一手を探索するC++20のエンジン。</p>
+          <p>Marvelousは自分で一から書いたエンジンです。合法手を生成し、αβ法でゲーム木を探索します。局面の評価には、差分を効率よく更新できるニューラルネットワーク（NNUE）を使います。</p>
+      <p>チェス用の通信規格UCIに対応しています。対局画面から開始局面と指し手の履歴を渡すと、エンジンが探索を行い、応手を返します。評価関数の重みは実行ファイルに組み込んでいます。</p>
+      <section class="folio-section"><h2>棋風を調べる別の試み</h2><p>以前の実験では、Chess.comの公開対局をPythonで分析しました。PGN形式の棋譜を読み、プレイヤーがどの手を好むのかを調べました。この分析はC++のルール処理や探索とは分けています。</p></section>
+      <p>村の図書館には対局できるチェス盤があります。ローカル版のMarvelousがある環境では、エンジンとも対戦できます。</p>
+          <p><a href="https://github.com/INo-xious/marvelous-engine" target="_blank" rel="noopener noreferrer">GitHubでリポジトリを見る</a></p>
+        </div><figure><a class="folio-photo" href="/folio/marveious-style-engine.webp" target="_blank" rel="noopener" aria-label="画像を開く — 盤面、棋譜、探索設定を表示したMarvelousの初期画面。"><img src="/folio/marveious-style-engine.webp" alt="盤面、棋譜、探索設定を表示したMarvelousの初期画面。" loading="lazy" width="1600" height="1089" decoding="async"></a><figcaption>局面や探索の深さを確認するための初期画面。</figcaption></figure>
+      </div>
+      <div class="folio-inline"><a href="#projects">プロジェクト一覧</a><a href="#projects/idx-ownership-data-pipeline">次のプロジェクト</a></div></article>
+<article id="projects/idx-ownership-data-pipeline" data-story="projects/idx-ownership-data-pipeline" data-title="IDX Ownership Data Pipeline"><p class="folio-back"><a href="#projects">プロジェクト一覧へ戻る</a></p><h2 class="folio-title" tabindex="-1">IDX Ownership Data Pipeline</h2>
+      <div class="folio-detail">
+        <div><time datetime="2026">2026</time>
+          <p class="folio-intro">インドネシアの開示PDFから株式保有表を復元し、Excelに出力。</p>
+          <p>インドネシア証券取引所は株式保有に関する開示資料をPDFで公開しています。画面では整った表でも、表計算ソフトに貼り付けると列が崩れることがあります。</p>
+        <p>Playwrightで資料を探し、pdfplumberで単語の位置を読み取り、保有率5％以上の表を復元しました。データの整形にはPandas、Excelへの書き出しにはOpenPyXLを使っています。</p>
+        <p>Streamlitの画面から一連の処理を実行できます。抽出の確度が低い場合は、検証処理で注意を促します。</p>
+          <p><a href="https://github.com/INo-xious/idx-ownership-data-pipeline" target="_blank" rel="noopener noreferrer">GitHubでリポジトリを見る</a></p>
+        </div><figure><a class="folio-photo" href="/folio/idx-ownership-data-pipeline.webp" target="_blank" rel="noopener" aria-label="画像を開く — インドネシア証券取引所の株式保有に関する開示とPDFの検索結果。"><img src="/folio/idx-ownership-data-pipeline.webp" alt="インドネシア証券取引所の株式保有に関する開示とPDFの検索結果。" loading="lazy" width="1600" height="795" decoding="async"></a><figcaption>株式保有率5％以上の開示資料に絞った検索画面。</figcaption></figure>
+      </div>
+      <div class="folio-inline"><a href="#projects">プロジェクト一覧</a><a href="#projects/robotics-soda-task">次のプロジェクト</a></div></article>
+<article id="projects/robotics-soda-task" data-story="projects/robotics-soda-task" data-title="飲み物を取ってくるロボットの構想"><p class="folio-back"><a href="#projects">プロジェクト一覧へ戻る</a></p><h2 class="folio-title" tabindex="-1">飲み物を取ってくるロボットの構想</h2>
+      <div class="folio-detail">
+        <div><time datetime="2026">2026</time>
+          <p class="folio-intro">移動台車、カメラ、アームを組み合わせて缶を取りに行く実験構想。</p>
+          <p>「飲み物を取ってきて」と頼めるロボットを考えました。まず缶の近くまで移動し、次に缶を認識して、つかめる位置までグリッパーを動かす必要があります。</p>
+        <p>TurtleBot2のKobuki台車に、移動用のA1 RPLiDAR、物体認識用のカメラ、把持用のアームを組み合わせる構想です。一連の動作全体はまだ構想段階です。</p>
+        <section class="folio-section"><h2>共同開発したアームの作業</h2><p>共同のROS 2ワークスペースでは、<a href="https://github.com/Gil-gil-glitch/ros2_crane_plus_ws/pull/3" target="_blank" rel="noopener noreferrer">アームの初期姿勢と接近姿勢を調整</a>し、<a href="https://github.com/Gil-gil-glitch/ros2_crane_plus_ws/pull/6" target="_blank" rel="noopener noreferrer">缶を置く操作ボタン</a>を追加しました。</p></section>
+          <p><a href="https://github.com/Gil-gil-glitch/ros2_crane_plus_ws/tree/main" target="_blank" rel="noopener noreferrer">共同のROS 2ワークスペース</a></p>
+        </div><figure><a class="folio-photo" href="/folio/robotics-soda-task.webp" target="_blank" rel="noopener" aria-label="画像を開く — 部品箱の上で手に持った小型ロボットアーム。"><img src="/folio/robotics-soda-task.webp" alt="部品箱の上で手に持った小型ロボットアーム。" loading="lazy" width="1200" height="1600" decoding="async"></a><figcaption>開発初期にアームの組み立てを確認している様子。</figcaption></figure>
+      </div>
+      <div class="folio-inline"><a href="#projects">プロジェクト一覧</a><a href="#projects/pacman-processing-game">次のプロジェクト</a></div></article>
+<article id="projects/pacman-processing-game" data-story="projects/pacman-processing-game" data-title="Processingの迷路ゲーム"><p class="folio-back"><a href="#projects">プロジェクト一覧へ戻る</a></p><h2 class="folio-title" tabindex="-1">Processingの迷路ゲーム</h2>
+      <div class="folio-detail">
+        <div><time datetime="2026">2026</time>
+          <p class="folio-intro">TCP経由でJavaの迷路ゲームを操作するPythonエージェント。</p>
+          <p>Processingで、移動ルール、餌、勝敗の状態を持つマス目の迷路ゲームを作りました。マス目で表現すると、描画した画像を送らなくても別のプログラムに状況を伝えられます。</p>
+      <p>リンク先のリポジトリはPythonエージェントのコードです。JavaのゲームからTCPでJSON形式の状態を受け取り、移動指示を送り返します。</p>
+          <p><a href="https://github.com/INo-xious/packman-game-ai-agent" target="_blank" rel="noopener noreferrer">GitHubでエージェントを見る</a></p>
+        </div><figure><a class="folio-photo" href="/folio/pacman-processing-game.webp" target="_blank" rel="noopener" aria-label="画像を開く — 青い迷路と幾何学的な駒、通信状態の図。"><img src="/folio/pacman-processing-game.webp" alt="青い迷路と幾何学的な駒、通信状態の図。" loading="lazy" width="1536" height="1024" decoding="async"></a><figcaption>迷路とネットワークでやり取りする状態の構想図。</figcaption></figure>
+      </div>
+      <div class="folio-inline"><a href="#projects">プロジェクト一覧</a><a href="#projects/github-profile-readme">次のプロジェクト</a></div></article>
+<article id="projects/github-profile-readme" data-story="projects/github-profile-readme" data-title="GitHub Profile README"><p class="folio-back"><a href="#projects">プロジェクト一覧へ戻る</a></p><h2 class="folio-title" tabindex="-1">GitHub Profile README</h2>
+      <div class="folio-detail">
+        <div><time datetime="2026">2026</time>
+          <p class="folio-intro">制作物と学んでいる技術をまとめたMarkdownの自己紹介。</p>
+          <p>GitHubのプロフィールから、興味のあるリポジトリへすぐに移れるようにしました。学生としての短い自己紹介を書き、代表作を選んで直接リンクしました。</p>
+      <p>READMEはMarkdownで書き、リンク先が分かる文言と画像の相対パスを使いました。現在使っている道具と勉強中の分野を分けて紹介しています。</p>
+          <p><a href="https://github.com/INo-xious/INo-xious" target="_blank" rel="noopener noreferrer">GitHubでリポジトリを見る</a></p>
+        </div><figure><a class="folio-photo" href="/folio/github-profile-readme.webp" target="_blank" rel="noopener" aria-label="画像を開く — 赤いMarvelのバナーと自己紹介がある以前のGitHubプロフィール。"><img src="/folio/github-profile-readme.webp" alt="赤いMarvelのバナーと自己紹介がある以前のGitHubプロフィール。" loading="lazy" width="1420" height="1208" decoding="async"></a><figcaption>赤い見出しを使った当時のプロフィール。</figcaption></figure>
+      </div>
+      <div class="folio-inline"><a href="#projects">プロジェクト一覧</a><a href="#projects/stockbit-mcp">次のプロジェクト</a></div></article>
+<article id="projects/stockbit-mcp" data-story="projects/stockbit-mcp" data-title="Stockbit MCP"><p class="folio-back"><a href="#projects">プロジェクト一覧へ戻る</a></p><h2 class="folio-title" tabindex="-1">Stockbit MCP</h2>
+      <div class="folio-detail">
+        <div>
+          <p class="folio-intro">インドネシアの市場データに接続する非公式のTypeScript製MCPサーバー。</p>
+          <p>インドネシアの市場データとチャート機能をAIクライアントから利用するためのModel Context Protocolサーバーです。証券口座情報は読み取り専用で、取引はシミュレーションです。</p>
+          <p><a href="https://github.com/INo-xious/stockbit-mcp" target="_blank" rel="noopener noreferrer">GitHubでリポジトリを見る</a></p>
+        </div>
+      </div>
+      <div class="folio-inline"><a href="#projects">プロジェクト一覧</a><a href="#projects/deterministic-regression-testing">次のプロジェクト</a></div></article>
+<article id="projects/deterministic-regression-testing" data-story="projects/deterministic-regression-testing" data-title="AIエージェントの回帰テスト"><p class="folio-back"><a href="#projects">プロジェクト一覧へ戻る</a></p><h2 class="folio-title" tabindex="-1">AIエージェントの回帰テスト</h2>
+      <div class="folio-detail">
+        <div>
+          <p class="folio-intro">AIエージェントのやり取りを記録し再生するPythonツール。</p>
+          <p>コードの変更後にエージェントの動作が変わったとき、外部から受け取った応答も変わっているかもしれません。やり取りをJSONL形式で記録し、保存した応答を再生することで、同じ入力を使って実行結果の違いを追えます。</p>
+          <p><a href="https://github.com/INo-xious/deterministic-regression-testing" target="_blank" rel="noopener noreferrer">GitHubでリポジトリを見る</a></p>
+        </div>
+      </div>
+      <div class="folio-inline"><a href="#projects">プロジェクト一覧</a><a href="#projects/robotic-palletizing">次のプロジェクト</a></div></article>
+<article id="projects/robotic-palletizing" data-story="projects/robotic-palletizing" data-title="不規則に積まれた箱の荷降ろしと積み付け"><p class="folio-back"><a href="#projects">プロジェクト一覧へ戻る</a></p><h2 class="folio-title" tabindex="-1">不規則に積まれた箱の荷降ろしと積み付け</h2>
+      <div class="folio-detail">
+        <div>
+          <p class="folio-intro">iCOM技研で取り組んだ、荷積みと荷降ろしのロボット制御。</p>
+          <p>研究開発インターンでは、Universal Robots向けのバックエンドと、荷積み・荷降ろしを行う動的制御システムに取り組みました。箱の位置は荷物の積み方によって変わります。</p>
+      <p>この開発は<a href="#timeline">iCOM技研でのインターン</a>の一環です。</p>
+
+        </div>
+      </div>
+      <div class="folio-inline"><a href="#projects">プロジェクト一覧</a><a href="#projects/ritsumeikan-coursework">次のプロジェクト</a></div></article>
+<article id="projects/ritsumeikan-coursework" data-story="projects/ritsumeikan-coursework" data-title="立命館大学の授業課題"><p class="folio-back"><a href="#projects">プロジェクト一覧へ戻る</a></p><h2 class="folio-title" tabindex="-1">立命館大学の授業課題</h2>
+      <div class="folio-detail">
+        <div>
+          <p class="folio-intro">立命館大学で取り組んだプログラミング演習。</p>
+          <p>大阪いばらきキャンパスのISSEコースで学んでいます。公開しているプログラミング課題をこのリポジトリにまとめました。<a href="#lab">研究室での学習やロボット開発</a>は別のページで紹介しています。</p>
+          <p><a href="https://github.com/INo-xious/ritsumeikanuniv-homework" target="_blank" rel="noopener noreferrer">GitHubでリポジトリを見る</a></p>
+        </div>
+      </div>
+      <div class="folio-inline"><a href="#projects">プロジェクト一覧</a><a href="#contributions">オープンソース</a></div></article>
+<article id="contributions" data-story="contributions" data-title="オープンソース"><h2 class="folio-title" tabindex="-1">オープンソース</h2>
+    <p class="folio-intro">2026年11月3日時点で、外部の15リポジトリへ31件のプルリクエストを送りました。22件がマージ済みで、7件がオープン、2件がクローズでした。</p>
+    <p><a href="https://github.com/INo-xious" target="_blank" rel="noopener noreferrer">INo-xious</a>として活動しています。最新の状態は各プルリクエストで確認できます。</p>
+    <div data-pr-tools hidden><label>検索<input type="search" maxlength="160" autocomplete="off" spellcheck="false" placeholder="題名・リポジトリ名"></label>
+      <label>状態<select><option value="">すべて</option><option value="Merged">マージ済み</option><option value="Open">オープン</option><option value="Closed">クローズ</option></select></label>
+      <p role="status" aria-live="polite"></p>
+    </div>
+    <section class="folio-pr"><h2 lang="en">CLIUtils/CLI11</h2><ul><li data-pr="Merged"><a href="https://github.com/CLIUtils/CLI11/pull/1479" target="_blank" rel="noopener noreferrer"><span lang="en">fix: parse complex numbers with an exponent in the imaginary part</span><small>#1479</small></a><span>マージ済み</span></li></ul></section><section class="folio-pr"><h2 lang="en">fmtlib/fmt</h2><ul><li data-pr="Open"><a href="https://github.com/fmtlib/fmt/pull/4991" target="_blank" rel="noopener noreferrer"><span lang="en">Fix wide formatting of variant, monostate and expected</span><small>#4991</small></a><span>オープン</span></li><li data-pr="Merged"><a href="https://github.com/fmtlib/fmt/pull/4992" target="_blank" rel="noopener noreferrer"><span lang="en">Use the locale decimal point in localized hexfloat formatting</span><small>#4992</small></a><span>マージ済み</span></li><li data-pr="Merged"><a href="https://github.com/fmtlib/fmt/pull/4993" target="_blank" rel="noopener noreferrer"><span lang="en">Fix formatting of nullptr with FMT_COMPILE and to_string</span><small>#4993</small></a><span>マージ済み</span></li></ul></section><section class="folio-pr"><h2 lang="en">foxglove/mcap</h2><ul><li data-pr="Open"><a href="https://github.com/foxglove/mcap/pull/1855" target="_blank" rel="noopener noreferrer"><span lang="en">python: validate lengths inside chunk records</span><small>#1855</small></a><span>オープン</span></li><li data-pr="Open"><a href="https://github.com/foxglove/mcap/pull/1856" target="_blank" rel="noopener noreferrer"><span lang="en">python: preserve options during sequential reader fallback</span><small>#1856</small></a><span>オープン</span></li><li data-pr="Closed"><a href="https://github.com/foxglove/mcap/pull/1857" target="_blank" rel="noopener noreferrer"><span lang="en">python: read metadata when summary indexes are absent</span><small>#1857</small></a><span>クローズ</span></li><li data-pr="Open"><a href="https://github.com/foxglove/mcap/pull/1858" target="_blank" rel="noopener noreferrer"><span lang="en">cli: preserve unverified attachments during recovery</span><small>#1858</small></a><span>オープン</span></li></ul></section><section class="folio-pr"><h2 lang="en">Gil-gil-glitch/ros2_crane_plus_ws</h2><ul><li data-pr="Merged"><a href="https://github.com/Gil-gil-glitch/ros2_crane_plus_ws/pull/3" target="_blank" rel="noopener noreferrer"><span lang="en">Define initial pose and modify approach pose</span><small>#3</small></a><span>マージ済み</span></li><li data-pr="Merged"><a href="https://github.com/Gil-gil-glitch/ros2_crane_plus_ws/pull/6" target="_blank" rel="noopener noreferrer"><span lang="en">Add buttons for placing can left/right and catapulting</span><small>#6</small></a><span>マージ済み</span></li></ul></section><section class="folio-pr"><h2 lang="en">hgrecco/pint</h2><ul><li data-pr="Merged"><a href="https://github.com/hgrecco/pint/pull/2499" target="_blank" rel="noopener noreferrer"><span lang="en">Raise UndefinedUnitError from Quantity properties with undefined references</span><small>#2499</small></a><span>マージ済み</span></li><li data-pr="Merged"><a href="https://github.com/hgrecco/pint/pull/2500" target="_blank" rel="noopener noreferrer"><span lang="en">Fix context relations using [] when no unit is defined as = []</span><small>#2500</small></a><span>マージ済み</span></li></ul></section><section class="folio-pr"><h2 lang="en">kornia/kornia</h2><ul><li data-pr="Merged"><a href="https://github.com/kornia/kornia/pull/5092" target="_blank" rel="noopener noreferrer"><span lang="en">fix(geometry): accept path-like filenames in PLY point-cloud I/O</span><small>#5092</small></a><span>マージ済み</span></li></ul></section><section class="folio-pr"><h2 lang="en">mikedh/trimesh</h2><ul><li data-pr="Merged"><a href="https://github.com/mikedh/trimesh/pull/2630" target="_blank" rel="noopener noreferrer"><span lang="en">Export uncolored point clouds to XYZ</span><small>#2630</small></a><span>マージ済み</span></li></ul></section><section class="folio-pr"><h2 lang="en">optuna/optuna</h2><ul><li data-pr="Merged"><a href="https://github.com/optuna/optuna/pull/6880" target="_blank" rel="noopener noreferrer"><span lang="en">Avoid phantom metadata in `upload_artifact` for missing sources</span><small>#6880</small></a><span>マージ済み</span></li><li data-pr="Closed"><a href="https://github.com/optuna/optuna/pull/6881" target="_blank" rel="noopener noreferrer"><span lang="en">Avoid all-NaN warnings in `PatientPruner`</span><small>#6881</small></a><span>クローズ</span></li></ul></section><section class="folio-pr"><h2 lang="en">python-poetry/tomlkit</h2><ul><li data-pr="Open"><a href="https://github.com/python-poetry/tomlkit/pull/659" target="_blank" rel="noopener noreferrer"><span lang="en">Keep a space after the comma when inserting at the front of an array</span><small>#659</small></a><span>オープン</span></li><li data-pr="Merged"><a href="https://github.com/python-poetry/tomlkit/pull/660" target="_blank" rel="noopener noreferrer"><span lang="en">Compare Bool items by value</span><small>#660</small></a><span>マージ済み</span></li></ul></section><section class="folio-pr"><h2 lang="en">Rione-at-Home/ros2_crane_and_turtle_ws</h2><ul><li data-pr="Merged"><a href="https://github.com/Rione-at-Home/ros2_crane_and_turtle_ws/pull/2" target="_blank" rel="noopener noreferrer"><span lang="en">Fixed Kobuki Base Movement</span><small>#2</small></a><span>マージ済み</span></li></ul></section><section class="folio-pr"><h2 lang="en">roboflow/rf-detr</h2><ul><li data-pr="Merged"><a href="https://github.com/roboflow/rf-detr/pull/1569" target="_blank" rel="noopener noreferrer"><span lang="en">fix(keypoints): preserve identities across repeated horizontal flips</span><small>#1569</small></a><span>マージ済み</span></li><li data-pr="Merged"><a href="https://github.com/roboflow/rf-detr/pull/1570" target="_blank" rel="noopener noreferrer"><span lang="en">fix(datasets): recognize existing YAML-resolved YOLO layouts</span><small>#1570</small></a><span>マージ済み</span></li><li data-pr="Merged"><a href="https://github.com/roboflow/rf-detr/pull/1571" target="_blank" rel="noopener noreferrer"><span lang="en">fix(datasets): normalize YOLO class IDs across class-name entry points</span><small>#1571</small></a><span>マージ済み</span></li></ul></section><section class="folio-pr"><h2 lang="en">roboflow/supervision</h2><ul><li data-pr="Merged"><a href="https://github.com/roboflow/supervision/pull/2639" target="_blank" rel="noopener noreferrer"><span lang="en">fix(key_points): preserve empty-joint skeletons during NMS</span><small>#2639</small></a><span>マージ済み</span></li><li data-pr="Merged"><a href="https://github.com/roboflow/supervision/pull/2640" target="_blank" rel="noopener noreferrer"><span lang="en">fix(dataset): preserve `LabelMe` instance grouping</span><small>#2640</small></a><span>マージ済み</span></li><li data-pr="Merged"><a href="https://github.com/roboflow/supervision/pull/2641" target="_blank" rel="noopener noreferrer"><span lang="en">fix(dataset): export annotations for in-memory grayscale images</span><small>#2641</small></a><span>マージ済み</span></li></ul></section><section class="folio-pr"><h2 lang="en">RobotecAI/rai</h2><ul><li data-pr="Merged"><a href="https://github.com/RobotecAI/rai/pull/876" target="_blank" rel="noopener noreferrer"><span lang="en">fix(whoami): convert retrieval scores to float</span><small>#876</small></a><span>マージ済み</span></li></ul></section><section class="folio-pr"><h2 lang="en">stack-of-tasks/pinocchio</h2><ul><li data-pr="Open"><a href="https://github.com/stack-of-tasks/pinocchio/pull/2959" target="_blank" rel="noopener noreferrer"><span lang="en">Preserve frame types when resolving frames in buildReducedModel</span><small>#2959</small></a><span>オープン</span></li><li data-pr="Merged"><a href="https://github.com/stack-of-tasks/pinocchio/pull/2960" target="_blank" rel="noopener noreferrer"><span lang="en">Guard model reduction when a locked joint frame cannot be found</span><small>#2960</small></a><span>マージ済み</span></li><li data-pr="Open"><a href="https://github.com/stack-of-tasks/pinocchio/pull/2961" target="_blank" rel="noopener noreferrer"><span lang="en">Fix MJCF body-based connect anchor coordinates</span><small>#2961</small></a><span>オープン</span></li></ul></section><section class="folio-pr"><h2 lang="en">urfave/cli</h2><ul><li data-pr="Merged"><a href="https://github.com/urfave/cli/pull/2480" target="_blank" rel="noopener noreferrer"><span lang="en">fix: don't suggest hidden flags or commands</span><small>#2480</small></a><span>マージ済み</span></li><li data-pr="Merged"><a href="https://github.com/urfave/cli/pull/2481" target="_blank" rel="noopener noreferrer"><span lang="en">fix: suggest flags the parser accepts for the command</span><small>#2481</small></a><span>マージ済み</span></li></ul></section></article>
+<article id="lab" data-story="lab" data-title="ロボットと研究室"><h2 class="folio-title" tabindex="-1">ロボットと研究室</h2>
+    <div class="folio-lab">
+      <figure><a class="folio-photo" href="/folio/ri-one.jpg" target="_blank" rel="noopener" aria-label="画像を開く — 研究室でロボットに載せたノートパソコンを使うRi-oneのメンバー。"><img src="/folio/ri-one.jpg" alt="研究室でロボットに載せたノートパソコンを使うRi-oneのメンバー。" loading="lazy" width="891" height="670" decoding="async"></a><figcaption>Ri-oneの@Homeリーグでの開発風景。</figcaption></figure>
+      <div><p class="folio-intro">立命館大学の<a href="https://rione.org/home-league/" target="_blank" rel="noopener noreferrer">Ri-one @Home League</a>で、家庭の日常作業を助けるロボットを開発しています。</p>
+      <p>2026年7月2日、Kobukiの移動処理を修正したコードがマージされました。アームを缶へ近づける動作にも取り組みました。</p>
+      <p><a href="https://github.com/Rione-at-Home/ros2_crane_and_turtle_ws/pull/2" target="_blank" rel="noopener noreferrer">Kobukiの移動処理の修正</a><br><a href="#projects/robotics-soda-task">飲み物を取ってくるロボットの構想</a></p></div>
+    </div>
+    <section class="folio-section"><h2>倉庫でのロボット制御</h2><p>iCOM技研ではUniversal Robots向けのバックエンドを開発しています。インターンで<a href="#projects/robotic-palletizing">荷積みと荷降ろしの制御</a>にも取り組んでいます。</p></section>
+    <section class="folio-section"><h2>プロジェクト型学習</h2><p>立命館大学のISSEコースで、次の5つの研究室にわたるプロジェクト型学習に参加しています。</p>
+      <dl class="folio-labs"><dt><a href="https://www.ice.ci.ritsumei.ac.jp/" target="_blank" rel="noopener noreferrer">Intelligent Computer Entertainment Lab</a></dt><dd>インタラクティブエンターテインメントとゲーム情報学。</dd><dt><a href="https://vinelab.jp/" target="_blank" rel="noopener noreferrer">Visual Information Engineering Laboratory</a></dt><dd>画像・映像処理、符号化、品質評価と知覚。</dd><dt><a href="https://rits-esoc.tech/" target="_blank" rel="noopener noreferrer">e-Society Laboratory</a></dt><dd>人を中心に考える情報通信技術の活用。</dd><dt><a href="https://dgovsys.org/" target="_blank" rel="noopener noreferrer">Digital Governance Systems Laboratory</a></dt><dd>公共サービスとデジタル行政を支えるデータシステム。</dd><dt><a href="https://affective.engineering/" target="_blank" rel="noopener noreferrer">Affective Engineering and Computer Arts Lab</a></dt><dd>人の感覚や感情を生かすシステムとインタラクティブアート。</dd></dl></section></article>
+<article id="timeline" data-story="timeline" data-title="これまでの歩み"><h2 class="folio-title" tabindex="-1">これまでの歩み</h2>
+    <dl class="folio-dates">
+      <div class="folio-period"><dt>2026年7月から</dt><dd><h2>iCOM技研での研究開発インターン</h2><p>Universal Robots向けのバックエンドソフトウェアを開発し、<a href="#projects/robotic-palletizing">パレットへの荷積みと荷降ろし</a>に取り組んでいます。</p></dd></div>
+      <div class="folio-period"><dt>2026年4月から</dt><dd><h2><a href="https://rione.org/home-league/" target="_blank" rel="noopener noreferrer">Ri-one @Home League</a></h2><p>家庭用サービスロボットの開発チームに入りました。チームはロボカップジャパンオープン2026で<a href="#awards">2つの賞</a>を受けました。</p></dd></div>
+      <div class="folio-period"><dt>2026年4月</dt><dd><h2>立命館大学</h2><p>大阪いばらきキャンパスの<a href="https://en.ritsumei.ac.jp/ise/isse/" target="_blank" rel="noopener noreferrer">情報システムサイエンス・エンジニアリングコース</a>に入学しました。2030年3月卒業予定です。</p></dd></div>
+      <div class="folio-period"><dt>2026年4月</dt><dd><h2>JASSO</h2><p>2026年4月、日本学生支援機構（JASSO）の文部科学省外国人留学生学習奨励費に採用されました。</p></dd></div>
+      <div class="folio-period"><dt>2025年10月〜12月</dt><dd><h2><a href="https://japanese.arc-academy.net/en/" target="_blank" rel="noopener noreferrer">アークアカデミー新宿校</a></h2><p>東京で日本語の集中コースを修了しました。</p></dd></div>
+      <div class="folio-period"><dt>2025年3月〜4月</dt><dd><h2>ARYADUTA</h2><p>インドネシアのARYADUTA Hotel Groupで客室清掃を担当しました。</p></dd></div>
+      <div class="folio-period"><dt>2022年7月〜2025年6月</dt><dd><h2><a href="https://www.sdh.sch.id/" target="_blank" rel="noopener noreferrer">Sekolah Dian Harapan Daan Mogot</a></h2><p>総合成績92.54/100で高校を卒業しました。生徒会では後輩の学習をサポートし、スポーツ大会の運営を手伝いました。</p></dd></div>
+    </dl>
+    <section class="folio-section"><h2>2026年の制作</h2><ul class="folio-shelf"><li><a href="#projects/marveious-style-engine">Marvelous Engine</a></li><li><a href="#projects/idx-ownership-data-pipeline">IDX Ownership Data Pipeline</a></li><li><a href="#projects/robotics-soda-task">飲み物を取ってくるロボットの構想</a></li><li><a href="#projects/pacman-processing-game">Processingの迷路ゲーム</a></li><li><a href="#projects/github-profile-readme">GitHub Profile README</a></li></ul></section></article>
+<article id="awards" data-story="awards" data-title="受賞歴と奨学金"><h2 class="folio-title" tabindex="-1">受賞歴と奨学金</h2>
+    <section class="folio-section"><h2>ロボカップジャパンオープン2026</h2><p>所属する<a href="#lab">Ri-oneの@Homeリーグチーム</a>がポスター賞を受賞し、オープンチャレンジで3位に入賞しました。</p><p><a href="https://www.ritsumei.ac.jp/sports-culture/culture/topics/detail/?id=990" target="_blank" rel="noopener noreferrer">立命館大学の大会レポート</a></p></section>
+    <section class="folio-section"><h2>JASSO奨学金</h2><p>2026年4月、日本学生支援機構（JASSO）の文部科学省外国人留学生学習奨励費に採用されました。</p></section>
+    <section class="folio-section"><h2>数学コンテスト</h2><dl class="folio-medals"><dt>Singapore Math Challenge</dt><dd>金メダル</dd><dt>AIMO Trial Round Indonesia</dt><dd>銀メダル</dd><dt>SEAMO</dt><dd>銅メダル</dd></dl></section>
+    <section class="folio-section"><h2>ICAS</h2><p>数学でCreditおよびDistinction、英語でCredit、デジタル技術でDistinctionを取得しました。</p></section></article>
+<article id="resume" data-story="resume" data-title="履歴書"><h2 class="folio-title" tabindex="-1">履歴書</h2>
+    <p class="folio-identity">Marvel Harisson · 日本・大阪<br><a href="mailto:im.marvel.harisson@gmail.com">im.marvel.harisson@gmail.com</a></p>
+    <div class="folio-pdf"><a href="/folio/Marvel-Harisson-resume.pdf" target="_blank" rel="noopener noreferrer">英語の履歴書を開く（PDF）</a><a href="/folio/Marvel-Harisson-resume.pdf" download="Marvel-Harisson-resume.pdf">PDFを保存（110 KB）</a></div>
+    <section class="folio-section"><h2>職歴・課外活動</h2>
+      <p><strong>iCOM技研での研究開発インターン</strong> 2026年7月から。Universal Robots向けのバックエンドソフトウェアを開発し、<a href="#projects/robotic-palletizing">パレットへの荷積みと荷降ろし</a>に取り組んでいます。</p>
+      <p><strong>立命館大学のロボットサークル「Ri-one」@Homeリーグ</strong> 2026年4月から。サービスロボットの開発とチームのROS 2ソフトウェアに取り組んでいます。</p>
+      <p><strong>ARYADUTA</strong> 2025年3月〜4月。インドネシアのARYADUTA Hotel Groupで客室清掃を担当しました。</p></section>
+    <section class="folio-section"><h2>学歴</h2>
+      <p><strong>立命館大学</strong> 情報理工学部 <a href="https://en.ritsumei.ac.jp/ise/isse/" target="_blank" rel="noopener noreferrer">情報システムサイエンス・エンジニアリングコース</a>。2026年4月入学、2030年3月卒業予定。GPA 4.82/5。</p>
+      <p><strong><a href="https://japanese.arc-academy.net/en/" target="_blank" rel="noopener noreferrer">アークアカデミー新宿校</a></strong> 2025年10月〜12月。東京で日本語の集中コースを修了しました。</p>
+      <p><strong><a href="https://www.sdh.sch.id/" target="_blank" rel="noopener noreferrer">Sekolah Dian Harapan Daan Mogot</a></strong> 2022年7月〜2025年6月。総合成績92.54/100で高校を卒業しました。生徒会では後輩の学習をサポートし、スポーツ大会の運営を手伝いました。</p></section>
+    <section class="folio-section"><h2>主な制作と貢献</h2><ul class="folio-shelf"><li><a href="#projects/marveious-style-engine">Marvelous Engine</a></li><li><a href="#projects/idx-ownership-data-pipeline">IDX Ownership Data Pipeline</a></li><li><a href="#projects/stockbit-mcp">Stockbit MCP</a></li><li><a href="#projects/deterministic-regression-testing">AIエージェントの回帰テスト</a></li><li><a href="#projects/pacman-processing-game">Processingの迷路ゲーム</a></li><li><a href="#projects/robotic-palletizing">不規則に積まれた箱の荷降ろしと積み付け</a></li><li><a href="#contributions">オープンソースへのプルリクエスト</a></li></ul></section>
+    <section class="folio-section"><h2>スキル</h2>
+      <p><strong>プログラミング言語</strong> Python, C++, TypeScript, JavaScript, C, Java.</p>
+      <p><strong>AI・ロボット</strong> ROS 2 Humble, PyTorch, TensorFlow, OpenCV, YOLO, scikit-learn.</p>
+      <p><strong>データ</strong> MySQL, SQLite, NumPy, Pandas.</p>
+      <p><strong>ウェブ・モバイル</strong> React, Next.js, Node.js, React Native, Flutter, HTML, CSS, Tailwind CSS, Three.js, Streamlit.</p>
+      <p><strong>開発環境</strong> Git, GitHub Actions, Docker, Netlify, WSL, VS Code, Playwright, Figma, Astah Professional.</p></section>
+    <section class="folio-section"><h2>言語・資格</h2><p>インドネシア語と英語は母語・バイリンガルレベル、日本語とマレー語は業務で限定的に使用できるレベル、中国語、ジャワ語、スンダ語は初級です。</p>
+      <p>IELTS 8.0（2023年）。Digital SAT 1480点（英語690点、数学790点）。</p><p><a href="#awards">受賞歴と奨学金</a></p></section>
+    <div class="folio-pdf"><a href="/folio/Marvel-Harisson-resume.pdf" target="_blank" rel="noopener noreferrer">英語の履歴書を開く（PDF）</a><a href="/folio/Marvel-Harisson-resume.pdf" download="Marvel-Harisson-resume.pdf">PDFを保存（110 KB）</a></div></article>
+<article id="contact" data-story="contact" data-title="連絡先"><h2 class="folio-title" tabindex="-1">連絡先</h2>
+    <div class="folio-contact">
+      <p class="folio-intro">制作物へのご質問やお仕事のご相談は、メールでご連絡ください。</p>
+      <p><a href="mailto:im.marvel.harisson@gmail.com">im.marvel.harisson@gmail.com</a></p>
+      <dl><dt>GitHub</dt><dd><a href="https://github.com/INo-xious" target="_blank" rel="noopener noreferrer">INo-xious</a></dd><dt>LinkedIn</dt><dd><a href="https://www.linkedin.com/in/marvel-harisson/" target="_blank" rel="noopener noreferrer">Marvel Harisson</a></dd></dl>
+      <p>日本の大阪を拠点に活動しています。 <time data-osaka></time></p>
+    </div></article></div></main>
+</div></body></html>

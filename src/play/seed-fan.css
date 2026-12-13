@@ -1,0 +1,60 @@
+/* The blank part of each button receives the moving paper in the scene.
+   Keep the centre of that area still while text and exits come and go. */
+@media(min-height:521px){
+ .wbp .garden-visit.picking-seeds .wbp-below{
+  gap:6px;
+  bottom:max(11px,2.9dvh,env(safe-area-inset-bottom));
+  text-shadow:0 1px 2px #122216,0 1px 5px #070e08,0 0 12px #071209;
+ }
+ .wbp .garden-visit.picking-seeds.wbp-live::after{
+  background:linear-gradient(180deg,#06130ff5 0%,#06130f69 6%,transparent 16%,transparent 69%,#06130f25 76%,#06130f49 89%,#06130feb 99%);
+ }
+ .wbp .garden-visit.picking-seeds .seeds{
+  gap:clamp(8px,2.5vw,23px);
+ }
+ .wbp .garden-visit.picking-seeds .seeds button{
+  flex-direction:column;
+  gap:4px;
+  min-width:clamp(68px,22vw,113px);
+  padding:clamp(9px,1.83dvh,23px) 4px 3px;
+  font-size:clamp(16px,4.65vw,21px);
+  font-weight:600;
+  text-decoration:none;
+ }
+ .wbp .garden-visit.picking-seeds .seeds button span{
+  display:block;
+  width:100%;
+  height:clamp(48px,9.3dvh,110px);
+  pointer-events:none;
+ }
+ .wbp .garden-visit.picking-seeds .seeds button[aria-pressed=true]::after{display:none}
+ .wbp .picking-seeds .seeds button:focus-visible{outline-offset:1px}
+}
+@media(min-height:521px) and (max-width:819px){
+ .wbp .garden-visit.picking-seeds .wbp-below{
+  bottom:max(4px,1.6dvh,env(safe-area-inset-bottom));
+  padding-bottom:48px;
+  gap:clamp(5px,.7dvh,15px);
+ }
+ .wbp .picking-seeds .wbp-below .wbp-line{font-size:clamp(16px,4.53vw,19px)}
+ .wbp .garden-visit.picking-seeds .trail{position:absolute;bottom:0;left:0}
+ .wbp .garden-visit.picking-seeds .seeds .unfound{font-weight:500}
+}
+@media(min-height:521px) and (min-width:820px){
+ .wbp .garden-visit.picking-seeds .wbp-below{
+  display:grid;grid-template-columns:auto minmax(280px,40vw);align-items:end;justify-content:space-between;
+  grid-template-rows:1fr auto;text-align:right;gap:2px 22px;
+ }
+ .wbp .picking-seeds .wbp-choices{grid-area:1 / 1 / 3 / 2}
+ .wbp .picking-seeds .wbp-line{grid-area:1 / 2;justify-self:end}
+ .wbp .picking-seeds .trail{grid-area:2 / 2;position:static}
+ .wbp .picking-seeds .trail button{padding-right:0}
+ .wbp .garden-visit.picking-seeds .seeds{gap:clamp(9px,1.5vw,34px)}
+ .wbp .garden-visit.picking-seeds .seeds button{min-width:clamp(96px,6.64vw,156px);font-size:clamp(18px,1.65vw,26px)}
+ .wbp .garden-visit.picking-seeds .seeds button span{height:clamp(48px,9dvh,126px)}
+ .wbp .garden-visit.picking-seeds .seeds .unfound{font-weight:500}
+}
+@media(max-height:520px){
+ .wbp .picking-seeds .seeds button span{display:none}
+ .wbp .picking-seeds .wbp-below{bottom:max(4px,env(safe-area-inset-bottom));gap:1px}
+}

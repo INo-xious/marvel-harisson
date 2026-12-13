@@ -1,0 +1,108 @@
+.wbp .garden-visit .pot span{
+ position:absolute;bottom:4%;left:50%;transform:translateX(-50%);
+ font:700 clamp(16px,1.45vw,21px) var(--body);color:var(--p-accent);pointer-events:none;
+ opacity:0;transition:opacity .14s
+}
+.wbp .garden-visit .pot:not([aria-disabled=true]):focus-visible span{opacity:1}
+@media(hover:hover){.wbp .garden-visit .pot:not([aria-disabled=true]):hover span{opacity:1}}
+/* Focus marks the rim in 3D. Keep the upper corners of the touch area
+   intact when someone alternates between keys and touching a petal. */
+.wbp .garden-visit .pot.wbp-touch:focus-visible{outline:none;border-radius:0}
+.wbp .garden-visit .seeds{display:flex;gap:clamp(4px,1.5vw,38px);align-items:center}
+.wbp .garden-visit .seeds button{
+ font:700 clamp(18px,1.72vw,25px)/1.12 var(--body);text-decoration:none;position:relative;
+ min-height:48px;touch-action:none;user-select:none;-webkit-user-select:none
+}
+.wbp .garden-visit .seeds button:not(.unfound):not([aria-disabled=true]){cursor:grab}
+.wbp .garden-visit .seeds button:not(.unfound):active{cursor:grabbing}
+.wbp .garden-visit .seeds button[aria-disabled=true]{cursor:wait;opacity:.54}
+.wbp .garden-visit .seeds button[aria-disabled=true]:hover{color:inherit}
+.wbp .garden-visit .seeds button[aria-pressed=true]:hover{color:var(--p-accent)}
+.wbp .garden-visit .seeds button[aria-pressed=true]::after{
+ content:'';position:absolute;bottom:1px;height:3px;inset-inline:7%;
+ border-radius:71% 12% 61% 12%;background:currentColor;transform:rotate(-1.25deg);
+}
+.wbp .garden-visit .wbp-line{color:#fff;font:500 clamp(17px,1.55vw,22px)/1.2 var(--body)}
+.wbp .garden-visit .seeds .unfound{color:#e1dbe3;font-weight:500}
+.wbp .garden-visit .trail{
+ position:absolute;right:0;bottom:0
+}
+.wbp .garden-visit .trail button{font:500 clamp(17px,1.55vw,23px)/1.08 var(--display);color:var(--p-accent)}
+.wbp .garden-visit .trail button:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:.24em;text-decoration-thickness:1px}
+.wbp .garden-visit [data-butterfly]{border-radius:50%;touch-action:pinch-zoom}
+.wbp .garden-visit:has([data-butterfly]:is(:hover,:focus-visible)) .trail button.with-guide{color:var(--p-accent)}
+.wbp .garden-visit .pot-text{position:absolute;top:40%;left:50%;transform:translateX(-50%);width:30%;text-wrap:balance}
+.wbp .garden-visit .pot-text[data-plot="0"]{left:17%}
+.wbp .garden-visit .pot-text[data-plot="2"]{left:83%}
+.wbp .garden-visit{overflow:clip}
+.wbp .garden-visit [data-loupe] .ico{width:22px;height:22px}
+.wbp .garden-visit[data-lean] [data-loupe]{color:var(--p-accent)}
+.wbp .garden-visit .wbp-above [aria-disabled=true]{opacity:.66;cursor:wait}
+.wbp .garden-visit .wbp-above [data-journal][data-pressed]{color:var(--p-accent)}
+.wbp .garden-visit [data-slide]{
+ position:absolute;z-index:3;top:calc(47% - 34px);height:68px;width:54px;
+ padding:0;color:#ffedc5;
+}
+.wbp .garden-visit [data-slide] .ico{
+ width:40px;height:40px;pointer-events:none;
+ filter:drop-shadow(0 1px 1px #271708) drop-shadow(0 0 5px #161c0b)
+}
+.wbp .garden-visit [data-slide="-1"]{left:max(7px,env(safe-area-inset-left))}
+.wbp .garden-visit [data-slide="1"]{right:max(7px,env(safe-area-inset-right))}
+.wbp .garden-visit [data-slide][aria-disabled=true]{opacity:.28;cursor:wait}
+.wbp .garden-visit[data-lean],.wbp .garden-visit[data-lean] .wbp-touch{touch-action:pinch-zoom}
+.wbp .garden-visit[data-lean]{cursor:grab}
+.wbp .garden-visit[data-lean] .pot span{display:none}
+.wbp .garden-visit[data-lean] .wbp-touch:focus-visible{
+ outline:none;box-shadow:none
+}
+.wbp .garden-visit[data-lean]:has(.wbp-touch:focus-visible) .wbp-line{
+ text-decoration:underline;text-underline-offset:.25em;color:#ffd78c
+}
+.wbp .garden-visit.looking-around,.wbp .garden-visit.looking-around .wbp-touch{cursor:grabbing}
+/* Keep both banks of tools clear of the rising swallowtail on a short
+   display. The glass stays second in keyboard and reading order. */
+@media(min-aspect-ratio:1/1) and (max-width:880px){
+ .wbp .garden-visit .wbp-above > div{flex:1;gap:5px}
+ .wbp .garden-visit [data-loupe]{margin-right:auto;margin-left:5px}
+}
+@media(min-aspect-ratio:1/1) and (max-width:695px){
+ .wbp .garden-visit .wbp-above [data-journal]{font-size:0}
+ .wbp .garden-visit .wbp-above [data-journal] .ico{width:20px;height:20px}
+}
+@media(min-aspect-ratio:1/1) and (max-width:572px){
+ .wbp .garden-visit .wbp-above [data-light]{font-size:0}
+ .wbp .garden-visit .wbp-above [data-light] .ico{width:20px;height:20px}
+}
+@media(max-width:415px){
+ .wbp .garden-visit .wbp-above > div{gap:3px}
+ .wbp .garden-visit .wbp-above button{padding-inline:5px}
+ .wbp .garden-visit [data-slide]{width:44px}
+ .wbp .garden-visit [data-slide] .ico{width:32px;height:32px}
+}
+@media(max-width:353px) and (aspect-ratio<1/1){
+ .wbp .garden-visit .wbp-above [data-journal] .ico{display:none}
+}
+@media(min-aspect-ratio:1/1) and (max-width:495px){
+ .wbp .garden-visit .wbp-above{left:max(4px,env(safe-area-inset-left));right:max(4px,env(safe-area-inset-right))}
+ .wbp .garden-visit .wbp-above > div{gap:1px}
+ .wbp .garden-visit [data-loupe]{margin-left:1px}
+ .wbp .garden-visit .wbp-above [data-exit]{font-size:0}
+ .wbp .garden-visit .wbp-above [data-exit] .ico{width:21px;height:21px}
+}
+@media(max-width:819px){
+ .wbp .garden-visit .trail{position:static}
+ .wbp .garden-visit .seeds button{font-size:clamp(17px,4.8vw,21px);padding-inline:6px}
+}
+@media(max-height:490px){
+ .wbp .garden-visit .wbp-touch[data-butterfly]:focus-visible{outline-offset:-2px}
+ .wbp .garden-visit .wbp-below{bottom:4px}
+ .wbp .garden-visit .wbp-line{font-size:15px;max-width:55vw}
+ .wbp .garden-visit .seeds button{font-size:16px;min-height:44px}
+ .wbp .garden-visit .trail{position:absolute;bottom:0}
+ .wbp .garden-visit .trail button{font-size:14px;max-width:19vw}
+ .wbp .garden-visit .pot span{display:none}
+ .wbp .garden-visit .wbp-below:has(.wbp-choices[hidden]):has(.trail:not([hidden])){flex-flow:row;align-items:center;justify-content:space-between}
+ .wbp .garden-visit .wbp-below:has(.wbp-choices[hidden]) .trail{position:static}
+ .wbp .garden-visit .wbp-below:has(.wbp-choices[hidden]) .trail button{max-width:34vw;text-wrap:balance}
+}

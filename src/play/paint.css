@@ -1,0 +1,48 @@
+.wbp .wbp-live.painting,
+.wbp .wbp-live.painting .wbp-touch {
+  touch-action: pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.wbp .wbp-live.painting .wbp-touch[data-pigment] {
+  cursor: grab;
+  border-radius: 50%;
+}
+.wbp .wbp-live.painting .wbp-touch[data-paint] {
+  cursor: crosshair;
+}
+.wbp .wbp-live.painting.brush-held,
+.wbp .wbp-live.painting.brush-held .wbp-touch {
+  cursor: grabbing !important;
+}
+.wbp .wbp-live.painting .wbp-touch:focus-visible {
+  outline: 2px solid #fff6bf;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px #30211dcc;
+}
+:root:not([data-input="keyboard"]) .wbp .wbp-live.painting .wbp-touch:focus-visible {
+  outline: 0;
+  box-shadow: none;
+}
+.wbp .wbp-live.painting::after {
+  background: linear-gradient(180deg,#040b10dd, transparent 12%, transparent 84%, #08050bd9);
+}
+.wbp .wbp-live.painting .wbp-below {
+  bottom: max(8px, env(safe-area-inset-bottom), 2.3dvh);
+}
+.wbp .wbp-live.painting .wbp-line {
+  max-width: 34em;
+}
+@media (max-width: 420px) {
+  .wbp .wbp-live.painting .wbp-above button { padding-inline: 4px; }
+  .wbp .wbp-live.painting .wbp-above > div { gap: 6px; }
+  .wbp .wbp-live.painting .wbp-line { max-width: 19em; }
+}
+@media (max-width: 360px) {
+  .wbp .wbp-live.painting .wbp-above .ico { display: none; }
+  .wbp .wbp-live.painting .wbp-above button { padding-inline: 2px; }
+}
+@media (max-height: 480px) {
+  .wbp .wbp-live.painting .wbp-above { top: max(0px, env(safe-area-inset-top)); }
+  .wbp .wbp-live.painting .wbp-below { bottom: max(4px, env(safe-area-inset-bottom)); }
+}

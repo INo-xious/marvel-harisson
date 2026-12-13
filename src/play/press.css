@@ -1,0 +1,123 @@
+.wbp .wbp-journal-layer.press-open {
+  padding: 0;
+  background: transparent;
+}
+.wbp .wbp-botany {
+  position: absolute;
+  inset: 0;
+  color: #fffdf4;
+  font-size: clamp(17px, 1.43vw, 21px);
+  text-shadow:
+    0 1px 3px #160d11,
+    0 2px 8px #160d11;
+  background: linear-gradient(#140b0c97, transparent 12%, transparent 88%, #180b07cc);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.wbp .wbp-botany button {
+  position: absolute;
+  gap: 0.42em;
+  color: inherit;
+  text-shadow: inherit;
+}
+.wbp .wbp-botany .ico {
+  width: 1.15em;
+  height: 1.15em;
+  filter: drop-shadow(0 1px 4px #311919);
+}
+.wbp .wbp-botany [data-to-book] {
+  z-index: 1;
+  top: max(8px, env(safe-area-inset-top), 2dvh);
+  left: var(--p-margin-left);
+}
+.wbp .wbp-botany [data-cutting] {
+  inset: 50% auto auto 50%;
+  width: min(91vw, 65dvh);
+  height: min(82vw, 64dvh);
+  transform: translate(-50%, -55%);
+  touch-action: none;
+  cursor: grab;
+}
+.wbp .wbp-botany [data-cutting]:active {
+  cursor: grabbing;
+}
+.wbp .wbp-botany [data-cutting][aria-disabled='true'] {
+  cursor: default;
+}
+.wbp .wbp-botany [data-cutting]:focus-visible {
+  outline: none;
+  --knee: linear-gradient(#ffe2a3, #ffe2a3);
+  background:
+    var(--knee) left top,
+    var(--knee) left top,
+    var(--knee) left bottom,
+    var(--knee) left bottom,
+    var(--knee) right top,
+    var(--knee) right top,
+    var(--knee) right bottom,
+    var(--knee) right bottom;
+  background-repeat: no-repeat;
+  background-size:
+    13px 2px,
+    2px 13px;
+  filter: drop-shadow(0 0 1px #4a260b) drop-shadow(0 1px 1px #563313);
+}
+@media (forced-colors: active) {
+  .wbp .wbp-botany [data-cutting]:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
+.wbp .wbp-botany :is([data-earlier], [data-later]) {
+  width: 44px;
+  padding: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 24px;
+}
+.wbp .wbp-botany [data-earlier] {
+  left: var(--p-margin-left);
+}
+.wbp .wbp-botany [data-later] {
+  right: var(--p-margin-right);
+}
+.wbp .wbp-botany [role='status'] {
+  position: absolute;
+  inset: auto 0 max(14px, 3dvh, env(safe-area-inset-bottom));
+  text-align: center;
+  line-height: 1.15;
+  pointer-events: none;
+}
+.wbp .wbp-botany button:is(:focus-visible, :hover) {
+  color: #ffcc82;
+}
+@media (max-aspect-ratio: 1/1) {
+  .wbp .wbp-botany :is([data-earlier], [data-later]) {
+    top: auto;
+    bottom: max(10px, 3dvh, env(safe-area-inset-bottom));
+    transform: none;
+    font-size: 21px;
+  }
+  .wbp .wbp-botany [role='status'] {
+    bottom: max(32px, calc(3dvh + 22px), calc(env(safe-area-inset-bottom) + 22px));
+    width: calc(100% - var(--p-margin-left) - var(--p-margin-right) - 108px);
+    margin-inline: auto;
+    transform: translateY(50%);
+    text-wrap: balance;
+    white-space: pre-line;
+  }
+}
+@media (max-height: 510px) {
+  .wbp .wbp-botany [data-to-book] {
+    top: env(safe-area-inset-top);
+    left: max(6px, env(safe-area-inset-left));
+  }
+}
+@media (max-height: 510px) and (aspect-ratio > 1/1) {
+  .wbp .wbp-botany {
+    --p-padding: max(5px, 1.55vw);
+  }
+  .wbp .wbp-botany [role='status'] {
+    bottom: max(4px, env(safe-area-inset-bottom));
+    font-size: 16px;
+  }
+}

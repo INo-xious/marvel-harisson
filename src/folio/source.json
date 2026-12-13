@@ -1,0 +1,270 @@
+{
+  "date": "2026-11-03",
+  "contributions": [
+    {
+      "url": "https://github.com/CLIUtils/CLI11/pull/1479",
+      "title": "fix: parse complex numbers with an exponent in the imaginary part",
+      "state": "Merged",
+      "repository": "CLIUtils/CLI11"
+    },
+    {
+      "url": "https://github.com/fmtlib/fmt/pull/4991",
+      "title": "Fix wide formatting of variant, monostate and expected",
+      "state": "Open",
+      "repository": "fmtlib/fmt"
+    },
+    {
+      "url": "https://github.com/fmtlib/fmt/pull/4992",
+      "title": "Use the locale decimal point in localized hexfloat formatting",
+      "state": "Merged",
+      "repository": "fmtlib/fmt"
+    },
+    {
+      "url": "https://github.com/fmtlib/fmt/pull/4993",
+      "title": "Fix formatting of nullptr with FMT_COMPILE and to_string",
+      "state": "Merged",
+      "repository": "fmtlib/fmt"
+    },
+    {
+      "url": "https://github.com/foxglove/mcap/pull/1855",
+      "title": "python: validate lengths inside chunk records",
+      "state": "Open",
+      "repository": "foxglove/mcap"
+    },
+    {
+      "url": "https://github.com/foxglove/mcap/pull/1856",
+      "title": "python: preserve options during sequential reader fallback",
+      "state": "Open",
+      "repository": "foxglove/mcap"
+    },
+    {
+      "url": "https://github.com/foxglove/mcap/pull/1857",
+      "title": "python: read metadata when summary indexes are absent",
+      "state": "Closed",
+      "repository": "foxglove/mcap"
+    },
+    {
+      "url": "https://github.com/foxglove/mcap/pull/1858",
+      "title": "cli: preserve unverified attachments during recovery",
+      "state": "Open",
+      "repository": "foxglove/mcap"
+    },
+    {
+      "url": "https://github.com/Gil-gil-glitch/ros2_crane_plus_ws/pull/3",
+      "title": "Define initial pose and modify approach pose",
+      "state": "Merged",
+      "repository": "Gil-gil-glitch/ros2_crane_plus_ws"
+    },
+    {
+      "url": "https://github.com/Gil-gil-glitch/ros2_crane_plus_ws/pull/6",
+      "title": "Add buttons for placing can left/right and catapulting",
+      "state": "Merged",
+      "repository": "Gil-gil-glitch/ros2_crane_plus_ws"
+    },
+    {
+      "url": "https://github.com/hgrecco/pint/pull/2499",
+      "title": "Raise UndefinedUnitError from Quantity properties with undefined references",
+      "state": "Merged",
+      "repository": "hgrecco/pint"
+    },
+    {
+      "url": "https://github.com/hgrecco/pint/pull/2500",
+      "title": "Fix context relations using [] when no unit is defined as = []",
+      "state": "Merged",
+      "repository": "hgrecco/pint"
+    },
+    {
+      "url": "https://github.com/kornia/kornia/pull/5092",
+      "title": "fix(geometry): accept path-like filenames in PLY point-cloud I/O",
+      "state": "Merged",
+      "repository": "kornia/kornia"
+    },
+    {
+      "url": "https://github.com/mikedh/trimesh/pull/2630",
+      "title": "Export uncolored point clouds to XYZ",
+      "state": "Merged",
+      "repository": "mikedh/trimesh"
+    },
+    {
+      "url": "https://github.com/optuna/optuna/pull/6880",
+      "title": "Avoid phantom metadata in `upload_artifact` for missing sources",
+      "state": "Merged",
+      "repository": "optuna/optuna"
+    },
+    {
+      "url": "https://github.com/optuna/optuna/pull/6881",
+      "title": "Avoid all-NaN warnings in `PatientPruner`",
+      "state": "Closed",
+      "repository": "optuna/optuna"
+    },
+    {
+      "url": "https://github.com/python-poetry/tomlkit/pull/659",
+      "title": "Keep a space after the comma when inserting at the front of an array",
+      "state": "Open",
+      "repository": "python-poetry/tomlkit"
+    },
+    {
+      "url": "https://github.com/python-poetry/tomlkit/pull/660",
+      "title": "Compare Bool items by value",
+      "state": "Merged",
+      "repository": "python-poetry/tomlkit"
+    },
+    {
+      "url": "https://github.com/Rione-at-Home/ros2_crane_and_turtle_ws/pull/2",
+      "title": "Fixed Kobuki Base Movement",
+      "state": "Merged",
+      "repository": "Rione-at-Home/ros2_crane_and_turtle_ws"
+    },
+    {
+      "url": "https://github.com/roboflow/rf-detr/pull/1569",
+      "title": "fix(keypoints): preserve identities across repeated horizontal flips",
+      "state": "Merged",
+      "repository": "roboflow/rf-detr"
+    },
+    {
+      "url": "https://github.com/roboflow/rf-detr/pull/1570",
+      "title": "fix(datasets): recognize existing YAML-resolved YOLO layouts",
+      "state": "Merged",
+      "repository": "roboflow/rf-detr"
+    },
+    {
+      "url": "https://github.com/roboflow/rf-detr/pull/1571",
+      "title": "fix(datasets): normalize YOLO class IDs across class-name entry points",
+      "state": "Merged",
+      "repository": "roboflow/rf-detr"
+    },
+    {
+      "url": "https://github.com/roboflow/supervision/pull/2639",
+      "title": "fix(key_points): preserve empty-joint skeletons during NMS",
+      "state": "Merged",
+      "repository": "roboflow/supervision"
+    },
+    {
+      "url": "https://github.com/roboflow/supervision/pull/2640",
+      "title": "fix(dataset): preserve `LabelMe` instance grouping",
+      "state": "Merged",
+      "repository": "roboflow/supervision"
+    },
+    {
+      "url": "https://github.com/roboflow/supervision/pull/2641",
+      "title": "fix(dataset): export annotations for in-memory grayscale images",
+      "state": "Merged",
+      "repository": "roboflow/supervision"
+    },
+    {
+      "url": "https://github.com/RobotecAI/rai/pull/876",
+      "title": "fix(whoami): convert retrieval scores to float",
+      "state": "Merged",
+      "repository": "RobotecAI/rai"
+    },
+    {
+      "url": "https://github.com/stack-of-tasks/pinocchio/pull/2959",
+      "title": "Preserve frame types when resolving frames in buildReducedModel",
+      "state": "Open",
+      "repository": "stack-of-tasks/pinocchio"
+    },
+    {
+      "url": "https://github.com/stack-of-tasks/pinocchio/pull/2960",
+      "title": "Guard model reduction when a locked joint frame cannot be found",
+      "state": "Merged",
+      "repository": "stack-of-tasks/pinocchio"
+    },
+    {
+      "url": "https://github.com/stack-of-tasks/pinocchio/pull/2961",
+      "title": "Fix MJCF body-based connect anchor coordinates",
+      "state": "Open",
+      "repository": "stack-of-tasks/pinocchio"
+    },
+    {
+      "url": "https://github.com/urfave/cli/pull/2480",
+      "title": "fix: don't suggest hidden flags or commands",
+      "state": "Merged",
+      "repository": "urfave/cli"
+    },
+    {
+      "url": "https://github.com/urfave/cli/pull/2481",
+      "title": "fix: suggest flags the parser accepts for the command",
+      "state": "Merged",
+      "repository": "urfave/cli"
+    }
+  ],
+  "labs": [
+    {
+      "name": "Intelligent Computer Entertainment Lab",
+      "shortName": "ICE Lab",
+      "url": "https://www.ice.ci.ritsumei.ac.jp/"
+    },
+    {
+      "name": "Visual Information Engineering Laboratory",
+      "shortName": "VINE Lab",
+      "url": "https://vinelab.jp/"
+    },
+    {
+      "name": "e-Society Laboratory",
+      "shortName": "ICT for Human Enhancement",
+      "url": "https://rits-esoc.tech/"
+    },
+    {
+      "name": "Digital Governance Systems Laboratory",
+      "shortName": "DGS Lab",
+      "url": "https://dgovsys.org/"
+    },
+    {
+      "name": "Affective Engineering and Computer Arts Lab",
+      "shortName": "AECAL",
+      "url": "https://affective.engineering/"
+    }
+  ],
+  "contacts": {
+    "github": "https://github.com/INo-xious",
+    "linkedin": "https://www.linkedin.com/in/marvel-harisson/",
+    "email": "mailto:im.marvel.harisson@gmail.com"
+  },
+  "projects": [
+    {
+      "slug": "marveious-style-engine",
+      "title": "Marvelous Engine",
+      "url": "https://github.com/INo-xious/marvelous-engine"
+    },
+    {
+      "slug": "idx-ownership-data-pipeline",
+      "title": "IDX Ownership Data Pipeline",
+      "url": "https://github.com/INo-xious/idx-ownership-data-pipeline"
+    },
+    {
+      "slug": "robotics-soda-task",
+      "title": "Robotics Soda Task Concept",
+      "url": "https://github.com/Gil-gil-glitch/ros2_crane_plus_ws/tree/main"
+    },
+    {
+      "slug": "pacman-processing-game",
+      "title": "Pac-Man Processing Game",
+      "url": "https://github.com/INo-xious/packman-game-ai-agent"
+    },
+    {
+      "slug": "github-profile-readme",
+      "title": "GitHub Profile README",
+      "url": "https://github.com/INo-xious/INo-xious"
+    },
+    {
+      "slug": "stockbit-mcp",
+      "title": "Stockbit MCP",
+      "url": "https://github.com/INo-xious/stockbit-mcp"
+    },
+    {
+      "slug": "deterministic-regression-testing",
+      "title": "Deterministic Regression Testing",
+      "url": "https://github.com/INo-xious/deterministic-regression-testing"
+    },
+    {
+      "slug": "robotic-palletizing",
+      "title": "Random Depalletizing / Palletizing",
+      "url": null
+    },
+    {
+      "slug": "ritsumeikan-coursework",
+      "title": "Ritsumeikan University Coursework",
+      "url": "https://github.com/INo-xious/ritsumeikanuniv-homework"
+    }
+  ]
+}

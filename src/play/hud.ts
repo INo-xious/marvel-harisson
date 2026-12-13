@@ -1,0 +1,28 @@
+import { find, type PlayContext } from './context'
+import { glyph } from '../ui/glyphs'
+import './hud.css'
+
+// Only the two exits persist. World meshes carry all spatial interaction.
+export function hands(ctx: PlayContext, title: string, tools = '') {
+  const { stage } = ctx
+  stage.classList.add('wbp-live')
+  stage.setAttribute('role', 'group')
+  stage.setAttribute('aria-label', title)
+  const top = document.createElement('div')
+  top.className = 'wbp-above'
+  top.innerHTML = `<button type="button" data-exit aria-label="Leave activity">${glyph('return')}Leave</button>
+     <div>${tools}<button type="button" data-journal aria-label="Field journal" aria-keyshortcuts="J">${glyph('journal')}Journal</button></div>`
+  find(top, '[data-exit]').onclick = ctx.close
+  find(top, '[data-journal]').onclick = ctx.journal
+  const bottom = document.createElement('div')
+  bottom.className = 'wbp-below'
+  const line = document.createElement('p')
+  line.setAttribute('role', 'status')
+  line.setAttribute('aria-atomic', 'true')
+  line.className = 'wbp-line'
+  const actions = document.createElement('div')
+  actions.className = 'wbp-choices'
+  bottom.append(line, actions)
+  stage.append(top, bottom)
+  return { top, bottom, line, actions }
+}

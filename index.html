@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#132d2a">
+<meta name="description" content="Visit Willow Brook, an interactive portfolio by Marvel Harisson. Browse software, robotics and open source work, or explore the village by the river.">
+<title>Willow Brook · Marvel Harisson</title>
+<link rel="canonical" href="https://marvelharisson.com/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://marvelharisson.com/">
+<meta property="og:title" content="Willow Brook · Marvel Harisson">
+<meta property="og:description" content="Walk through a village by the river and explore my software, robotics and open source work.">
+<meta property="og:image" content="https://marvelharisson.com/lantern-bridge.jpg">
+<meta property="og:image:width" content="1440">
+<meta property="og:image:height" content="900">
+<meta property="og:image:alt" content="Lantern Bridge, the garden library and the copper observatory above the brook.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/mark.svg">
+</head>
+<body>
+<div id="world" data-status="starting">
+ <canvas id="landscape" tabindex="0" aria-label="Willow Brook. Scroll, swipe, or use the arrow keys to go one stop at a time. Use W A S D to walk freely. M opens the map."></canvas>
+ <div id="vignette" aria-hidden="true"></div>
+ <div id="veil" aria-hidden="true"></div>
+ <header class="mast">
+  <a class="brand" href="#about" aria-label="About Marvel Harisson"><span>Marvel Harisson</span></a>
+  <nav aria-label="Portfolio">
+   <a href="#projects">Projects</a><a href="#resume">Résumé</a><a href="#contact">Contact</a>
+  </nav>
+ </header>
+ <div id="pins" role="group" aria-label="Places in view"></div>
+ <section id="welcome" aria-label="Welcome" hidden>
+   <h1><img src="/lettering/wordmark.svg" width="534" height="311" alt="Willow Brook"></h1>
+   <div class="title-list">
+    <button data-do="forward">Walk with me</button>
+    <button data-do="free">Explore freely</button>
+    <a href="#about" aria-label="View portfolio, skip the journey">View portfolio</a>
+   </div>
+ </section>
+ <section id="stop" aria-live="polite" aria-atomic="true" hidden></section>
+ <div id="tools" role="group" aria-label="Village tools">
+   <button aria-label="Village map" title="Village map · M" data-do="map"><span data-icon="map"></span><b>Map</b></button>
+   <button aria-label="Field journal" title="Field journal · J" data-do="journal"><span data-icon="journal"></span><b>Journal</b></button>
+   <button aria-label="Sound" aria-pressed="false" id="sound" title="Sound" data-do="sound"></button>
+   <button aria-label="Visit settings" id="settings" title="Time, quality and controls" data-do="settings"><span data-icon="sun"></span></button>
+ </div>
+ <div class="guide-tip" id="hint" hidden><span class="wheel-tip">Scroll</span><span class="swipe-tip">Swipe up</span> <span class="destination">to the bridge</span></div>
+ <div id="route" hidden>
+  <button title="Previous stop" aria-label="Previous stop" data-do="back"><span data-icon="prev"></span></button>
+
+  <button title="Next stop" aria-label="Next stop" data-do="forward"><span id="next-label"></span><span data-icon="next"></span></button>
+ </div>
+ <div id="travelMode" hidden></div>
+ <div id="walkpad" hidden><div></div></div>
+ <section id="loading" role="status"><img src="/lettering/wordmark.svg" width="192" alt="Willow Brook"><span>Opening the path…</span></section>
+ <aside id="notice" role="status" hidden></aside>
+ <div class="visually-hidden" id="report" role="status" aria-live="polite"></div>
+ <noscript><style>#world>:not(noscript){display:none!important}#world{background:#fff6e3;color:#243c38;overflow:auto;padding:clamp(20px,7vw,98px);font:19px/1.54 Georgia}#world p{max-width:33em}#world a:link,#world a:visited{font:inherit;display:inline;color:#164e41;text-decoration:underline;text-shadow:none}</style>
+ <main><h1>Marvel Harisson</h1><p>Software, data engineering and robotics in Osaka, Japan.</p>
+ <p><a href="/folio/index.html">Read my projects and timeline</a> · <a href="/folio/Marvel-Harisson-resume.pdf">Résumé PDF</a> · <a href="mailto:im.marvel.harisson@gmail.com">Contact</a></p></main>
+ </noscript>
+</div>
+<div id="overlay" hidden role="dialog" aria-modal="true" tabindex="-1"></div>
+<script type="module" src="/src/entry.ts"></script>
+</body>
+</html>

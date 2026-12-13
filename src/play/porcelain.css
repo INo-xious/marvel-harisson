@@ -1,0 +1,37 @@
+.wbp .wbp-live .porcelain:is(:enabled, :enabled:active, :focus-visible) {
+  touch-action: none;
+  border-radius: 0;
+  outline: 0;
+}
+.wbp .wbp-live .porcelain svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  stroke: var(--p-accent);
+  fill: none;
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 1px #211008);
+}
+.wbp .wbp-live .porcelain:focus-visible svg {
+  opacity: 1;
+}
+.wbp .wbp-live .porcelain[data-pour] {
+  cursor: grab;
+}
+.wbp .wbp-live[data-lifted],
+.wbp .wbp-live[data-lifted] [data-pour] {
+  cursor: grabbing;
+}
+.wbp .wbp-live[data-lifted] [data-pour] svg {
+  opacity: 0;
+}
+@media (forced-colors: active) {
+  .wbp .wbp-live .porcelain:focus-visible svg {
+    forced-color-adjust: none;
+    stroke: Highlight;
+  }
+}

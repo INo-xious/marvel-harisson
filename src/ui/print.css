@@ -1,0 +1,51 @@
+@media print {
+ @page { margin: 17mm 16mm }
+ html:has(#overlay .folio),body:has(#overlay .folio),#overlay.reading:has(.folio) {
+  position:static;
+  display:block;
+  height:auto;
+  width:auto;
+  overflow:visible;
+  background:white;
+  color:#162634;
+ }
+ body:has(#overlay .folio) #world,
+ #overlay .folio-view,#overlay .folio-spine,#overlay .folio-index img,#overlay .folio-back,
+ #overlay .folio-inline,#overlay [data-pr-tools],#overlay .folio-pdf,
+ #overlay [href="#chess"],#overlay [href="#workbench"] {display:none}
+ #overlay .folio,#overlay .folio-sheet,#overlay .folio-reading,#overlay .folio-pages {
+  display:block;
+  position:static;
+  overflow:visible;
+  margin:0;
+  padding:0;
+  width:100%;
+  height:auto;
+  background:white;
+  color:#15212e;
+  font:500 11pt/1.36 var(--body);
+ }
+ #overlay .folio :is(h1,h2,h3,time,dt) {break-after:avoid}
+ #overlay .folio h1 {font-size:29pt;margin:0 0 .45em}
+ #overlay .folio h2 {font-size:16pt}
+ #overlay .folio :is(figure,li,.folio-period,dd) {break-inside:avoid}
+ #overlay .folio :is(.folio-section,.folio-pr){margin-top:1.6em}
+ #overlay .folio :is(p,dd) {widows:2;orphans:2;max-width:none}
+ #overlay .folio a {text-decoration:none;color:inherit}
+ #overlay .folio-pages :is(.folio-detail,.folio-lab,.folio-index){display:block}
+ #overlay .folio .folio-detail figure{margin:5mm 0;max-width:115mm}
+ #overlay .folio .folio-detail img{max-height:83mm}
+ #overlay .folio .folio-shelf{display:grid;grid-template-columns:1fr 1fr;gap:3pt 12pt}
+ #overlay .folio .folio-shelf a,#overlay .folio-pr li>a{min-height:0}
+ #overlay .folio .folio-pr{margin-top:12pt}
+ #overlay .folio .folio-pr li>a{padding:4pt 0}
+ #overlay .folio .folio-pr li>a span{text-decoration:none}
+ #overlay .folio [data-story="resume"]{font:500 10.6pt/1.33 var(--body)}
+ #overlay .folio [data-story="resume"] h1{font-size:23pt;margin-bottom:.25em}
+ #overlay .folio [data-story="resume"] h2{font-size:14pt;margin-bottom:.38em}
+ #overlay .folio [data-story="resume"] p+p{margin-top:.39em}
+ #overlay .folio [data-story="resume"] .folio-section{margin-top:1em;max-width:100%}
+ #overlay .folio [data-story="resume"] .folio-section strong{display:inline}
+ #overlay .folio [data-story="resume"] .folio-section strong::after{content:" "}
+ #overlay .folio [data-story="timeline"] .folio-period+.folio-period{margin-top:1.3em}
+}

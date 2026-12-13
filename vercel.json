@@ -1,0 +1,85 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "npx --yes pnpm@11.8.0 install --frozen-lockfile",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "redirects": [
+    {
+      "source": "/about",
+      "destination": "/#about",
+      "permanent": false
+    },
+    {
+      "source": "/projects",
+      "destination": "/#projects",
+      "permanent": false
+    },
+    {
+      "source": "/contributions",
+      "destination": "/#contributions",
+      "permanent": false
+    },
+    {
+      "source": "/lab",
+      "destination": "/#lab",
+      "permanent": false
+    },
+    {
+      "source": "/timeline",
+      "destination": "/#timeline",
+      "permanent": false
+    },
+    {
+      "source": "/awards",
+      "destination": "/#awards",
+      "permanent": false
+    },
+    {
+      "source": "/resume",
+      "destination": "/#resume",
+      "permanent": false
+    },
+    {
+      "source": "/contact",
+      "destination": "/#contact",
+      "permanent": false
+    },
+    {
+      "source": "/projects/marvel-harisson",
+      "destination": "/#projects",
+      "permanent": false
+    },
+    {
+      "source": "/projects/:slug",
+      "destination": "/#projects/:slug",
+      "permanent": false
+    },
+    {
+      "source": "/brush-study.html",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/assets/documents/Marvel-Harisson-resume.pdf",
+      "destination": "/folio/Marvel-Harisson-resume.pdf",
+      "permanent": false
+    },
+    {
+      "source": "/favicon.ico",
+      "destination": "/mark.svg",
+      "permanent": false
+    }
+  ],
+  "headers": [
+    {
+      "source": "/assets/:file*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    }
+  ]
+}

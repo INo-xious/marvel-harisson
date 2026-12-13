@@ -1,0 +1,80 @@
+.wbp .wbp-journal-layer.underwater {
+  background: transparent;
+  padding: 0;
+}
+.wbp .wbp-pool {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: max(12px, env(safe-area-inset-top), 2dvh) var(--p-margin-right)
+    max(20px, env(safe-area-inset-bottom), 4dvh) var(--p-margin-left);
+  color: #fffdf5;
+  background: linear-gradient(180deg, #0213209e, transparent 16%, transparent 70%, #031623ae);
+  text-shadow:
+    0 1px 3px #141c23,
+    0 1px 12px #051821;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.wbp .wbp-pool header,
+.wbp .wbp-pool-index > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.wbp .wbp-pool header {
+  font-size: clamp(16px, 1.4vw, 20px);
+}
+.wbp .wbp-pool button {
+  gap: 0.38em;
+  text-shadow: inherit;
+  color: inherit;
+}
+.wbp .wbp-pool .ico {
+  width: 1.18em;
+  height: 1.18em;
+  filter: drop-shadow(0 2px 3px #06172185);
+}
+.wbp .wbp-pool button:is(:hover, :focus-visible) {
+  color: #ffca73;
+}
+.wbp .wbp-pool [data-fin] {
+  touch-action: none;
+  cursor: grab;
+}
+.wbp .wbp-pool [data-fin]:active {
+  cursor: grabbing;
+}
+.wbp .wbp-pool [data-fin]:focus-visible {
+  outline-style: dashed;
+  outline-width: 1px;
+  outline-offset: -2px;
+}
+.wbp .wbp-pool-index > div {
+  justify-content: center;
+  gap: clamp(6px, 2vw, 36px);
+}
+.wbp .wbp-pool-index button {
+  font-size: 25px;
+}
+.wbp .wbp-pool h2 {
+  font: 500 clamp(31px, 3.4vw, 60px)/1.08 var(--display);
+}
+.wbp .wbp-pool-index p {
+  text-align: center;
+  margin-top: 0.52em;
+  font-size: clamp(16px, 1.36vw, 20px);
+  text-wrap: balance;
+}
+@media (max-height: 510px) {
+  .wbp .wbp-pool {
+    padding-block: max(3px, env(safe-area-inset-top)) max(7px, env(safe-area-inset-bottom));
+  }
+  .wbp .wbp-pool h2 {
+    font-size: 25px;
+  }
+  .wbp .wbp-pool-index p {
+    display: none;
+  }
+}

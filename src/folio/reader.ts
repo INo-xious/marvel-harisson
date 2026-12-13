@@ -1,0 +1,318 @@
+import {book,exitLabel,languageLabel,indexLabel,nav,pageBody,type Language} from './content'
+import type {Actions} from './index'
+import {glyph,type Icon} from '../ui/glyphs'
+import {exposure,framing,study} from './framing'
+import './reader.css'
+
+const languageKey='willow.brook.reader.language'
+let language:Language='en'
+try{if(localStorage.getItem(languageKey)==='ja')language='ja'}catch{/* Use the current visit. */}
+
+function osaka(view:HTMLElement){
+  const clock=view.querySelector<HTMLTimeElement>('[data-osaka]')
+  if(!clock)return
+  const format=new Intl.DateTimeFormat(language==='ja'?'ja-JP':'en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Asia/Tokyo'})
+  const now=new Date()
+  clock.dateTime=now.toISOString()
+  clock.textContent=language==='ja'?'現地時刻は'+format.format(now)+'です。':'It’s '+format.format(now)+' here.'
+}
+function prepareIndex(root:HTMLElement,previous:[string,string]|undefined,point:()=>void){
+  const controls=root.querySelector<HTMLElement>('[data-pr-tools]')
+  if(!controls)return
+  controls.hidden=false
+  const input=controls.querySelector('input')!
+  const filter=controls.querySelector('select')!
+  const results=controls.querySelector('p')!
+  const groups=[...root.querySelectorAll<HTMLElement>('.folio-pr')]
+  if(previous)[input.value,filter.value]=previous
+  const update=()=>{
+    const query=input.value.trim().toLocaleLowerCase()
+    let count=0
+    for(const group of groups){
+      let visible=false
+      const project=group.querySelector('h2')!.textContent!.toLocaleLowerCase()
+      for(const entry of group.querySelectorAll('li')){
+        const words=project+' '+entry.textContent?.toLocaleLowerCase()
+        entry.hidden=!!(filter.value && entry.dataset.pr!==filter.value)||!query.split(/\s+/).every(token=>words.includes(token))
+        if(!entry.hidden){visible=true;count++}
+      }
+      group.hidden=!visible
+    }
+    point()
+    results.textContent=language==='ja'?count+'件':count===1?'1 pull request':count+' pull requests'
+  }
+  input.oninput=filter.onchange=update
+  input.onkeydown=e=>{
+    if(e.key!=='Escape'||e.defaultPrevented||e.isComposing||e.keyCode===229||!input.value||e.metaKey||e.ctrlKey||e.altKey)return
+    e.preventDefault()
+    input.value=''
+    update()
+  }
+  update()
+}
+
+// Each model leads to its own activity. Case studies on the library
+// desk without a working model turn to the next title in the index.
+function objectAt(page:string){
+ if(!page.startsWith('projects/'))return page
+ if(page==='projects/marveious-style-engine')return 'chess'
+ if(page==='projects/robotics-soda-task'||page==='projects/robotic-palletizing')return 'lab'
+ return 'next'
+}
+// Direct visits may have text for several seconds before the room arrives.
+// Use the first frame of the same model, centred on the same optical axis.
+// Changing articles inside the running village needs no extra request.
+function firstFrame(view:HTMLElement){
+  if(!view.hasAttribute('data-arrival')||view.dataset.live||view.hasAttribute('data-still'))return
+  const panel=view.querySelector<HTMLElement>('.folio-view')!
+  const page=view.dataset.page!,place=study(page),model=objectAt(page)
+  const reduced=document.documentElement.dataset.motion==='reduced'
+  const book=model==='projects'||model==='next'||model==='contributions'
+  let name=book?'projects':model
+  if(reduced&&(book||model==='contact'))name=(model==='next'?'projects':model)+'-still'
+  if(book&&view.lang==='ja')name+='-ja'
+  const area=panel.getBoundingClientRect()
+  const {span,cx,cy}=framing(place,area)
+  const scale=place.height/(span*exposure.unit)
+  const halfHeight=exposure.height*scale/2
+  const halfWidth=exposure.width*scale/2
+  view.style.setProperty('--exposure','url("/first-frames/'+name+'.webp")')
+  view.style.backgroundSize=2*halfWidth+'px auto'
+  view.style.backgroundPosition=(cx-halfWidth)+'px '+(cy-halfHeight)+'px'
+}
+function objectAction(page:string) {
+ const jp=language==='ja'
+ const actions: Record<string,[Icon,string,string]> = {
+  contact:['letter','Copy email address','メールアドレスをコピー'],
+  projects:['gear','Try the arm','アームを動かす'],
+  about:['cat','Stoke the fire','火をおこす'],
+  awards:['star','Examine the medals','メダルを見る'],
+  resume:['compass','Turn the globe','天球儀を回す'],
+  contributions:['journal','Filter by status','状態で絞り込む'],
+  timeline:['leaf','Whistle','口笛を吹く'],
+  lab:['gear','Try the arm','アームを動かす'],
+  chess:['chess','Play chess','チェスを指す'],
+  next:['journal','Next project','次のプロジェクト']
+ }
+ const [mark,en,ja]=actions[objectAt(page)]
+ const label=jp?ja:en
+ return `<button class="folio-object" type="button"><span>${glyph(mark)}<span data-action-name aria-live="polite">${label}</span></span></button>`
+}
+
+export function mountFolio(host:HTMLElement,page:string,{navigate,close,touch,point}:Actions){
+  const view=document.createElement('div')
+  view.className='folio'
+  const resize=()=>firstFrame(view)
+  if(document.querySelector('#world[data-status="starting"]')){
+    view.dataset.arrival=''
+    window.addEventListener('resize',resize)
+  }
+  let clock=0
+  // Portrait → landscape can leave a keyboard user on a line below
+  // the fold even though the browser still reports that link as focused.
+  const observer=new ResizeObserver(()=>{
+    const active=document.activeElement
+    if(!(active instanceof HTMLElement)||!view.contains(active)||!active.matches('a,button,input,select'))return
+    const parent=active.closest('.folio-reading,nav')
+    if(!parent)return
+    const clip=parent.getBoundingClientRect(),box=active.getBoundingClientRect()
+    if(box.height>0&&(box.top<clip.top||box.bottom>clip.bottom))active.scrollIntoView({block:'nearest'})
+  })
+  function render(){
+    const marked=view.querySelector<HTMLElement>('[data-previewed]')?.dataset.project
+    const search=view.querySelector<HTMLInputElement>('[data-pr-tools] input')
+    const previous:[string,string]|undefined=search?[search.value,view.querySelector<HTMLSelectElement>('[data-pr-tools] select')!.value]:undefined
+    const stories=book(language)
+    const story=stories.get(page)??(page.startsWith('projects/')?stories.get('projects')!:stories.get('about')!)
+    const route=story.id.split('/')[0]
+    const label=indexLabel(language)
+    const menu=nav(language).map(([id,name])=>
+      `<a href="#${id}" ${id===route?'aria-current="page"':''}>${name}</a>`).join('')
+    view.lang=language
+    document.title=story.title==='Marvel Harisson'?story.title:story.title+' · Marvel Harisson'
+    host.lang=language
+    host.setAttribute('aria-label',story.title)
+    view.classList.remove('folio-open')
+    view.dataset.page=story.id
+    view.innerHTML=`<div class="folio-view">
+        <button type="button" class="folio-exit">${glyph('return')}${exitLabel(language)}</button>
+        ${objectAction(story.id)}
+      </div>
+      <div class="folio-sheet">
+      <header class="folio-spine">
+        <button type="button" class="folio-toggle" aria-controls="folio-contents" aria-expanded="false">${label}${glyph("next")}</button>
+        <nav id="folio-contents" aria-label="${label}">${menu}</nav>
+        <a href="/folio/${language==='en'?'ja':'index'}.html#${story.id}" class="folio-language" lang="${language==='en'?'ja':'en'}">${languageLabel(language)}</a>
+      </header>
+      <main class="folio-reading" data-reading-scroll>
+        <div class="folio-pages">${pageBody(story,language)}</div>
+      </main></div>`
+    const toggle=view.querySelector<HTMLButtonElement>('.folio-toggle')!
+    const reading=view.querySelector<HTMLElement>('[data-reading-scroll]')!
+    const action=view.querySelector<HTMLButtonElement>('.folio-object')!
+    const model=objectAt(story.id)
+    const next=model==='next'?reading.querySelector<HTMLAnchorElement>('.folio-inline a:last-child'):null
+    if(next)action.querySelector<HTMLElement>('[data-action-name]')!.textContent=next.textContent
+    action.onclick=async event=>{
+      if(story.id==='contact'){
+        const address=view.querySelector<HTMLAnchorElement>('[href^="mailto:"]')!
+        const output=action.querySelector<HTMLElement>('[data-action-name]')!
+        touch()
+        try{
+          await navigator.clipboard.writeText(address.textContent!)
+          output.textContent=language==='ja'?'コピーしました':'Address copied'
+        }catch{
+          address.focus()
+          const selection=window.getSelection()
+          selection?.selectAllChildren(address)
+          output.textContent=language==='ja'?'アドレスを選択しました':'Address selected'
+        }
+      }else if(model==='contributions'){
+        const filter=reading.querySelector<HTMLSelectElement>('[data-pr-tools] select')!
+        const row=touch(event)
+        if(row)filter.value=filter.value===row?'':row
+        else filter.selectedIndex=(filter.selectedIndex+1)%filter.length
+        filter.dispatchEvent(new Event('change',{bubbles:true}))
+        reading.scrollTop=0
+      }else if(model==='chess')navigate('chess')
+      else if(model==='lab'||model==='projects')navigate('workbench')
+      else if(next)next.click()
+      else touch()
+    }
+    if(story.id==='awards'){
+      const put=document.createElement('button')
+      put.className='folio-put-back'
+      put.type='button'
+      put.hidden=true
+      put.innerHTML=glyph('wider')+(language==='ja'?'棚に戻す':'Put back')
+      action.after(put)
+      for(const [i,label] of reading.querySelectorAll('.folio-medals dt').entries()){
+        const link=document.createElement('button')
+        link.type='button'
+        link.disabled=!view.dataset.live
+        link.dataset.prize=String(i)
+        link.setAttribute('aria-pressed','false')
+        link.textContent=label.textContent
+        label.replaceChildren(link)
+      }
+    }
+    observer.disconnect()
+    observer.observe(reading)
+    observer.observe(view.querySelector('nav')!)
+    const column=reading.querySelector<HTMLElement>('.folio-detail > div')
+    if(column){
+      const author=document.createElement('a')
+      author.href='#about'
+      author.textContent='Marvel Harisson'
+      const year=column.querySelector('time')
+      const byline=document.createElement('div')
+      byline.append(author)
+      if(year)byline.append(' · ',year)
+      else byline.style.marginBottom='.8em'
+      column.prepend(byline)
+    }
+    // A dynamic article has at most one lead photograph. Start its decode with
+    // the article, including after replacing the old text on a history change.
+    const lead=reading.querySelector<HTMLImageElement>('.folio-photo img')
+    if(lead)lead.loading='eager'
+    // Optional live demonstrations are offered only in the interactive edition.
+    const chess=story.id==='projects/marveious-style-engine'
+    if(chess||story.id==='projects/robotics-soda-task'){
+      const demo=document.createElement('p')
+      const action=document.createElement('a')
+      const jp=language==='ja'
+      action.href=chess?'#chess':'#workbench'
+      if(!chess)demo.append(jp?'水車小屋には、星をつかむ小さなアームの模型があります。':'In Willow Brook, a miniature arm at the mill picks up a brass star. ')
+      action.textContent=chess?(jp?'図書館でチェスを指す（英語）':'Play at the library table'):(jp?'模型を動かす（英語）':'Try the model')
+      const intro=reading.querySelector('.folio-detail .folio-intro')!
+      if(chess){
+        reading.querySelector('figcaption')?.append(jp?' 選択して画像を拡大できます。':' Select the image to enlarge it.')
+        // Move the note about the local executable beside the working table.
+        const note=reading.querySelector('.folio-detail > div > p:nth-last-child(2)')
+        if(note){intro.after(note);note.append(' ',action)}
+        else{demo.append(action);intro.after(demo)}
+      }else{demo.append(action);intro.nextElementSibling?.after(demo)}
+    }
+    if(page!==story.id){
+      const missing=document.createElement('p')
+      missing.setAttribute('role','status')
+      missing.className='folio-missing'
+      missing.textContent=language==='ja'?'お探しのプロジェクトは見つかりません。以下の一覧から選んでください。':'I couldn’t find that project. Here’s the full list.'
+      reading.querySelector('h1')!.after(missing)
+    }
+    const expanded=(open:boolean,focus=false)=>{
+      toggle.setAttribute('aria-expanded',String(open))
+      view.classList.toggle('folio-open',open)
+      reading.inert=open
+      action.inert=open
+      if(story.id==='contact')point()
+      if(focus)toggle.focus({preventScroll:true})
+    }
+    toggle.onclick=()=>expanded(!reading.inert)
+    view.querySelector<HTMLButtonElement>('.folio-exit')!.onclick=close
+    view.querySelector<HTMLAnchorElement>('.folio-language')!.onclick=e=>{
+      if(e.defaultPrevented||e.button!==0||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return
+      e.preventDefault()
+      language=language==='en'?'ja':'en'
+      try{localStorage.setItem(languageKey,language)}catch{/* In-memory preference still works. */}
+      render()
+    }
+    view.onkeydown=e=>{
+      if(reading.inert&&!e.isComposing&&e.keyCode!==229&&e.key==='Escape'){e.preventDefault();expanded(false,true)}
+    }
+    view.onclick=e=>{
+      if(e.defaultPrevented||e.button!==0||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return
+      if(reading.inert&&!(e.target as Element).closest('.folio-spine,.folio-exit')){expanded(false,true);return}
+      const a=(e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]')
+      if(!a||a.target||a.hasAttribute('download'))return
+      const id=a.hash.slice(1)
+      a.focus({preventScroll:true})
+      if(!stories.has(id))return
+      e.preventDefault()
+      if(id===page){
+        expanded(false)
+        reading.scrollTop=0
+        view.querySelector('h1')?.focus({preventScroll:true})
+      }else navigate(id)
+    }
+    // Project snapshots use the original, local work. Focusing a title
+    // prints that photograph onto the bound page on the reading desk.
+    if(story.id==='projects'){
+      for(const link of view.querySelectorAll<HTMLAnchorElement>('[data-project]')){
+        const picture=link.querySelector<HTMLImageElement>('img')
+        if(picture)picture.onerror=()=>picture.remove()
+        const choose=()=>{
+          view.querySelector('[data-previewed]')?.removeAttribute('data-previewed')
+          link.dataset.previewed=''
+          point()
+        }
+        if(marked===link.dataset.project)choose()
+        link.onfocus=choose
+        link.onpointerenter=e=>{if(e.pointerType==='mouse')choose()}
+      }
+    }
+    prepareIndex(view,previous,point)
+    point()
+    window.clearTimeout(clock)
+    if(story.id==='contact'){
+      const tick=()=>{
+        osaka(view)
+        point()
+        clock=window.setTimeout(tick,60010-Date.now()%60000)
+      }
+      tick()
+    }
+    firstFrame(view)
+    view.querySelector('h1')?.focus({preventScroll:true})
+  }
+
+  host.prepend(view)
+  render()
+  return ()=>{
+    window.clearTimeout(clock)
+    observer.disconnect()
+    window.removeEventListener('resize',resize)
+    view.remove()
+    host.removeAttribute('lang')
+  }
+}

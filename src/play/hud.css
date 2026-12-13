@@ -1,0 +1,311 @@
+.wbp .wbp-live {
+  color: #fffdf5;
+  font: 500 clamp(16px, 1.45vw, 19px)/1.38 var(--body, sans-serif);
+  text-shadow:
+    0 1px 2px #141710,
+    0 1px 8px #101709ee;
+  isolation: isolate;
+  --p-accent: #ffc061;
+}
+.wbp .wbp-live::after {
+  background: linear-gradient(
+    180deg,
+    #06130ffd 0%,
+    #06130f6e 6%,
+    transparent 16%,
+    transparent 72%,
+    #030c0c49 80%,
+    #040e0ecd 95%,
+    #040e0edf 100%
+  );
+}
+.wbp .wbp-live[inert] > * {
+  visibility: hidden;
+}
+.wbp .wbp-live button {
+  color: #fffdf5;
+  text-shadow: inherit;
+  background: none;
+  padding: 0 8px;
+  min-width: 44px;
+  min-height: 44px;
+  font: inherit;
+  line-height: 1.1;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+.wbp .wbp-live button:enabled:active {
+  transform: none;
+}
+.wbp .wbp-live button[aria-pressed='true'] {
+  color: var(--p-accent);
+}
+.wbp .wbp-live button:focus-visible {
+  outline: 2px solid var(--p-accent);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px #17191482;
+}
+.wbp .wbp-live :is(.wbp-above, .wbp-below) {
+  position: absolute;
+  z-index: 4;
+  left: var(--p-margin-left);
+  right: var(--p-margin-right);
+  pointer-events: none;
+}
+.wbp .wbp-live :is(.wbp-above, .wbp-below) button {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.wbp .wbp-above {
+  top: max(9px, 2.1dvh, env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.wbp .wbp-above > div {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 2vw, 30px);
+}
+.wbp .wbp-live .wbp-above button {
+  font-size: clamp(15px, 1.2vw, 17px);
+  gap: .38em;
+}
+.wbp .wbp-above .ico {
+  width: 1.19em;
+  height: 1.19em;
+  flex: none;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px #001011ba);
+}
+.wbp .wbp-below {
+  bottom: max(14px, 4dvh, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+}
+.wbp .wbp-below .wbp-line {
+  max-width: 40em;
+  text-wrap: balance;
+  font-size: inherit;
+}
+.wbp .wbp-choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 clamp(12px, 2.7vw, 42px);
+}
+.wbp .wbp-choices:empty,
+.wbp .wbp-line:empty {
+  display: none;
+}
+.wbp .wbp-live .wbp-choices > button {
+  position: relative;
+  font: 500 clamp(18px, 1.69vw, 27px)/1.1 var(--display, serif);
+}
+.wbp .wbp-live .wbp-choices > button:is(:hover,:focus-visible) {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .24em;
+}
+/* The little pointer belongs to a choice. Directional pairs remain symmetric. */
+.wbp .wbp-live .wbp-choices > :is([data-action],[data-west],[data-east]),
+.wbp .wbp-choices:not(:has(:hover,:focus-visible)) > :is([data-brook],[data-feed]),
+.wbp .wbp-choices:not(:has([data-feed],:hover,:focus-visible)) > button:first-child:not([data-previous]) {
+  color: #ffcb75;
+}
+.wbp .wbp-choices > button:is(:focus-visible,:hover):not([data-west],[data-east],[data-action],[data-previous],[data-next])::before,
+.wbp .wbp-choices:not(:has(:hover,:focus-visible)) > :is([data-brook],[data-feed])::before,
+.wbp .wbp-choices:not(:has([data-feed],:hover,:focus-visible)) > button:first-child:not([data-previous],[data-west])::before {
+  content:'';
+  position:absolute;
+  left:-.52em;
+  top:calc(50% - .21em);
+  width:.52em;
+  height:.49em;
+  transform:rotate(-9deg);
+  background:var(--p-accent);
+  clip-path:polygon(0 0,100% 50%,0 99%,24% 50%);
+}
+.wbp .wbp-live .wbp-touch,
+.wbp .wbp-live .wbp-touch:enabled:active {
+  position: absolute;
+  z-index: 1;
+  left: -200%;
+  top: -200%;
+  transform: translate(-50%, -50%);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  touch-action: manipulation;
+}
+.wbp .wbp-live .wbp-touch:disabled {
+  opacity: 1;
+  pointer-events: none;
+}
+.wbp .wbp-live .wbp-touch:focus-visible {
+  border-radius: 50%;
+  outline: 2px solid var(--p-accent);
+  outline-offset: 1px;
+  box-shadow: none;
+}
+.wbp .wbp-live .wbp-silent {
+  position: absolute;
+  white-space: nowrap;
+  overflow: hidden;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+}
+@media (hover: hover) {
+  .wbp .wbp-live button:hover:enabled {
+    color: var(--p-accent);
+  }
+  .wbp .wbp-live button.wbp-touch:hover:enabled {
+    color: inherit;
+  }
+}
+@media (max-width: 360px), (max-height: 480px) {
+  .wbp .wbp-live {
+    font-size: 15px;
+  }
+  .wbp .wbp-below {
+    bottom: max(6px, env(safe-area-inset-bottom));
+    gap: 0;
+  }
+  .wbp .wbp-above {
+    top: max(3px, env(safe-area-inset-top));
+  }
+  .wbp .wbp-above > div {
+    gap: 4px;
+  }
+}
+.wbp .wbp-water {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: crosshair;
+}
+.wbp [data-phase]:not([data-phase='idle']) .wbp-water {
+  cursor: auto;
+}
+.wbp .wbp-live [data-phase='bite'] .wbp-water {
+  cursor: pointer;
+}
+.wbp .wbp-live .wbp-status {
+  font-weight: 500;
+  color: #fffdf5;
+}
+.wbp .wbp-live .wbp-choices :is([data-next], [data-previous]) {
+  font-weight: 400;
+  font-size: 28px;
+  text-decoration: none;
+  padding: 0 12px;
+}
+.wbp .wbp-live .wbp-choices [data-action] {
+  touch-action: none;
+  min-width: 93px;
+  background: none;
+  animation: none;
+  font-size: clamp(20px, 1.75vw, 27px);
+  box-shadow: none;
+}
+.wbp .wbp-live .wbp-choices [data-action]:focus-visible {
+  outline-offset: -2px;
+}
+.wbp .wbp-live[data-phase='bite'] .wbp-choices [data-action] {
+  color: var(--p-accent);
+}
+.wbp .wbp-live .wbp-gauges {
+  display: flex;
+  gap: 21px;
+  width: min(100%, 425px);
+  margin-bottom: 8px;
+}
+.wbp .wbp-live .wbp-gauge {
+  flex: 1;
+  gap: 8px;
+}
+.wbp .wbp-live .wbp-gauge span {
+  width: auto;
+  color: #fffdf5;
+}
+.wbp .wbp-live .wbp-gauge [role='meter'] {
+  height: 5px;
+  background: #141c18ac;
+  border-radius: 0;
+}
+.wbp .wbp-live .wbp-gauge i {
+  background: #fffdf5;
+}
+.wbp .wbp-live .wbp-urgent [data-tension] i {
+  background: #ff884b;
+}
+.wbp .wbp-in-hand p {
+  font-size: clamp(17px, 1.66vw, 24px);
+  margin-bottom: 6px;
+}
+.wbp .wbp-in-hand #wbp-kind {
+  font-weight: 700;
+}
+@media (max-height: 490px) and (min-width: 550px) {
+  .wbp .wbp-live[data-mechanism='mill'] .wbp-below {
+    flex-direction: row;
+    gap: 12px;
+    justify-content: center;
+  }
+}
+.wbp .wbp-orbit {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.wbp .wbp-orbit:active {
+  cursor: grabbing;
+}
+.wbp .wbp-live .wbp-touch[data-star] span {
+  position: absolute;
+  top: 50%;
+  left: calc(50% + 12px);
+  transform: translateY(-50%);
+  font: 500 clamp(15px, 1.65vw, 23px) var(--body, sans-serif);
+  color: #fffdf5;
+  text-shadow:
+    0 2px 2px #102430,
+    0 0 5px #102430;
+}
+.wbp .wbp-live .wbp-touch[data-star].wbp-now span {
+  color: var(--p-accent);
+}
+.wbp .wbp-scope-fallback {
+  position: absolute;
+  left: 45%;
+  top: 45%;
+}
+.wbp .wbp-gauge {
+  display: flex;
+  align-items: center;
+}
+.wbp .wbp-gauge span {
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.15;
+}
+.wbp [role='meter'] {
+  position: relative;
+  flex-grow: 1;
+  overflow: hidden;
+}
+.wbp [role='meter'] i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: left;
+  will-change: transform;
+}
