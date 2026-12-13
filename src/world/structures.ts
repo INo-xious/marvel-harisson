@@ -16,6 +16,7 @@ export async function asset(p:Painter,url:string,inside=false){
  if(!response.ok)throw new Error('Failed to load scenery ('+response.status+')')
  const {scene}=await gltf.parseAsync(await response.arrayBuffer(),'/')
  const windows=!inside&&/\/(library|cottage|observatory|mill|post)\.glb$/.test(url)
+ const insidePaint=inside&&url.endsWith('/observatory-inside.glb')?'HOUSE INSIDE DOME':'HOUSE INSIDE'
  const glassLight=windows?'WINDOW':url.endsWith('/crossing.glb')?'LAMP':'GLOW'
  scene.traverse(obj=>{
   if(obj instanceof T.Mesh){
@@ -25,7 +26,7 @@ export async function asset(p:Painter,url:string,inside=false){
    }
    const glow=obj.name.toLowerCase().includes('glow')
    const token=inside&&(obj.name.startsWith('Prize')||obj.name==='Orrery')
-   const paint=token?'TOKEN INSIDE':inside?'HOUSE INSIDE':'HOUSE'
+   const paint=token?'TOKEN INSIDE':inside?insidePaint:'HOUSE'
    const metal=obj.name==='Lanterns'&&url.endsWith('/crossing.glb')
    obj.material=p.ink(obj.name==='GuardianEyesGlow'?'ENAMEL':metal?'BRASS':glow?glassLight:paint)
    obj.castShadow=!glow

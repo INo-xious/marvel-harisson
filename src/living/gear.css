@@ -1,0 +1,55 @@
+#overlay.satchel{
+ display:grid;grid-template-rows:auto 1fr;grid-template-columns:minmax(250px,1fr) minmax(275px,2fr);
+ grid-template-areas:'header header' 'list model' 'detail model';
+ align-content:center;gap:0 clamp(15px,4vw,80px);
+ padding:clamp(25px,5vh,112px) clamp(32px,8vw,170px) clamp(31px,7vh,124px);
+ text-shadow:var(--cast);color:#fff8e2
+}
+.satchel header{grid-area:header;display:flex;align-items:center;justify-content:space-between}
+.satchel h2{font:500 clamp(39px,4.2vw,74px)/1.08 var(--display);margin:0}
+.satchel h3{font:500 clamp(28px,2.4vw,44px)/1.13 var(--display);margin:0;color:#ffd48a}
+.satchel button{min-height:44px;min-width:44px;font:500 clamp(20px,1.69vw,30px)/1.15 var(--display);display:flex;align-items:center;gap:10px;text-shadow:inherit}
+.satchel button .ico{width:26px;height:26px}
+.satchel button:is(:hover,:focus-visible),.satchel button[aria-pressed=true]{color:#ffcb75}
+.satchel header button,.bag-model button{justify-content:center}
+.bag-objects{grid-area:list;align-self:center;min-height:0;max-height:calc(100% - 32px);overflow:auto;scrollbar-width:thin;scrollbar-color:#f4c98175 transparent;padding:10px 12px 10px 20px;margin:18px 0 18px -20px;overscroll-behavior:contain}
+.bag-objects p,.bag-detail p{font:500 clamp(18px,1.42vw,25px)/1.4 var(--body);margin:.45em 0;color:#f9eed5;max-width:40ch}
+.bag-objects p{color:#d5d7b6;max-width:22ch}
+.bag-objects button{text-align:left;position:relative}
+.bag-objects button[aria-pressed=true]:before{content:'';position:absolute;left:-17px;width:8px;height:8px;background:currentColor;transform:rotate(45deg)}
+.bag-model{grid-area:model;position:relative;align-self:stretch;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.bag-model:active{cursor:grabbing}
+.bag-model button{position:absolute;top:32%;transform:translateY(-50%)}
+.bag-model .spin-left{left:0}
+.bag-model .spin-right{right:0}
+.bag-detail{grid-area:detail;align-self:start;max-width:470px}
+.bag-use{display:flex;gap:0 20px;flex-wrap:wrap}
+.bag-use button{font:700 clamp(19px,1.37vw,25px)/1 var(--body);color:#fff6dc;text-decoration:underline;text-underline-offset:.29em;text-decoration-color:#e9aa49}
+@media(max-aspect-ratio:1/1),(max-width:670px) and (min-height:540px){
+ #overlay.satchel{
+  grid-template-areas:'header' 'model' 'list' 'detail';grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto minmax(123px,1fr) auto minmax(167px,max-content);
+  padding:max(10px,var(--top)) max(20px,6vw) max(12px,var(--bottom));gap:8px;
+  overflow-y:auto;align-content:start
+ }
+ .satchel h2{font-size:clamp(32px,5.2dvh,55px)}
+ .bag-objects{display:flex;flex-flow:row wrap;column-gap:20px;align-self:auto;height:max-content;max-height:24.2dvh;margin:0 -10px;padding:0 10px}
+ .bag-objects button[aria-pressed=true]:before{content:none}
+ .bag-objects button{min-width:max-content;font-size:19px}
+ .bag-objects p{display:none}
+ .bag-model{width:min(100%,55dvh);justify-self:center}
+ .bag-detail p{font-size:17px;margin:.28em 0}
+ .bag-detail h3{font-size:26px}
+ .bag-use button{font-size:18px}
+ .bag-detail{width:100%;max-width:100%}
+}
+@media(max-height:526px) and (orientation:landscape){
+ #overlay.satchel{grid-template-columns:minmax(233px,1.13fr) minmax(212px,1fr);padding:8px 5vw 11px;gap:2px}
+ .satchel h2{font-size:29px}
+ .bag-objects{align-self:stretch;display:flex;flex-flow:row wrap;align-content:start;column-gap:18px;padding:0 8px;margin:0 -8px}
+ .bag-objects p{display:none}
+ .bag-objects button[aria-pressed=true]:before{content:none}
+ .bag-detail p{font-size:16px;line-height:1.2}
+ .satchel button{font-size:18px}
+ .satchel h3{font-size:23px}
+}

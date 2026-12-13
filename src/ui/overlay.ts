@@ -1,7 +1,7 @@
 import './guide.css'
 import type {Travel} from '../world/travel'
 import {angles} from '../world/lenses'
-import {el} from './dom'
+import {el,actionSelector} from './dom'
 import {glyph} from './glyphs'
 import {placeIds,places,type Place} from '../geo'
 const taps='a[href]:not([aria-disabled=true]),button:not(:disabled),input:not(:disabled),select,summary,[tabindex="0"]'
@@ -13,7 +13,7 @@ export class Overlay{
  root=el('overlay')
  kind=''
  private origin?:HTMLElement
- private originalKey?:string
+ private originalAction?:string
  private source?:Element|null
  private revision=0
  private dispose?:()=>void
@@ -38,9 +38,10 @@ export class Overlay{
   })
  }
  show(kind:string,label:string,paper=false){
+  if(document.pointerLockElement)document.exitPointerLock?.()
   if(!this.kind){
    this.origin=document.activeElement as HTMLElement
-   this.originalKey=this.origin?.dataset?.do
+   this.originalAction=actionSelector(this.origin)
    this.source=this.origin?.closest('#stop,#travelMode,#tools,#pins,.mast,#route,#welcome')
   }
   this.dispose?.();this.dispose=undefined
@@ -66,7 +67,7 @@ export class Overlay{
   this.kind='';this.revision++
   el('world').inert=false;this.root.hidden=true;this.root.replaceChildren();this.root.className=''
   if(restore){
-   const prev=this.origin?.isConnected?this.origin:this.originalKey?(this.source??el('world')).querySelector<HTMLElement>('[data-do="'+CSS.escape(this.originalKey)+'"]'):null
+   const prev=this.origin?.isConnected?this.origin:this.originalAction?(this.source??el('world')).querySelector<HTMLElement>(this.originalAction):null
    focus(prev)
   }
  }

@@ -109,6 +109,19 @@ void main(){
     tone+=vec3(1.89,.64,.109)*candle.z*exp(-3.18*length(diff))*(.811+.24*h);
    }
  }
+ if(drizzle>.02){
+   // Rotate away from the banks. Successive drops land at different
+   // positions and only a fraction of the cells carry a live crest.
+   vec2 cell=mat2(.731,.682,-.682,.731)*p*1.58;
+   float seed=hash(floor(cell));
+   float age=seed*13.+clock*(.42+.36*seed);
+   vec2 n=floor(cell)+floor(age)*42.;
+   vec2 origin=(vec2(hash(n+8.),hash(n-45.))-.5)*.51;
+   float pulse=fract(age)*mix(4.1,1.82,drizzle);
+   float drop=abs(length(fract(cell)-.5-origin)-(.032+.171*pulse));
+   float rim=(1.-smoothstep(.006,.037,drop))*max(0.,1.-pulse);
+   tone+=rim*drizzle*mix(vec3(.37,.48,.57),vec3(.14,.19,.27),night);
+ }
  tone=mix(tone,horizon(r),fogAmount(vP));
  tone+=rings*mix(vec3(.59,.73,.63),vec3(.26,.44,.81),night);
  gl_FragColor=vec4(tone,mix(.32,.90,smoothstep(.0,.84,depth))+.27*glints+.37*wh);

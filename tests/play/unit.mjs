@@ -188,6 +188,24 @@ test('A catch has one share, no carry-over on release and no decline in best len
   assert.equal(events.length, 4)
   assert.deepEqual(createRecords(() => {}).state, r.state)
 })
+test('A lake catch can be carried between visits and offered at most once',()=>{
+ storage()
+ const r=createRecords(()=>{})
+ r.record({type:'pack',id:1})
+ assert(!r.state.supper)
+ r.record({type:'land',id:0,length:11})
+ r.record({type:'pack',id:0})
+ r.record({type:'share',id:0})
+ assert.deepEqual(r.state.supper,{id:0,caught:1})
+ assert.equal(r.state.fed,0)
+ const next=createRecords(()=>{})
+ next.record({type:'offer'})
+ assert.equal(next.state.fed,1)
+ assert(!next.state.supper)
+ r.record({type:'offer'})
+ assert.equal(createRecords(()=>{}).state.fed,1)
+ assert(!sanitise({fish:{0:{best:11,caught:1}},supper:{id:0,caught:3}}).supper)
+})
 test('Private storage errors never prevent progress in memory', () => {
   Object.defineProperty(globalThis, 'localStorage', {
     get() {

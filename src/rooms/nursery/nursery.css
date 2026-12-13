@@ -1,0 +1,65 @@
+.indoor-nursery{
+  position:absolute;inset:0;overflow:hidden;isolation:isolate;
+  color:var(--cream);font:500 clamp(18px,1.36vw,22px)/1.17 var(--body);
+  text-shadow:0 1px 4px #091111,0 2px 11px #0b1719;
+  background:linear-gradient(180deg,#0b1a1ce3,transparent 21%,transparent 55%,#190f0e3d 64%,#120e10f0 100%);
+  user-select:none;-webkit-user-select:none;touch-action:none
+}
+.indoor-nursery :where(header,footer){
+  position:absolute;left:max(var(--margin),env(safe-area-inset-left));right:max(var(--margin),env(safe-area-inset-right));
+  pointer-events:none;display:flex;align-items:center;z-index:1
+}
+.indoor-nursery header{justify-content:space-between;top:var(--top)}
+.indoor-nursery nav,.nursery-tools,.nursery-line{
+  display:flex;align-items:center;justify-content:center;gap:clamp(12px,2.5vw,42px)
+}
+.indoor-nursery :where(header,footer) button{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:44px;min-height:44px;gap:.51em;text-shadow:inherit;pointer-events:auto
+}
+.indoor-nursery nav button[aria-current=true]{
+  color:#ffcc79;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.27em
+}
+.indoor-nursery footer{
+  flex-direction:column;bottom:var(--bottom);align-items:center;text-align:center;gap:6px
+}
+.indoor-nursery h2{margin:0;font:500 clamp(30px,3.07vw,47px)/1.09 var(--display)}
+.nursery-line p{margin:5px 0 0;text-wrap:balance}
+.nursery-line>div{min-width:13.9em}
+.nursery-tools{font:500 clamp(21px,1.8vw,28px)/1.15 var(--display);flex-wrap:wrap}
+.nursery-tools [data-grow]:first-child{color:#ffca76}
+.indoor-nursery[data-working=true] button[aria-disabled=true]{opacity:.65;cursor:default}
+.indoor-nursery :where(header,footer) button[aria-disabled=false]:focus-visible{color:var(--accent)}
+@media(hover:hover){
+  .indoor-nursery :where(header,footer) button:not([aria-disabled=true]):hover{
+    color:var(--accent);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.23em
+  }
+}
+.nursery-objects{position:absolute;inset:0;pointer-events:none}
+.nursery-objects button{position:absolute;pointer-events:auto}
+.nursery-objects :is([data-can],[data-vase]){z-index:1}
+.indoor-nursery[data-show-vase=true] .nursery-line button{display:none}
+@media(max-width:670px){
+ .indoor-nursery{
+   --margin:14px;--top:max(9px,env(safe-area-inset-top));--bottom:max(15px,env(safe-area-inset-bottom));
+   font-size:17px;background:linear-gradient(180deg,#101516ed,transparent 28%,transparent 55%,#110f10ee 100%)
+ }
+ .indoor-nursery nav{gap:14px}
+ .indoor-nursery header{flex-wrap:wrap}
+ .nursery-line{gap:3px}.nursery-line>div{min-width:0;width:min(65vw,22em)}
+ .nursery-tools{gap:0 22px;font-size:20px}
+}
+@media(max-width:413px) {
+ .indoor-nursery nav{gap:7px}
+}
+@media(max-width:355px) {
+ .indoor-nursery nav{width:100%;justify-content:space-between}
+ .nursery-tools{gap:0 13px;font-size:18px}
+}
+@media(max-height:580px){
+ .indoor-nursery{--top:max(2px,env(safe-area-inset-top));--bottom:max(2px,env(safe-area-inset-bottom));font-size:16px}
+ .indoor-nursery footer{gap:0}
+ .indoor-nursery h2{font-size:23px}
+ .indoor-nursery .nursery-line p{margin-top:0}
+ .nursery-tools{font-size:18px}
+}

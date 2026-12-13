@@ -1,3 +1,4 @@
+import {mouseLook} from './mouse-look'
 import {maximum} from '../world/lenses'
 import {type Travel} from '../world/travel'
 import {clamp} from '../geo'
@@ -19,6 +20,14 @@ export function controls(t:Travel,action:(key:string)=>void,modal:()=>boolean,un
   pad.firstElementChild!.removeAttribute('style')
   t.reset()
  }
+ const look=mouseLook(t,hud,action,modal,release,toast)
+ t.aimUpdate=look.update
+ // Rotation moves the stick and the look surface under the fingers. Some
+ // browsers keep pointer capture across this change. Let both thumbs start
+ // fresh, while ordinary address-bar height changes keep the walk going.
+ matchMedia('(orientation: portrait)').addEventListener('change',()=>{
+  if(joystick!==undefined||drag)release()
+ })
  window.addEventListener('blur',release)
  document.addEventListener('visibilitychange',release)
  window.addEventListener('pointerdown',()=>{document.documentElement.dataset.input='pointer';unlock()},{capture:true})
@@ -43,7 +52,7 @@ export function controls(t:Travel,action:(key:string)=>void,modal:()=>boolean,un
   t.advance(sign)
  },{passive:false})
  c.addEventListener('pointerdown',e=>{
-  if(modal()||drag||e.button!==0)return
+  if(modal()||look.active()||drag||e.button!==0)return
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,X:e.clientX,Y:e.clientY,tap:true}
   c.setPointerCapture(e.pointerId);c.focus({preventScroll:true})
  })
@@ -57,7 +66,7 @@ export function controls(t:Travel,action:(key:string)=>void,modal:()=>boolean,un
   if(Math.hypot(e.clientX-drag.X,e.clientY-drag.Y)>7)drag.tap=false
   if(drag.tap)return
   if(t.mode!=='tour'||t.room||t.rest){
-   t.orbit(-dx*.0046,dy*.0046)
+   t.orbit(dx*.0046,-dy*.0046)
   }
  })
  c.addEventListener('pointerup',e=>{
@@ -76,7 +85,12 @@ export function controls(t:Travel,action:(key:string)=>void,modal:()=>boolean,un
    if(key==='blocked'){t.reset();return}
    if(key){action(key);return}
   }
-  if(t.room||t.rest)return
+  if(t.room){
+   if(tap)t.inside.tap(e.clientX,e.clientY)
+   return
+  }
+  if(t.boat){if(tap)t.life?.paddleTo(e.clientX,e.clientY);return}
+  if(t.rest)return
   if(t.mode==='tour'){
    const diff=Y-e.clientY
    if(Math.abs(diff)>Math.max(28,Math.abs(e.clientX-X)))t.advance(Math.sign(diff))
@@ -89,7 +103,7 @@ export function controls(t:Travel,action:(key:string)=>void,modal:()=>boolean,un
   }
  })
  c.addEventListener('pointermove',e=>{
-  if(!drag&&e.pointerType==='mouse'){
+  if(!drag&&!look.active()&&e.pointerType==='mouse'){
    c.style.cursor=hud.pick(e.clientX,e.clientY)?'pointer':''
   }
  })
@@ -126,14 +140,14 @@ export function controls(t:Travel,action:(key:string)=>void,modal:()=>boolean,un
  document.addEventListener('keydown',e=>{
   if(modal()||e.defaultPrevented||e.altKey||e.metaKey||e.ctrlKey)return
   const code=e.code
-  const hot:Record<string,string>={KeyM:'map',KeyJ:'journal',KeyH:'settings',KeyL:'lantern',KeyF:t.mode==='walk'?'resume':'free'}
+  const hot:Record<string,string>={KeyM:'map',KeyJ:'journal',KeyI:'satchel',KeyH:'settings',KeyL:'lantern',KeyB:'carry-light',KeyR:'nearby',KeyF:t.mode==='walk'?'resume':'free'}
   if(code==='KeyF'&&(t.room||t.rest))return
   if(hot[code]&&!e.repeat){
    e.preventDefault();action(hot[code]);return
   }
   if(e.key==='Escape'){
    if(e.repeat)return
-   if(t.room||t.rest)action('exit')
+   if(t.room||t.rest||t.boat)action('exit')
    else if(t.busy)t.cancelWait()
    else if(t.mode==='walk')action('resume')
    return
@@ -154,14 +168,17 @@ export function controls(t:Travel,action:(key:string)=>void,modal:()=>boolean,un
   }
   if(t.rest)return
   if(t.room){
-   if((code==='KeyW'||code==='ArrowUp')&&t.facingDoor){
+   if((code==='KeyW'||code==='ArrowUp')&&t.inside.directStep){
     e.preventDefault()
     if(!e.repeat){action('through');t.keys.add(code)}
     return
    }
-   if(code==='ArrowLeft'||code==='ArrowRight'){
+   if(!t.inside.moved&&(code==='ArrowLeft'||code==='ArrowRight')){
     e.preventDefault()
     if(!e.repeat)action(code==='ArrowLeft'?'left':'right')
+   }else if(movement.includes(code)){
+    e.preventDefault()
+    if(!e.repeat)t.press(code)
    }
    return
   }

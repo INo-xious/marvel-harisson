@@ -54,7 +54,7 @@ export function shrine(ctx: PlayContext): Session {
     } else if (!s.flowers) {
       line.textContent = 'The guardian sleeps until a butterfly returns. Pick a flower at the library.'
       destination = 'library'
-      path.textContent = 'To the garden'
+      path.textContent = 'Find the garden'
     } else line.textContent = clues[s.signs]
     focus(open ? buttons[s.signs] : path)
   }

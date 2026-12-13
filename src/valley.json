@@ -2,7 +2,7 @@
  "places":{
   "forest":{"title":"The forest path","line":"Start beneath the willows","pin":[1,19]},
   "bridge":{"title":"Lantern Bridge","line":"Fishing & the village cat","pin":[0,0]},
-  "signpost":{"title":"Village fork","line":"About Marvel","pin":[-1.8,-7.2]},
+  "signpost":{"title":"Village fork","line":"About Marvel","pin":[-2.14,-8.52]},
   "library":{"title":"Garden Library","line":"Projects & planting","pin":[-9,-12],"house":[-9,-12,1.17,0.12]},
   "river":{"title":"Riverside Walk","line":"Timeline & a quiet seat","pin":[-18.8,-5.8]},
   "mill":{"title":"Watermill Workshop","line":"Robotics & irrigation","pin":[-17.8,-23],"house":[-17.8,-23,2.66,0.16]},

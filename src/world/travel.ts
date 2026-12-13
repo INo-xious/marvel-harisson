@@ -1,6 +1,8 @@
 import { portraitFrame } from './framing'
 import {places,placeIds,plans,isHouse,toWorld,smooth,mix,clamp,distance,walkY,localXZ,type Place,type House,type Vec,type Pair} from '../geo'
 import {type Rest,vista,balcony,angles,point,spin,journey,between,postcard,roomLens,stops,maximum,activityView,localLens,chessLens,overBoard,type Side} from './lenses'
+import {Indoors} from '../living/inside'
+import type {Living} from '../living/village'
 import {Footpaths} from './navigation'
 import type {Lens,Valley} from './valley'
 import type {Activity} from '../play'
@@ -18,6 +20,11 @@ export class Travel{
  mode:'tour'|'walk'='tour'
  id:Place='forest'
  room?:House
+ readonly inside=new Indoors(this)
+ life?:Living
+ aimUpdate?:()=>void
+ get upper(){return this.inside.upper}
+ boat?:'sail'|'skiff'
  rest?:Rest
  arc=0
  private tilt=0
@@ -48,9 +55,10 @@ export class Travel{
  private cutAge=1
  private previous?:Place
  private entryTurn?:{age:number;from:number;to:number}
- private approach?:House|'bridge'
+ private approach?:House|'bridge'|'signpost'
  constructor(public world:Valley,private status:(s:string)=>void,private latch?:()=>void){
   this.paths=new Footpaths(world.trees)
+  world.moth?.bind?.(this,status)
  }
  get day(){return this.override}
  set day(v:number|undefined){
@@ -63,6 +71,17 @@ export class Travel{
   const goal=this.day??this.current.day
   const fade=this.lightChange
   return fade&&!this.reduced?mix(fade.from,goal,smooth(0,fade.duration,fade.age)):goal
+ }
+ nightfall(){
+  // The sky over the dome, brass lamps, window light and the view through
+  // the eyepiece all share this clock. Begin at the actual light level,
+  // including a lantern fade already underway.
+  const from=this.light
+  this.day=1
+  if(this.reduced||from>=.999)return 0
+  const duration=.58+3.08*Math.sqrt(1-from)
+  this.lightChange={from,age:0,duration}
+  return duration
  }
  ring(index:number){
   if(this.room||this.rest||this.active||this.busy)return false
@@ -118,16 +137,20 @@ export class Travel{
    const fov=n?Math.max(54,360/PI*Math.atan(.27/aspect)):innerHeight<481?53:46
    return {...base,eye:[1.565-f*.054,3.08+f*.074,1.87+.224*f] as Vec,target:[2.551-.035*f,1.84+.029*f,.659-(n?.088:.034)*f] as Vec,fov,mist:0}
   }
+  if(this.overlay==='cat'){
+   const near=this.world.moth.lens(base)
+   if(near)return near
+  }
   const view=activityView(this.overlay,this.id,base,this.world.room,this.world.views.skyTilt,this.world.views.azimuth)
   if(this.overlay==='garden'&&this.world.views.active?.gardenLens)return this.world.views.active.gardenLens(view)
-  if(this.overlay==='paint'&&this.world.views.active?.paintLens)return this.world.views.active.paintLens(view)
+  if((this.overlay==='paint'||this.overlay==='arm')&&this.world.views.active?.paintLens)return this.world.views.active.paintLens(view)
   if(this.cutAge>=.43||this.reduced||this.overlay==='journal')return view
   // A small settling motion keeps the lens on the prop across the edit. Moving
   // through a wall or over a pond from an arbitrary free view is disorienting.
   const d=1-smooth(0,.43,this.cutAge)
   return {...view,fov:view.fov+4.5*d}
  }
- get canMove(){return !this.room&&!this.rest&&!this.busy&&!this.overlay}
+ get canMove(){return !this.room&&!this.rest&&!this.busy&&!this.overlay&&!this.boat}
  get shade(){
   const m=this.motion
   if(this.cutAge<.25&&!this.reduced)return .89*(1-smooth(0,.25,this.cutAge))
@@ -137,19 +160,20 @@ export class Travel{
  }
  reset(){
   if(this.motion?.stop)this.settle(this.pos)
+  this.inside.resetPath()
   this.route=[];this.keys.clear();this.autoLook=false;this.thumb=[0,0];this.speed=0
   this.entryTurn=undefined
   this.approach=undefined
  }
  togglePlay(activity?:Activity,exhibit?:'mill'|'library'){
   this.reset()
-  if(activity&&activity!=='journal'||exhibit)this.lightChange=undefined
+  if(activity&&activity!=='journal'&&activity!=='sky'||exhibit)this.lightChange=undefined
   if(this.rest==='lake'&&activity!=='journal')this.world.stones.watch(!activity)
   if((activity??this.overlay)!=='journal')this.cutAge=0
   this.overlay=activity
   const id=activity==='mill'?'mill':activity==='sky'?'observatory':activity==='paint'?'cottage':
     activity==='fish'||activity==='garden'?undefined:this.room
-  if((exhibit??id)!==this.world.room)this.showSurfaces(exhibit??id)
+  if((exhibit??id)!==this.world.room||this.upper)this.showSurfaces(exhibit??id,!!exhibit)
   this.stateChanged=true
   this.world.n=0
   if(activity)this.goal=this.pos
@@ -164,15 +188,17 @@ export class Travel{
  cancelWait(){this.waiting++;this.busy=false}
  // Temporarily show an interior for a book or a demo without changing
  // the visitor's saved room, location, heading or tour stop.
- showSurfaces(id?:House){
-  this.world.room=id;this.world.indoors=!!id;this.world.moth.sleep.visible=id==='cottage'
+ showSurfaces(id?:House,borrowed=false){
+  const upper=this.inside.layer(borrowed||id!==this.room)
+  this.world.room=id;this.world.indoors=!!id
+  this.world.weather.cover=upper?this.inside.plan?.rainCover:undefined
   for(const [key,shell] of this.world.structures.outside){
    shell.visible=key!==id
    const door=shell.getObjectByName('Door')
    if(door)door.rotation.y=0
   }
   for(const [key,inside] of this.world.structures.inside){
-   inside.visible=key===id
+   inside.visible=key===id&&!upper
    const door=inside.getObjectByName('Door')
    if(door)door.rotation.y=1.52
   }
@@ -231,13 +257,13 @@ export class Travel{
   if(this.crossing)return
   // A resized viewport changes the projection. After a drag the visitor
   // owns the direction, even if the last preset faced the opposite wall.
-  if(this.room&&this.roomView)this.lookAt(this.side)
+  if(this.room&&this.roomView&&!this.inside.moved)this.lookAt(this.side)
   if(this.rest==='observatory'&&!this.motion?.rail){
    this.motion=undefined
    this.current=balcony(this.arc,this.current.day,this.tilt)
   }
  }
- async enter(id:House,view?:'door'){
+ async enter(id:House,view?:'door'|'cellar'){
   if(this.room||this.rest||!await this.prepare(id))return false
   this.previous=this.id;this.detour=this.current
   const day=this.light
@@ -245,8 +271,20 @@ export class Travel{
   // on a tall screen as soon as the visitor crosses the threshold.
   this.side=portraitFrame()&&id!=='post'&&id!=='library'?'left':'middle'
   this.freeLook=false
+  this.inside.reset()
   this.room=this.id=id
+  this.life?.arrive(id)
   this.showSurfaces(id)
+  if(view==='cellar'&&id==='mill'){
+   // A visitor who climbs the service ladder should leave through the
+   // mill's door. The original riverbank is kept by the water entrance.
+   this.previous='mill';this.detour=postcard('mill')
+   this.detour.day=day
+   this.mode='walk';this.motion=undefined
+   this.current=roomLens(id,this.side,day)
+   this.stateChanged=true
+   return true
+  }
   if(view==='door'){
    this.side='exit'
    const exit=roomLens(id,'exit',day)
@@ -258,12 +296,20 @@ export class Travel{
   if(!this.reduced)this.hinge(0)
   return true
  }
+ ownLook(){this.freeLook=true}
+ setRoomPose(pose:Lens,side:Side,free:boolean){
+  this.reset();this.side=side;this.freeLook=free
+  this.showSurfaces(this.room)
+  const next={...pose,day:this.light}
+  this.moveTo(next,next,'arrive',.49)
+ }
  lookAt(side:Side){
   if(!this.room||this.crossing)return
   this.hinge(1)
   this.freeLook=false
   this.side=side
-  const next=roomLens(this.room,side,this.light)
+  this.route=[];this.inside.resetPath()
+  const next=this.inside.moved?this.inside.look(side):roomLens(this.room,side,this.light)
   const a=angles(this.current)[0],b=angles(next)[0]
   // Looking back at the door used to spin the room through half a turn.
   if(abs(spin(a,b,1)-a)>.97)this.moveTo(next,next,'arrive',.55)
@@ -272,14 +318,15 @@ export class Travel{
  get crossing(){return this.motion?.kind==='through'}
  get facingDoor(){
   if(!this.room||this.motion?.kind==='enter'||this.crossing||this.overlay)return false
-  const direction=angles(this.current)
-  return -cos(direction[0]+places[this.room].house[3])>.64&&direction[1]<.63
+  return this.inside.facingExit
  }
  // Take the path in front of the visitor. Escape and the return control
  // keep their separate promise to restore the view from before the visit.
  walkThrough(){
   const id=this.room
   if(!id||this.crossing||this.busy||this.overlay||this.motion?.kind==='enter')return false
+  if(this.upper)return this.inside.change('down')
+  if(this.inside.prepareExit())return true
   const here=this.current
   const depth=id==='tree'?2.42:2.14
   const [x,,z]=toWorld(id,[0,0,depth])
@@ -289,13 +336,14 @@ export class Travel{
   const next={...here,eye,target:point(eye,yaw,-.089),fov:portraitFrame()?69:62,mist:0}
   this.hinge(1)
   this.reset()
-  const from=this.facingDoor?here:roomLens(id,'exit',here.day)
+  const from=this.facingDoor||this.inside.moved?here:roomLens(id,'exit',here.day)
   const length=distance(from.eye[0],from.eye[2],x,z)
   this.moveTo(from,next,'through',.29+length*.235)
   if(this.reduced)this.outside(next)
   return true
  }
  private outside(next:Lens){
+  this.inside.reset()
   this.room=this.detour=this.previous=undefined
   this.motion=undefined
   this.side='middle'
@@ -310,7 +358,7 @@ export class Travel{
   if(!this.room&&!this.rest)return
   if(this.rest==='lake')this.world.stones.watch(false)
   const id=this.room||this.rest!,d=this.detour??postcard(id)
-  if(this.room){this.room=undefined;this.showSurfaces()}
+  if(this.room){this.inside.reset();this.room=undefined;this.showSurfaces()}
   this.rest=undefined
   this.reset()
   this.detour=undefined
@@ -318,14 +366,23 @@ export class Travel{
   this.id=this.previous??(this.mode==='tour'?stops[Math.round(this.pos)]:id);this.previous=undefined
   this.focusLock=d.eye
  }
+ stepOutside(id:Place,view:Lens){
+  if(this.room||this.rest)this.leave()
+  this.reset();this.mode='walk';this.id=id
+  const next={...view,day:this.light}
+  this.focusLock=next.eye
+  this.moveTo(next,next,'exit',.51)
+ }
  warp(id:Place){
+  this.life?.directions.clear()
   this.cancelWait()
+  if(this.boat)this.life?.disembark()
   if(this.room||this.rest)this.leave()
   this.reset();this.mode='walk';this.id=id;this.stateChanged=true
   if(isHouse(id)&&!this.world.structures.outside.has(id))void this.world.exterior(id)
   const next=postcard(id)
   if(id==='forest')next.target=bridgeLine
-  if(isHouse(id)||id==='bridge')this.approach=id
+  if(isHouse(id)||id==='bridge'||id==='signpost')this.approach=id
   this.focusLock=next.eye
   this.moveTo(next,next,'arrive',.52)
  }
@@ -342,7 +399,7 @@ export class Travel{
    }
   }
   this.focusLock=this.current.eye
-  if(align&&(isHouse(this.id)||this.id==='bridge')&&abs(this.pos-Math.round(this.pos))<.05)this.approach=this.id
+  if(align&&(isHouse(this.id)||this.id==='bridge'||this.id==='signpost')&&abs(this.pos-Math.round(this.pos))<.05)this.approach=this.id
   if(align&&this.pos<.003&&this.id==='forest'){
    const next={...this.current,target:bridgeLine}
    if(this.reduced)this.current=next
@@ -350,6 +407,8 @@ export class Travel{
   }
  }
  resume(){
+  this.life?.directions.clear()
+  if(this.boat)this.life?.disembark()
   if(this.room||this.rest)this.leave()
   this.cancelWait();this.reset()
   this.mode='tour';this.goal=this.pos;this.id=stops[Math.round(this.pos)]
@@ -373,6 +432,7 @@ export class Travel{
  }
  jump(v:number){
   if(!this.canMove)return
+  this.life?.directions.clear()
   if(this.mode!=='tour')this.resume()
   const next=clamp(Math.round(v),0,maximum)
   if(next===this.goal&&this.motion?.stop&&!this.reduced)return
@@ -437,8 +497,9 @@ export class Travel{
  orbit(dx:number,dy:number){
   if(this.overlay||this.busy)return
   if(this.room&&(this.motion?.kind==='enter'||this.crossing))return
+  if(this.boat){this.life?.turnBoat(dx,dy);return}
   if(!this.room)this.walk(false)
-  else if(dx||dy)this.freeLook=true
+  else if(dx||dy){this.freeLook=true;this.route=[];this.inside.resetPath()}
   this.entryTurn=undefined
   this.approach=undefined
   this.motion=undefined;this.autoLook=false
@@ -473,7 +534,8 @@ export class Travel{
  }
  press(code:string){
   if(this.overlay||this.busy)return
-  if(!this.room)this.walk()
+  if(!this.room&&!this.boat)this.walk()
+  if(this.room)this.inside.resetPath()
   this.route=[];this.keys.add(code)
  }
  private facePath(x:number,z:number,yaw:number,dt:number){
@@ -555,7 +617,9 @@ export class Travel{
    if(f===1){this.motion=undefined;this.current=m.to}
    return
   }
-  if(this.room||this.rest)return
+  if(this.room){this.inside.update(dt);return}
+  if(this.rest)return
+  if(this.boat){this.life?.steer(dt);return}
   const [x,,z]=this.current.eye
   if(this.mode==='tour'){
    this.current=journey(this.pos)
@@ -581,7 +645,17 @@ export class Travel{
    // The high shots show the roof. A first walk straight in looks towards
    // the handle. A sideways step, drag or arrow immediately owns the gaze.
    if(side||forward<0||pitchDelta||yawDelta||this.id!==this.approach)this.approach=undefined
-   if(this.approach==='bridge'){
+   if(this.approach==='signpost'){
+    // The small-screen postcard has to centre the arrows to fit all three.
+    // Leave that view along the library path when walking straight ahead.
+    // A manual look or sidestep cancels this alignment immediately.
+    if(x< -4.9)this.approach=undefined
+    else if(forward>0){
+     const k=this.reduced?1:1-Math.exp(-dt*6.8)
+     yaw=pan(yaw,Math.atan2(-6.8-x,z+6.69),k,dt)
+     pitch=tilt(pitch,-.04,k,dt)
+    }
+   }else if(this.approach==='bridge'){
     // From the fishing reveal the axis points over the water. Follow
     // the last bend in the footpath, then straighten between the lights.
     if(z<3.5)this.approach=undefined

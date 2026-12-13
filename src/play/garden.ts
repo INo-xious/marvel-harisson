@@ -251,8 +251,8 @@ export function garden(ctx:PlayContext,near=false):Session{
    if(locked)pointTo('bridge','Find Moth')
    else if(s.shrine)pointTo('tree','Follow the trail')
    else if(s.flowers)pointTo('shrine','Follow the butterfly')
-   else if(!s.mill)pointTo('mill','Visit the mill')
-   else pointTo('tea','Take a tea break')
+   else if(!s.mill)pointTo('mill','Find the mill')
+   else pointTo('tea','Find the tea house')
    wings.setAttribute('aria-label',s.shrine?'Follow the butterfly to the ancient tree':'Follow the butterfly to the forest shrine')
    trail.classList.toggle('with-guide',!locked&&!!s.flowers)
    help.hidden=!(locked||s.flowers>0||s.mill||young)
@@ -270,7 +270,7 @@ export function garden(ctx:PlayContext,near=false):Session{
     actions.hidden=i===3||!!plant||busy==='harvest'
     if(i===3){
      line.textContent='Drag to look around.'
-     pointTo(s.shrine?'tree':'shrine',s.shrine?'To the ancient tree':'Follow the butterfly')
+     pointTo(s.shrine?'tree':'shrine',s.shrine?'Find the tree':'Follow the butterfly')
      help.hidden=false
     }else if(!locked&&!drag?.moving){
      help.hidden=true

@@ -144,15 +144,23 @@ export function fishing(ctx: PlayContext): Session {
     const fed = records.state.fed
     landed.remove()
     landed = undefined
-    const onJetty = rig?.reset(share, !fed)
+    // The landing is beside the bridge. Save the catch in a creel on
+    // the other shore, to give to Moth at the next meeting.
+    const keep=share&&lake
+    const onJetty = keep ? false : rig?.reset(share, !fed)
     gentle.hidden = status.hidden = hud.hidden = false
     game.reset()
-    if (share) {
+    if (keep) {
+      records.record({type:'pack',id})
+      rig?.again()
+      ctx.sound('pluck',1)
+    } else if (share) {
       records.record({ type: 'share', id })
       if (!onJetty) ctx.sound('purr')
     } else ctx.sound('splash')
     records.release()
     sync(
+      keep?'Saved for Moth in your satchel. Offer it next time you meet.':
       share
         ? fed
           ? 'Moth purrs and settles in beside you.'
@@ -164,12 +172,12 @@ export function fishing(ctx: PlayContext): Session {
       stage.dataset.gift = fed ? 'supper' : 'seeds'
       supper = document.createElement('div')
       supper.className = 'wbp-choices'
-      supper.innerHTML = `<button type="button" data-garden-gift>To the garden</button><button type="button" data-again>Fish again</button>`
+      supper.innerHTML = `<button type="button" data-garden-gift>${fed?'Find the garden':'Keep the seeds'}</button><button type="button" data-again>Fish again</button>`
       bottom.append(supper)
       const garden = find(supper, '[data-garden-gift]')
       garden.onclick = () => {
         if (ctx.paused()) return
-        if (ctx.takeSeeds) ctx.takeSeeds()
+        if (!fed && ctx.takeSeeds) ctx.takeSeeds()
         else ctx.go('library')
       }
       const again = find(supper, '[data-again]')
@@ -197,13 +205,13 @@ export function fishing(ctx: PlayContext): Session {
     const length = Math.round(info.min + Math.random() * (info.max - info.min))
     const old = records.state.fish[id]
     const row = records.record({ type: 'land', id, length }).fish[id]!
-    const canShare = id === 0 || id === 1
+    const canShare = (id === 0 || id === 1) && (!lake || !records.state.supper)
     gentle.hidden = status.hidden = hud.hidden = true
     landed = document.createElement('div')
     landed.className = 'wbp-in-hand'
     landed.innerHTML = `<p role="status"><span id="wbp-kind">${info.name}</span>, ${length} cm${old && length > old.best ? ' · A new best' : old ? ' · Best ' + row.best + ' cm' : ''}</p>
       <div class="wbp-choices"><button type="button" data-release>Release</button>
-       ${canShare ? '<button type="button" data-feed>Feed Moth</button>' : ''}</div>`
+       ${canShare ? '<button type="button" data-feed>'+(lake?'Save for Moth':'Feed Moth')+'</button>' : ''}</div>`
     bottom.append(landed)
     // A touch can still be down as the fish clears the water. Chromium can
     // retarget that touchend and click to a new button in exactly the same

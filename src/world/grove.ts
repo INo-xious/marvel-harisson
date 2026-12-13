@@ -1,7 +1,7 @@
 import {fir} from './firs'
 import {buttresses} from './undergrowth'
 import * as T from 'three'
-import {nearSeat,random,localXZ,boxEdge,path,noise,clamp,waterline,distance,height,houseEdge,houses,smooth,TAU,places,plans,toWorld} from '../geo'
+import {fork,segment,nearSeat,random,localXZ,boxEdge,path,noise,clamp,waterline,distance,height,houseEdge,houses,smooth,TAU,places,plans,toWorld} from '../geo'
 import {type Trunk} from './land'
 import {Brush,P,rgb,tiles} from './mesh'
 import type {Painter} from './shade'
@@ -11,6 +11,13 @@ const blue=['#204c46','#275746','#336644','#315f52','#386952']
 const young=['#809e34','#6d9c3f','#76a84b','#a7bf43','#9db648']
 const copper=['#c27631','#e18b35','#d35a26','#ecab3b']
 const oldWood=['#573b37','#52323a','#603837','#674235','#5f3830']
+// Trim the hanging fronds and grass without consuming another seeded draw
+// or changing the older trees on either side of Lantern Bridge.
+function glade(x:number,z:number){
+ if(x>1.45||x< -15||z<4||z>16)return 0
+ const trail=Math.min(segment(x,z,-.31,5.62,-4.6,7.6),segment(x,z,-4.6,7.6,-8,9.8))
+ return Math.max(1-smooth(.48,1.41,trail),1-smooth(2.54,3.51,Math.hypot(x+9.34,z-10.37)))
+}
 export type Tree=Trunk & {h:number;kind:number;edge?:boolean}
 export function locateTrees(){
  const out:Tree[]=[]
@@ -47,6 +54,8 @@ export function locateTrees(){
   [1.47,29.46,12.44,2],[-2.71,30.91,9.74,2],[6.77,29.11,11.03,0],
   [-6.62,28.53,10.71,2],[-.33,32.11,8.11,3],[4.57,32.08,7.11,2]
  ])out.push({x,z,h,kind,edge:true,r:h/(kind===2?21:kind===1?14:16)})
+ // Let the beech frame the hollow without standing on the last stones.
+ for(const tree of out)if(tree.x===-9.5&&tree.z===11.18){tree.x=-9.88;tree.z=13.859}
  return out
 }
 type Splits=[number,number,number,number]
@@ -112,7 +121,7 @@ export function wood(p:Painter,trees:Tree[]){
       // Prune a window between the bench and the branch under the falls.
       // Keep the taller fringe, and the same seed stream for later trees.
       const window=sx<-18&&sx>-22?1-smooth(.94,1.51,distance(sx,sz,-20.22,-4.04)):0
-      const clipped=bottom+lift*max(0,4.12-bottom)+window*max(0,2.91-bottom)
+      const clipped=bottom+lift*max(0,4.12-bottom)+window*max(0,2.91-bottom)+glade(sx,sz)*max(0,3.48-bottom)
       const len=h-(clipped-bottom)
       const w=R*u(.137,.31)
       if(len>.04)print(B,sx-d*sin(a),clipped,sz+d*cos(a),a,w,len,d,[end,rgb(color,.96)],HANG,P(.18*cos(a),.54,.2*sin(a)).normalize())
@@ -215,12 +224,14 @@ export function meadows(p:Painter){
   const landing=abs(x-24.47)<1.04&&z>-19.36&&z<-17.88
   // Keep the near bank low along the little opening facing Moth's jetty.
   const gap=abs(x-2.7)<2&&abs(z-5.58)<2?1-smooth(.94,1.91,Math.hypot(x-2.7,z-5.58)):0
-  const H=u(.135,.412)*smooth(-.36,.18,edge)*clamp(.63+.48*density,.35,1.3)*(landing?.014:1-.24*gap)
+  const passage=1-.87*glade(x,z)
+  const H=passage*u(.135,.412)*smooth(-.36,.18,edge)*clamp(.63+.48*density,.35,1.3)*(landing?.014:1-.24*gap)
   const light=rgb(pick(young),u(.96,1.44)).lerp(rgb('#e1d374'),clamp(.38*v+.21*w))
   const base=rgb(pick(blue),u(.66,.88)).lerp(light,.31)
   const l=shrubs.at(x,z)
   if(edge>.48&&water>.6&&r()<.033&&density>.62&&boxEdge(...localXZ("library",x,z),[1.03,-.49,5.73,2.86])>.3){
-   const R=u(.34,.91)*(1-.59*gap),n=u(0,TAU)
+   const trim=passage*(.17+.83*smooth(.51,1.37,Math.hypot(x-fork.x,z-fork.z)))
+   const R=u(.34,.91)*(1-.59*gap)*trim,n=u(0,TAU)
    const col=rgb(pick(blue),u(.84,1.04))
    const sunny=col.clone().lerp(light,.48)
    for(let j=0;j<9;j++){

@@ -3,6 +3,8 @@ import { Cabinet } from './cabinet'
 import { LetterPaper } from './letter-paper'
 import { clamp, mix, smooth } from '../geo'
 import { study, frameStudy, type Study } from './reading-place'
+import type { ReadingSpot } from '../folio'
+import type { PocketBook } from './pocket-book'
 import type { Travel } from './travel'
 import type { atlas } from './atlas-print'
 
@@ -35,6 +37,7 @@ class Leaf {
     front: typeof atlas | undefined,
     view: HTMLElement,
     refresh: () => void,
+    carried = false,
   ) {
     const color = [],
       cream = new T.Color('#fff1d3'),
@@ -55,8 +58,8 @@ class Leaf {
     parent.add(this.mesh)
     this.rose = parent.parent?.getObjectByName('PressedRose')
     if (this.rose) this.rose.visible = false
-    if (front && this.rose && parent instanceof T.Mesh)
-      this.model = front(parent, this.mesh, mat, view, refresh)
+    if (front && (carried || this.rose) && parent instanceof T.Mesh)
+      this.model = front(parent, this.mesh, mat, view, refresh, carried)
   }
   at(f: number, dt: number, still: boolean) {
     this.model?.move(f, dt, still)
@@ -113,6 +116,7 @@ export class Binding {
   private watch?: ResizeObserver
   private surface?: DOMRect
   private paper?: LetterPaper
+  private local = false
   constructor(
     private t: Travel,
     private cue: (name: string, amount?: number) => void,
@@ -138,12 +142,12 @@ export class Binding {
     this.shot = undefined
     const { world } = this.t
     world.camera.clearViewOffset()
-    this.t.showSurfaces(this.t.room)
+    if (!this.local) this.t.showSurfaces(this.t.room)
     world.pose(this.t.current)
     world.n = 0
     this.soundChanged()
   }
-  display(page: string, view: HTMLElement, prop: boolean) {
+  display(page: string, view: HTMLElement, prop: boolean, spot?:ReadingSpot) {
     if (this.view === view) return
     this.end()
     const serial = this.revision
@@ -152,14 +156,17 @@ export class Binding {
     const t = this.t,
       w = t.world,
       detail = study(page)
-    const arrive = (room?: T.Group) => {
+    this.local=!!spot
+    const here=spot&&!spot.upstairs&&(spot.room?spot.room===detail.house:!detail.house&&spot.place==='river')
+    const handheld=!!spot&&!here
+    const arrive = (room?: T.Group, pocket?:typeof PocketBook) => {
       if (serial !== this.revision || !view.isConnected) return
       w.openingLeaf.pos = 0
       w.finish.clearCut()
-      t.showSurfaces(detail.house)
-      this.shot = this.arrange(detail, room, prop)
+      if(!spot)t.showSurfaces(detail.house,true)
+      this.shot = handheld ? this.atHand(pocket,prop) : this.arrange(detail, room, prop)
       delete view.dataset.still
-      view.dataset.live = detail.house ?? 'river'
+      view.dataset.live = spot?.room ?? spot?.place ?? detail.house ?? 'river'
       this.watch = new ResizeObserver(() => {
         this.dirty = true
       })
@@ -170,6 +177,21 @@ export class Binding {
       this.dirty = true
       this.frame(0)
       this.soundChanged()
+    }
+    // A chapter opened while exploring never reveals another building,
+    // even briefly. Only inspect furniture on the same floor of this room.
+    if(handheld){
+      if(page==='contributions'||page==='projects'||page.startsWith('projects/')||page==='lab'){
+        void Promise.all([import('./pocket-book'),import('./atlas-print')]).then(
+          ([p,print])=>{
+            if(serial!==this.revision||!view.isConnected)return
+            w.structures.book=print.atlas
+            arrive(undefined,p.PocketBook)
+          },
+          ()=>arrive()
+        )
+      }else arrive()
+      return
     }
     if (!detail.house) {
       arrive()
@@ -232,6 +254,40 @@ export class Binding {
     const contact = this.view?.querySelector('.folio-contact')
     if (contact) this.watch?.observe(contact)
     this.dirty = true
+  }
+  private atHand(Book:typeof PocketBook|undefined,prop:boolean):Shot{
+    const t=this.t,w=t.world,ink=w.art.ink('HOUSE INSIDE')
+    const book=Book?new Book(ink):undefined
+    const leaf=book?new Leaf(book.book,ink,w.structures.book,this.view!,()=>{this.dirty=true},true):undefined
+    const paper=this.paper=new LetterPaper(w.art)
+    let previous=0
+    return {
+      f:0,seconds:1.17,until:leaf?1.29:0,paper:!!leaf,
+      draw:(f,dt=0)=>{
+        if(prop&&leaf&&!t.reduced&&previous<.124&&f>=.124)this.cue('paper')
+        previous=f
+        const lens=t.lens
+        const old=w.finish.foreground
+        if(book){
+          w.pose(lens)
+          book.place(w.camera,this.surface!,this.view?.hasAttribute('data-continued')?1:f)
+          leaf!.at(this.view?.hasAttribute('data-continued')?1.29:f,dt,t.reduced)
+          w.finish.foreground=book
+        }
+        try{w.draw(lens,dt,t.reduced)}finally{w.finish.foreground=old}
+        paper.draw(w.render,lens.day,dt,t.reduced)
+        if(this.view&&!this.view.hasAttribute('data-paper'))this.view.dataset.paper=''
+      },
+      finish(){leaf?.dispose();book?.dispose()},
+      touch:(event)=>{
+        if(this.page==='contributions'&&event?.detail&&book){
+          this.cue('click')
+          return leaf?.row(book.camera,event.clientX,event.clientY)
+        }
+      },
+      point:()=>leaf?.inscribe(),
+      moving:()=>!!leaf?.moving,
+    }
   }
   private arrange(detail: Study, room: T.Group | undefined, prop: boolean): Shot {
     const t = this.t,
@@ -296,7 +352,7 @@ export class Binding {
         }
       }
       const space = this.surface!
-      const lens = frameStudy(detail, t.day ?? detail.light, w.camera, space)
+      const lens = frameStudy(detail, this.local ? t.light : t.day ?? detail.light, w.camera, space)
       if (cabinet) {
         w.pose(lens)
         cabinet.step(dt, space)

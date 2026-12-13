@@ -76,7 +76,24 @@ export const fallLevel=(x:number,z:number)=>{
  const u=crest(x,z)
  return .38*smooth(-23.02,-23.65,u)+.67*smooth(-24.32,-24.79,u)+1.19*smooth(-26.75,-27.27,u)
 }
+// Keep the map, the lit sign and the clearance of both arms in one place.
+const [postX,postZ]=places.signpost.pin
+export const fork={x:postX,z:postZ,angle:.57}
+const forkCos=cos(fork.angle),forkSin=sin(fork.angle)
+export function signClearance(x:number,z:number){
+ const a=x-postX,b=z-postZ
+ const u=a*forkCos-b*forkSin,v=a*forkSin+b*forkCos
+ // A round contact at the foot and a shallow capsule along the arrow boards.
+ return min(hypot(a,b)-.35,hypot(u-clamp(u,-1.14,.96),v-.15)-.316)
+}
 export const seat:[number,number,number,number]=[-19.08,-4.78,.987,-.72]
+// The curtain falls on the north end of the second shelf. In its local
+// axes +z is downstream, towards the illuminated bench.
+export const fallPortal={x:-25.794,y:1.035,z:-2.88,angle:1.984}
+export const underLedge=(x:number,z:number):Pair=>{
+ const u=x-fallPortal.x,v=z-fallPortal.z,c=cos(fallPortal.angle),s=sin(fallPortal.angle)
+ return [u*c-v*s,u*s+v*c]
+}
 export const readingLamp:Pair=[-20.43,-4.97]
 export const branch:Vec=[-21.08,1.638,-3.61]
 export const nearSeat=(x:number,z:number):Pair=>{
@@ -84,7 +101,7 @@ export const nearSeat=(x:number,z:number):Pair=>{
  return [(x-a)*cos(q)-(z-b)*sin(q),(x-a)*sin(q)+(z-b)*cos(q)]
 }
 export const deck=(z:number)=>.84+.74*(1-clamp(abs(z)/5)**2)
-export const pathLights:Pair[]=[[.16,15.43],[5.07,12.7],[-3.08,6.61],[-3.97,-5.07],[8.54,-5.09]]
+export const pathLights:Pair[]=[[.16,15.43],[5.07,12.7],[-3.34,5.62],[-3.97,-5.07],[8.54,-5.09]]
 // Buckets bound the cost of testing proximity to the path on every terrain vertex.
 const cells=new Map<number, number[][]>()
 const key=(x:number,z:number)=> (Math.floor(x/4)+128)*512+Math.floor(z/4)

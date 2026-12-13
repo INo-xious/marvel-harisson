@@ -1,6 +1,11 @@
 import * as T from 'three'
 import {Brush,P} from './mesh'
 import type {Painter} from './shade'
+import type {Travel} from './travel'
+import type {Lens} from './valley'
+import {CatPath} from './cat-path'
+import {Paws} from './paws'
+import {LanternTracks} from './cat-lights'
 import {toWorld,type Vec,clamp,smooth} from '../geo'
 const {sin,cos,PI}=Math
 export type Offering={age:number;first:boolean;still:boolean;trout:boolean}
@@ -26,14 +31,22 @@ function whitePaw(m:T.Group,p:Painter){
   mesh.scale.y=axis.length()
   mesh.quaternion.setFromUnitVectors(up,axis.normalize())
  }
- return (age:number,lean:number)=>{
+ return (age:number,lean:number,bat=0)=>{
   const reach=smooth(.91,1.28,age),home=smooth(1.96,2.43,age)
   const out=reach*(1-home),f=slide(age)
   const lift=.076*(sin(PI*reach)+sin(PI*home))
   const wrist=pad.position.set(-.085-(.213+.085*f)*out,.056+.040*out+lift,.165+out*(-.061+.293*f))
+  if(bat>0){
+   // Fold the leg back past the edge, then tap the inlay. Leave the
+   // playable ranks clear even at full extension.
+   wrist.y+=smooth(0,.66,bat)*.35+.071*sin(PI*bat)
+   wrist.z+=smooth(.45,.97,bat)*.297-.122*sin(PI*smooth(0,.626,bat))
+   wrist.x+=.065*bat
+  }
   pad.rotation.y=-.41*out
   pad.rotation.x=-lift*3.7
   shoulder.set(-.092-.056*out,.381-.042*lean-.05*out,.114+.09*lean+.056*out)
+  shoulder.z+=.06*bat
   axis.subVectors(wrist,shoulder)
   const h=Math.sqrt(Math.max(.00015,.219**2-.25*axis.lengthSq()))
   cross.set(-.35,-.25,-1)
@@ -132,7 +145,7 @@ function kettle(m:T.Group,p:Painter,nap=false){
  const lid=eyelids.end(coat,head,'Contented eyes',false)!
  const tip=P()
  lid.visible=false
- return (t:number,near:number,trust:number,happy:number,dx:number,dy:number,known=false,meal?:Offering,crackle=0,dace?:Glance)=>{
+ return (t:number,near:number,trust:number,happy:number,dx:number,dy:number,known=false,meal?:Offering,crackle=0,dace?:Glance,bat=0)=>{
   const pulse=.016*sin(2.97*t)
   body.scale.y=1+pulse
   if(nap){
@@ -155,7 +168,7 @@ function kettle(m:T.Group,p:Painter,nap=false){
   const push=first?smooth(.87,1.35,age)*(1-smooth(1.96,2.31,age)):0
   const pleased=smooth(2.05,2.44,age)*(1-smooth(2.83,3.51,age))
   const lean=bite+.59*push
-  white?.(first?age:0,lean)
+  white?.(first?age:0,lean,bat)
   if(collar){
    collar.position.set(-.024*push,-.096*lean,.095*lean+.064*bite)
    if(flower){
@@ -203,22 +216,57 @@ function kettle(m:T.Group,p:Painter,nap=false){
  }
 }
 export class Companion{
+ private trail?:CatPath
+ private paws?:Paws
+ private tracks?:LanternTracks
+ bind(t:Travel,status?:(s:string)=>void){this.trail=new CatPath(t,this.cat,status)}
+ lens(base:Lens):Lens|undefined{return this.trail?.portrait(base)}
+ get here(){return this.trail?.nearby??true}
+ get at(){return this.trail?.place??(this.sleep.visible?'hearth':'jetty')}
+ get doing(){return this.trail?.behaviour??(this.sleep.visible?'dozing':'fishing')}
+ get sleeping(){return this.trail?.napping??this.sleep.visible}
+ get together(){return this.trail?.together??false}
+ get leading(){return this.trail?.leading??false}
+ greet(){this.trail?.greet()}
+ company(on:boolean){this.trail?.company(on)}
+ guide(){this.trail?.guide()}
+ get pin():Vec|undefined{
+  if(this.sleep.visible){
+   const {x,y,z}=this.sleep.position
+   return [x,y+.48,z]
+  }
+  if(this.cat.visible){
+   const {x,y,z}=this.cat.position
+   return [x,y+1.2,z]
+  }
+ }
+ private area=new T.Box3()
+ private aim=P()
+ hit(ray:T.Ray){
+  if(!this.sleep.visible&&!this.cat.visible)return Infinity
+  const nap=this.sleep.visible,{x,y,z}=nap?this.sleep.position:this.cat.position
+  this.area.min.set(x-.426,y,z-.406)
+  this.area.max.set(x+.426,y+(nap?.536:.986),z+.41)
+  return ray.intersectBox(this.area,this.aim)?ray.origin.distanceTo(this.aim):Infinity
+ }
  cat=new T.Group()
  sleep=new T.Group()
  seated;nap
  trust=0
- private at=0
+ private clock=0
  private greeted=-4
  fed=false
  private dx=0;private dy=0
  private x=0;private y=0
- pet(){this.greeted=this.at}
+ pet(){this.greeted=this.clock}
  stroke(x:number,y:number){
   this.dx=clamp(x,-.55,.55);this.dy=clamp(y,-.55,.55)
-  if(x||y)this.greeted=Math.max(this.at-.34,this.greeted)
+  if(x||y)this.greeted=Math.max(this.clock-.34,this.greeted)
  }
- constructor(p:Painter){
+ constructor(private p:Painter){
   this.seated=kettle(this.cat,p);this.nap=kettle(this.sleep,p,true)
+  // Moving silhouettes must not leave a shadow burned into the jetty.
+  for(const body of [this.cat,this.sleep])body.traverse(o=>{o.castShadow=false})
   this.sleep.visible=false
   this.cat.position.set(2.824,1.535,.43);this.cat.rotation.y=-.82
   this.sleep.position.set(...toWorld('cottage',[-.94,.19,-3.76]));this.sleep.rotation.y=.15
@@ -226,17 +274,39 @@ export class Companion{
   p.scene.add(this.cat,this.sleep)
  }
  update(t:number,eye:T.Vector3,inside:boolean,meal?:Offering,crackle=0,dace?:Glance){
-  const k=1-Math.exp(-17*Math.max(0,t-this.at))
+  const dt=clamp(t-this.clock,0,.07),k=1-Math.exp(-17*dt)
   this.x+=(this.dx-this.x)*k
   this.y+=(this.dy-this.y)*k
-  this.at=t
+  this.clock=t
   const age=t-this.greeted
   const happy=smooth(0,.261,age)*(1-smooth(.82,1.54,age))
-  this.cat.visible=!inside
+  const trail=this.trail
+  trail?.step(t,dt,eye,!!meal)
+  if(trail){
+   this.cat.visible=trail.present&&!trail.napping
+   this.sleep.visible=trail.present&&trail.napping
+   this.sleep.position.copy(this.cat.position)
+   this.sleep.rotation.copy(this.cat.rotation)
+  }else this.cat.visible=!inside
+  if(trail?.leading)this.tracks??=new LanternTracks(this.p,this.cat)
+  this.tracks?.step(this.cat,t,!!trail?.leading,!!trail?.walking,!dt)
   if(this.cat.visible){
    const f=clamp((5-eye.distanceTo(this.cat.position))/3)
-   this.seated(t,f,this.trust,happy,this.x,this.y,this.fed,meal,0,dace)
+   const watch=this.at==='chair',bat=watch&&trail?.playful?smooth(.813,.992,sin(t*.834-.2)):0
+   this.seated(t,f,this.trust,happy,this.x,this.y,this.fed,meal,0,this.at==='jetty'?dace:undefined,bat)
+   if(trail?.walking||trail?.looking)this.paws??=new Paws(this.cat,this.p)
+   if(trail&&this.paws)this.paws.pose(t,trail.place==='track'?dt:0,trail.distance,trail.walking||!!trail.looking,trail.hop)
+   if(watch||trail?.looking){
+    const head=this.cat.getObjectByName('Moth · watch')!
+    if(watch){
+     head.rotation.y=.224*sin(t*.93)+.079*sin(t*2.61)
+     head.rotation.x=.243+.08*sin(t*1.73)+.245*bat
+     head.position.z+=bat*.042
+    }else if(trail?.looking){
+     head.rotation.x=clamp(this.cat.position.y+.585-trail.looking.y,-.61,.71)
+    }
+   }
   }
-  if(this.sleep.visible)this.nap(t,0,this.trust,happy,this.x,this.y,false,undefined,crackle)
+  if(this.sleep.visible)this.nap(t,0,this.trust,happy,this.x,this.y,false,undefined,this.at==='hearth'?crackle:0)
  }
 }

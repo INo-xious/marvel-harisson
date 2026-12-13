@@ -562,7 +562,7 @@
 <path d="M48.4 15.5q49.2 2 101.3 -1.5" fill="none" stroke="none" stroke-width="0" class="wb-mark"/>
 <text x="99" y="9.5" text-anchor="middle" font-size="18.5" fill="#284b46" class="wb-title" font-weight="600">Lantern Bridge</text>
 </a>
-<a href="/?place=signpost" data-place="signpost" class="wb-plot" aria-label="Village fork · About Marvel" transform="translate(512.6 491.4)">
+<a href="/?place=signpost" data-place="signpost" class="wb-plot" aria-label="Village fork · About Marvel" transform="translate(508.2 474.2)">
 <rect x="-43" y="-74" width="86" height="98" fill="transparent" stroke="none" stroke-width="0" rx="0"/>
 <use href="#wb-signpost" transform="translate(0 0) scale(0.88)" />
 <rect x="-106.8" y="11" width="127.6" height="31" fill="transparent" stroke="none" stroke-width="0" rx="0"/>

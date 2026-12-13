@@ -130,8 +130,18 @@ button:not(:disabled),a{transition:background-color .22s,color .2s,transform .23
 #world .pin[data-anchor=left] span{left:0}
 .visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #notice{pointer-events:none;position:absolute;top:calc(var(--top) + 69px);left:50%;transform:translateX(-50%);padding:8px 19px;background:#14202af0;color:white;width:max-content;max-width:90vw;z-index:9;font-size:17px}
-#walkpad{position:absolute;touch-action:none;z-index:4;width:102px;height:102px;right:calc(var(--margin) + 7px);bottom:calc(var(--bottom) + 74px);background:#111b2150;border-radius:50%;border:2px solid #fffdf4ab}
-#walkpad div{position:absolute;left:calc(50% - 22px);top:calc(50% - 22px);width:44px;height:44px;background:#fffbeddc;border-radius:50%;box-shadow:0 2px 6px #0005}
+#world{--stick-x:max(calc(var(--margin) + 7px),calc(env(safe-area-inset-left,0px) + 10px));--stick-width:102px}
+#walkpad{
+ position:absolute;touch-action:none;user-select:none;-webkit-user-select:none;z-index:4;
+ left:var(--stick-x);bottom:calc(var(--bottom) + 74px);width:var(--stick-width);height:var(--stick-width);
+ background:#0f241f59;border-radius:50%;border:1.5px solid #ffedc6bf;
+ box-shadow:0 1px 4px #0b1b1770,inset 0 0 0 3px #10242149;
+}
+#walkpad:before{
+ content:'';position:absolute;inset:4px;pointer-events:none;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Cpath fill='%23ffedc6' fill-opacity='.85' d='M40 1l4 5-4-1-4 1zM40 79l4-5-4 1-4-1zM1 40l5-4-1 4 1 4zM79 40l-5 4 1-4-1-4z'/%3E%3C/svg%3E") center/contain no-repeat
+}
+#walkpad div{position:absolute;left:calc(50% - 22px);top:calc(50% - 22px);width:44px;height:44px;background:#fff2d6dd;border-radius:50%;box-shadow:0 2px 6px #0005,inset 0 1px #fffaf1;pointer-events:none}
 @media(pointer:fine){#walkpad{display:none}}
 @media(pointer:coarse){
  .swipe-tip{display:inline}
@@ -183,7 +193,8 @@ button:not(:disabled),a{transition:background-color .22s,color .2s,transform .23
  #world[data-room=yes] .stop-actions :is(button,a){font-size:16px}
  #travelMode,#route{font-size:16px}
  #travelMode .room-pan{position:fixed;top:calc(var(--top) + 54px);right:var(--margin)}
- #world #walkpad{height:85px;width:85px;bottom:calc(var(--bottom) + 79px)}
+ #world{--stick-width:85px}
+ #world #walkpad{bottom:calc(var(--bottom) + 79px)}
  .stop-actions{column-gap:17px;margin-inline-start:4px}
  #world .stop-actions :is(button,a){font-family:var(--body);font-weight:700}
  #stop p{max-width:33ch}
@@ -239,7 +250,8 @@ button:not(:disabled),a{transition:background-color .22s,color .2s,transform .23
  #stop .stop-actions{gap:0 20px;margin-top:1px}
  #world .stop-actions :is(button,a){font-size:17px}
  #travelMode,#route{font-size:16px}
- #walkpad{width:81px;height:81px;bottom:calc(var(--bottom) + 56px)}
+ #world{--stick-width:81px}
+ #walkpad{bottom:calc(var(--bottom) + 56px)}
  #route{gap:0}
  #tools{right:8px}
  #travelMode .room-pan{gap:0}

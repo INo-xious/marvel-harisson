@@ -17,7 +17,7 @@
     <p class="folio-personal">オフの時間はチェスやポケモンで遊んだり、Minecraftでレッドストーン回路を組んだりしています。</p></article>
 <article id="projects" data-story="projects" data-title="プロジェクト"><h2 class="folio-title" tabindex="-1">プロジェクト</h2>
     <div class="folio-index">
-      <div><ul><li><a href="#projects/marveious-style-engine" data-project="marveious-style-engine"><span>Marvelous Engine</span><small>局面を評価し、次の一手を探索するC++20のエンジン。</small><img width="1600" height="1089" src="/folio/marveious-style-engine-preview.webp" alt="" loading="lazy" decoding="async"></a></li><li><a href="#projects/idx-ownership-data-pipeline" data-project="idx-ownership-data-pipeline"><span>IDX Ownership Data Pipeline</span><small>インドネシアの開示PDFから株式保有表を復元し、Excelに出力。</small><img width="1600" height="795" src="/folio/idx-ownership-data-pipeline-preview.webp" alt="" loading="lazy" decoding="async"></a></li><li><a href="#projects/robotics-soda-task" data-project="robotics-soda-task"><span>飲み物を取ってくるロボットの構想</span><small>移動台車、カメラ、アームを組み合わせて缶を取りに行く実験構想。</small><img width="1200" height="1600" src="/folio/robotics-soda-task-preview.webp" alt="" loading="lazy" decoding="async"></a></li><li><a href="#projects/pacman-processing-game" data-project="pacman-processing-game"><span>Processingの迷路ゲーム</span><small>TCP経由でJavaの迷路ゲームを操作するPythonエージェント。</small><img width="1536" height="1024" src="/folio/pacman-processing-game-preview.webp" alt="" loading="lazy" decoding="async"></a></li><li><a href="#projects/github-profile-readme" data-project="github-profile-readme"><span>GitHub Profile README</span><small>制作物と学んでいる技術をまとめたMarkdownの自己紹介。</small><img width="1420" height="1208" src="/folio/github-profile-readme-preview.webp" alt="" loading="lazy" decoding="async"></a></li></ul>
+      <div><ul><li><a href="#projects/marveious-style-engine" data-project="marveious-style-engine"><span>Marvelous Engine</span><small>局面を評価し、次の一手を探索するC++20のエンジン。</small><img width="1600" height="1089" src="/folio/marveious-style-engine-preview.webp" alt="" loading="lazy" decoding="async"></a></li><li><a href="#projects/idx-ownership-data-pipeline" data-project="idx-ownership-data-pipeline"><span>IDX Ownership Data Pipeline</span><small>インドネシアの開示PDFから株式保有表を復元し、Excelに出力。</small><img width="1600" height="795" src="/folio/idx-ownership-data-pipeline-preview.webp" alt="" loading="lazy" decoding="async"></a></li><li><a href="#projects/robotics-soda-task" data-project="robotics-soda-task"><span>移動ロボットとグリッパー</span><small>アームの初期姿勢を決め、対象物に近づく動きを調整しました。</small><img width="1200" height="1600" src="/folio/robotics-soda-task-preview.webp" alt="" loading="lazy" decoding="async"></a></li><li><a href="#projects/pacman-processing-game" data-project="pacman-processing-game"><span>Processingの迷路ゲーム</span><small>TCP経由でJavaの迷路ゲームを操作するPythonエージェント。</small><img width="1536" height="1024" src="/folio/pacman-processing-game-preview.webp" alt="" loading="lazy" decoding="async"></a></li><li><a href="#projects/github-profile-readme" data-project="github-profile-readme"><span>GitHub Profile README</span><small>制作物と学んでいる技術をまとめたMarkdownの自己紹介。</small><img width="1420" height="1208" src="/folio/github-profile-readme-preview.webp" alt="" loading="lazy" decoding="async"></a></li></ul>
       <h2>その他の制作</h2><ul><li><a href="#projects/stockbit-mcp" data-project="stockbit-mcp"><span>Stockbit MCP</span><small>インドネシアの市場データに接続する非公式のTypeScript製MCPサーバー。</small></a></li><li><a href="#projects/deterministic-regression-testing" data-project="deterministic-regression-testing"><span>AIエージェントの回帰テスト</span><small>AIエージェントのやり取りを記録し再生するPythonツール。</small></a></li><li><a href="#projects/robotic-palletizing" data-project="robotic-palletizing"><span>不規則に積まれた箱の荷降ろしと積み付け</span><small>iCOM技研で取り組んだ、荷積みと荷降ろしのロボット制御。</small></a></li><li><a href="#projects/ritsumeikan-coursework" data-project="ritsumeikan-coursework"><span>立命館大学の授業課題</span><small>立命館大学で取り組んだプログラミング演習。</small></a></li></ul></div>
     </div>
     <p><a href="#contributions">オープンソースへの貢献</a></p></article>
@@ -28,7 +28,7 @@
           <p>Marvelousは自分で一から書いたエンジンです。合法手を生成し、αβ法でゲーム木を探索します。局面の評価には、差分を効率よく更新できるニューラルネットワーク（NNUE）を使います。</p>
       <p>チェス用の通信規格UCIに対応しています。対局画面から開始局面と指し手の履歴を渡すと、エンジンが探索を行い、応手を返します。評価関数の重みは実行ファイルに組み込んでいます。</p>
       <section class="folio-section"><h2>棋風を調べる別の試み</h2><p>以前の実験では、Chess.comの公開対局をPythonで分析しました。PGN形式の棋譜を読み、プレイヤーがどの手を好むのかを調べました。この分析はC++のルール処理や探索とは分けています。</p></section>
-      <p>村の図書館には対局できるチェス盤があります。ローカル版のMarvelousがある環境では、エンジンとも対戦できます。</p>
+      <p>図書館のチェス盤で、Marvelous と対戦したり、指し手を検討したり、友達と対局したりできます。エンジンは対戦を選ぶとブラウザーに読み込まれます。</p>
           <p><a href="https://github.com/INo-xious/marvelous-engine" target="_blank" rel="noopener noreferrer">GitHubでリポジトリを見る</a></p>
         </div><figure><a class="folio-photo" href="/folio/marveious-style-engine.webp" target="_blank" rel="noopener" aria-label="画像を開く — 盤面、棋譜、探索設定を表示したMarvelousの初期画面。"><img src="/folio/marveious-style-engine.webp" alt="盤面、棋譜、探索設定を表示したMarvelousの初期画面。" loading="lazy" width="1600" height="1089" decoding="async"></a><figcaption>局面や探索の深さを確認するための初期画面。</figcaption></figure>
       </div>
@@ -44,11 +44,11 @@
         </div><figure><a class="folio-photo" href="/folio/idx-ownership-data-pipeline.webp" target="_blank" rel="noopener" aria-label="画像を開く — インドネシア証券取引所の株式保有に関する開示とPDFの検索結果。"><img src="/folio/idx-ownership-data-pipeline.webp" alt="インドネシア証券取引所の株式保有に関する開示とPDFの検索結果。" loading="lazy" width="1600" height="795" decoding="async"></a><figcaption>株式保有率5％以上の開示資料に絞った検索画面。</figcaption></figure>
       </div>
       <div class="folio-inline"><a href="#projects">プロジェクト一覧</a><a href="#projects/robotics-soda-task">次のプロジェクト</a></div></article>
-<article id="projects/robotics-soda-task" data-story="projects/robotics-soda-task" data-title="飲み物を取ってくるロボットの構想"><p class="folio-back"><a href="#projects">プロジェクト一覧へ戻る</a></p><h2 class="folio-title" tabindex="-1">飲み物を取ってくるロボットの構想</h2>
+<article id="projects/robotics-soda-task" data-story="projects/robotics-soda-task" data-title="移動ロボットとグリッパー"><p class="folio-back"><a href="#projects">プロジェクト一覧へ戻る</a></p><h2 class="folio-title" tabindex="-1">移動ロボットとグリッパー</h2>
       <div class="folio-detail">
         <div><time datetime="2026">2026</time>
-          <p class="folio-intro">移動台車、カメラ、アームを組み合わせて缶を取りに行く実験構想。</p>
-          <p>「飲み物を取ってきて」と頼めるロボットを考えました。まず缶の近くまで移動し、次に缶を認識して、つかめる位置までグリッパーを動かす必要があります。</p>
+          <p class="folio-intro">アームの初期姿勢を決め、対象物に近づく動きを調整しました。</p>
+          <p>グリッパーで物をつかむには、高さと角度を合わせる必要があります。飲み物の缶を例に、接近し、つかんで置くまでの動作を考えました。</p>
         <p>TurtleBot2のKobuki台車に、移動用のA1 RPLiDAR、物体認識用のカメラ、把持用のアームを組み合わせる構想です。一連の動作全体はまだ構想段階です。</p>
         <section class="folio-section"><h2>共同開発したアームの作業</h2><p>共同のROS 2ワークスペースでは、<a href="https://github.com/Gil-gil-glitch/ros2_crane_plus_ws/pull/3" target="_blank" rel="noopener noreferrer">アームの初期姿勢と接近姿勢を調整</a>し、<a href="https://github.com/Gil-gil-glitch/ros2_crane_plus_ws/pull/6" target="_blank" rel="noopener noreferrer">缶を置く操作ボタン</a>を追加しました。</p></section>
           <p><a href="https://github.com/Gil-gil-glitch/ros2_crane_plus_ws/tree/main" target="_blank" rel="noopener noreferrer">共同のROS 2ワークスペース</a></p>
@@ -124,8 +124,8 @@
     <div class="folio-lab">
       <figure><a class="folio-photo" href="/folio/ri-one.jpg" target="_blank" rel="noopener" aria-label="画像を開く — 研究室でロボットに載せたノートパソコンを使うRi-oneのメンバー。"><img src="/folio/ri-one.jpg" alt="研究室でロボットに載せたノートパソコンを使うRi-oneのメンバー。" loading="lazy" width="891" height="670" decoding="async"></a><figcaption>Ri-oneの@Homeリーグでの開発風景。</figcaption></figure>
       <div><p class="folio-intro">立命館大学の<a href="https://rione.org/home-league/" target="_blank" rel="noopener noreferrer">Ri-one @Home League</a>で、家庭の日常作業を助けるロボットを開発しています。</p>
-      <p>2026年7月2日、Kobukiの移動処理を修正したコードがマージされました。アームを缶へ近づける動作にも取り組みました。</p>
-      <p><a href="https://github.com/Rione-at-Home/ros2_crane_and_turtle_ws/pull/2" target="_blank" rel="noopener noreferrer">Kobukiの移動処理の修正</a><br><a href="#projects/robotics-soda-task">飲み物を取ってくるロボットの構想</a></p></div>
+      <p>2026年7月2日、Kobukiの移動処理を修正したコードがマージされました。アームの初期姿勢と接近動作も調整しました。</p>
+      <p><a href="https://github.com/Rione-at-Home/ros2_crane_and_turtle_ws/pull/2" target="_blank" rel="noopener noreferrer">Kobukiの移動処理の修正</a><br><a href="#projects/robotics-soda-task">移動ロボットとグリッパー</a></p></div>
     </div>
     <section class="folio-section"><h2>倉庫でのロボット制御</h2><p>iCOM技研ではUniversal Robots向けのバックエンドを開発しています。インターンで<a href="#projects/robotic-palletizing">荷積みと荷降ろしの制御</a>にも取り組んでいます。</p></section>
     <section class="folio-section"><h2>プロジェクト型学習</h2><p>立命館大学のISSEコースで、次の5つの研究室にわたるプロジェクト型学習に参加しています。</p>
@@ -140,7 +140,7 @@
       <div class="folio-period"><dt>2025年3月〜4月</dt><dd><h2>ARYADUTA</h2><p>インドネシアのARYADUTA Hotel Groupで客室清掃を担当しました。</p></dd></div>
       <div class="folio-period"><dt>2022年7月〜2025年6月</dt><dd><h2><a href="https://www.sdh.sch.id/" target="_blank" rel="noopener noreferrer">Sekolah Dian Harapan Daan Mogot</a></h2><p>総合成績92.54/100で高校を卒業しました。生徒会では後輩の学習をサポートし、スポーツ大会の運営を手伝いました。</p></dd></div>
     </dl>
-    <section class="folio-section"><h2>2026年の制作</h2><ul class="folio-shelf"><li><a href="#projects/marveious-style-engine">Marvelous Engine</a></li><li><a href="#projects/idx-ownership-data-pipeline">IDX Ownership Data Pipeline</a></li><li><a href="#projects/robotics-soda-task">飲み物を取ってくるロボットの構想</a></li><li><a href="#projects/pacman-processing-game">Processingの迷路ゲーム</a></li><li><a href="#projects/github-profile-readme">GitHub Profile README</a></li></ul></section></article>
+    <section class="folio-section"><h2>2026年の制作</h2><ul class="folio-shelf"><li><a href="#projects/marveious-style-engine">Marvelous Engine</a></li><li><a href="#projects/idx-ownership-data-pipeline">IDX Ownership Data Pipeline</a></li><li><a href="#projects/robotics-soda-task">移動ロボットとグリッパー</a></li><li><a href="#projects/pacman-processing-game">Processingの迷路ゲーム</a></li><li><a href="#projects/github-profile-readme">GitHub Profile README</a></li></ul></section></article>
 <article id="awards" data-story="awards" data-title="受賞歴と奨学金"><h2 class="folio-title" tabindex="-1">受賞歴と奨学金</h2>
     <section class="folio-section"><h2>ロボカップジャパンオープン2026</h2><p>所属する<a href="#lab">Ri-oneの@Homeリーグチーム</a>がポスター賞を受賞し、オープンチャレンジで3位に入賞しました。</p><p><a href="https://www.ritsumei.ac.jp/sports-culture/culture/topics/detail/?id=990" target="_blank" rel="noopener noreferrer">立命館大学の大会レポート</a></p></section>
     <section class="folio-section"><h2>JASSO奨学金</h2><p>2026年4月、日本学生支援機構（JASSO）の文部科学省外国人留学生学習奨励費に採用されました。</p></section>

@@ -280,7 +280,7 @@ export function sluice(ctx: PlayContext, host: PlayViews): Session {
     return b
   })
   actions.innerHTML = `<button type="button" data-hint>Hint</button>
- <button type="button" data-next-stop>See the garden</button>
+ <button type="button" data-next-stop>Find the garden</button>
  <button type="button" data-replay>Try again</button>`
   const hint = find(actions, '[data-hint]'),
     next = find(actions, '[data-next-stop]'),

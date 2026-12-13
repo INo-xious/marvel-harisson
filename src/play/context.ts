@@ -45,6 +45,8 @@ export interface PlayOptions {
   place: () => string
   night: () => boolean
   setNight: (night: boolean) => void
+  /** Seconds until full darkness, measured on the valley clock. */
+  nightfall?: () => number
   reduced: () => boolean
 }
 export interface PlayContext extends PlayOptions {

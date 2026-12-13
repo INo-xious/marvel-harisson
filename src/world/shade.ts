@@ -1,3 +1,4 @@
+import {archLight,domeUniforms} from './dome-light'
 import {Visibility} from './visibility'
 import {blank} from './sill-light'
 import * as T from 'three'
@@ -74,7 +75,7 @@ void main(){
 }`
 const shared=/* glsl */`
 uniform sampler2D paper;
-uniform float clock,night,dusk,mist,room;
+uniform float clock,night,dusk,mist,room,drizzle,damp,atHelm,moonGlass;
 uniform vec3 haze,skyTop,skyRim,sunDir,moonDir;
 float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
 float fogAmount(vec3 p){
@@ -82,6 +83,7 @@ float fogAmount(vec3 p){
   float low=exp(-.29*max(p.y-.4,0.));
   float air=(.014+.017*mist+.004*dusk+.004*night)*(1.-.42*smoothstep(8.,13.,cameraPosition.y));
   float nearFog=(.057+.12*mist)*low*smoothstep(3.,19.,d);
+  air+=drizzle*.011;
   return min(.98,1.-exp(-pow(max(d-2.6,0.)*air,1.57))+nearFog);
 }
 vec3 horizon(vec3 ray){
@@ -108,6 +110,9 @@ float localShade(vec3 w,vec3 N,float facing){
               +texture(sillDepth,uv+vec3(b,0.))+texture(sillDepth,uv-vec3(b,0.)));
   return mix(1.,light,fade);
 }
+#endif
+#ifdef DOME
+${archLight}
 #endif
 #ifdef BOOK
 uniform sampler2D pageInk;
@@ -148,6 +153,14 @@ float shadow(vec3 p,vec3 N){
 }
 void main(){
   vec3 albedo=vColor;
+  #if defined(LEAF) || defined(BARK) || defined(MEADOW)
+   // Keep a small sight line through overhanging foliage as a boat
+   // approaches the bank. This leaves the lake canopy intact on foot.
+   if(atHelm>.5){
+    vec3 sight=vP-cameraPosition;
+    if(dot(sight,sight)<12.26)discard;
+   }
+  #endif
   #ifdef BOOK
     float panel=gl_FrontFacing?vUv.x:2.-vUv.x;
     albedo=texture2D(pageInk,vec2(panel/3.,vUv.y)).rgb;
@@ -230,6 +243,19 @@ void main(){
   #ifdef INSIDE
     lit=vec3(.41,.32,.28)+shade*.37+direct*vec3(.62,.48,.46)*vis*facing;
   #endif
+  #ifdef DOME
+    vec3 lowRay=eveningRay();
+    float lightAtDusk=westWindow(w,lowRay)*(1.-.87*drizzle);
+    vec3 toward=normalize(lowRay);
+    float nearSun=max(.0,dot(N,toward));
+    float cool=smoothstep(.51,.964,ridge);
+    lit=mix(lit,lit*vec3(.196,.382,.826)+vec3(.02,.023,.064),cool);
+    lit+=vec3(1.249,.516,.138)*(.26+.74*nearSun)*lightAtDusk;
+    lit+=vec3(.304,.094,.023)*dusk*(1.-cool)*(.24+.76*nearSun);
+  #endif
+  #ifdef UNDER
+    lit=vec3(.097,.197,.358)+vec3(.07,.438,.47)*(.14+.51*skyLight)*(.52+.48*abs(N.z));
+  #endif
   vec3 col=albedo*lit;
   #ifdef GLAZE
     float shine=pow(max(dot(reflect(ray,N),sunDir),0.),20.);
@@ -242,6 +268,8 @@ void main(){
     col+=min(.19,lamplight)*(vec3(.079,.034,.009)+albedo*vec3(.71,.32,.12));
   #elif defined(BRASS)
     col+=min(1.44,lamplight)*(vec3(.068,.025,.005)+albedo*vec3(1.32,.72,.42));
+  #elif defined(DOME)
+    col+=lamplight*mix(.42,.88,smoothstep(.473,.886,ridge))*(vec3(.16,.048,.009)+albedo*vec3(1.45,.67,.22));
   #elif defined(VELVET)
     col+=lamplight*mix(.43,1.,room)*(vec3(.16,.048,.009)+albedo*vec3(1.45,.67,.22));
   #else
@@ -252,6 +280,12 @@ void main(){
     float warm=pow(max(0.,1.-abs(dot(ray,N))),2.8);
     float tufts=smoothstep(-.39,.32,tooth.g+stain.r*.56);
     col+=warm*(.45+.55*tufts)*(.18+.82*skyLight)*(.14+lamplight*.61)*vec3(.42,.166,.096);
+  #endif
+  #ifdef DOME
+    float burnish=pow(max(.0,dot(reflect(ray,N),toward)),16.);
+    float edge=pow(1.-abs(dot(N,ray)),3.);
+    col+=vec3(1.12,.61,.161)*lightAtDusk*(burnish*.69+edge*.176+.023);
+    col+=vec3(.112,.194,.336)*smoothstep(.58,1.,ridge)*edge*skyLight;
   #endif
   #ifdef GLOW
     col=mix(vec3(1.,.52,.12),albedo,.42)*(.99+.82*night+.28*room+.023*sin(clock*5.6+3.*vP.x));
@@ -384,9 +418,31 @@ void main(){
   #ifdef PALE
     col=vec3(.61,1.34,1.52);
   #endif
+  #ifdef BANK
+    // Still water gathers in hollows in the dirt. Sample the same pigment
+    // noise as the path and return more sky at a glancing angle.
+    float wetPatch=smoothstep(.085,.236,stain.r+tooth.r*.093+stain.g*.27);
+    float gloss=wetPatch*smoothstep(.76,.94,N.y)*damp;
+    float incidence=1.-clamp(dot(N,-ray),0.,1.);
+    col*=1.-damp*.13;
+    col=mix(col,skyRim*.66+vec3(.052,.094,.134),gloss*(.15+.57*incidence*incidence));
+    col+=vec3(.41,.24,.12)*gloss*lamplight;
+  #endif
   float f=fogAmount(w);
   #ifdef INSIDE
     f*=.06;
+  #endif
+  // A blue glass lens tints only the pool of light at your feet.
+  if(moonGlass>.5){
+   float bluePool=1.-smoothstep(.6,3.4,length(vP-cameraPosition));
+   col+=bluePool*min(1.,lamplight)*vec3(-.115,.144,.129);
+  }
+  #ifdef GEODE
+    float rim=pow(1.-max(0.,min(1.,abs(dot(N,ray)))),2.);
+    col=albedo*(.417+.248*skyLight+rim*.711)+vec3(.003,.047,.076);
+  #endif
+  #ifdef SKIFF
+   col+=albedo*(.31-.13*night);
   #endif
   col=mix(col,horizon(ray),f);
   gl_FragColor=vec4(max(col,vec3(0.)),1.);
@@ -426,6 +482,9 @@ void main(){
  vec2 uv=r.xz/max(.095,h+.062)*.077;
  float clouds=texture2D(paper,uv+vec2(clock*.00076,0.)).r*.77+texture2D(paper,uv*2.+.41).g*.23;
  c=mix(c,mix(vec3(1.12,.92,.72),vec3(.082,.09,.19),night)+vec3(.15,-.12,-.21)*dusk,smoothstep(.55,.69,clouds)*smoothstep(.03,.3,h)*(.7-.39*night));
+ vec3 grey=mix(vec3(.42,.504,.579),vec3(.042,.064,.147),night);
+ float cloudCover=drizzle*(.79+.17*smoothstep(.18,.83,clouds));
+ c=mix(c,grey*(.56+.74*clouds),cloudCover);
  gl_FragColor=vec4(mix(horizon(r),c,smoothstep(-.08,.17,h)),1.);
  #include <colorspace_fragment>
 }`
@@ -436,7 +495,8 @@ export class Painter{
  regions=new Visibility()
  light=P(-.69,.78,.39).normalize()
  uniforms={
-  nearTheWick:{value:0},
+  ...domeUniforms(),
+  nearTheWick:{value:0},moonGlass:{value:0},atHelm:{value:0},drizzle:{value:0},damp:{value:0},
   sunMatrix:{value:new T.Matrix4()},shadowField:{value:null as T.DepthTexture|null},
   sillDepth:{value:blank},sillMatrix:{value:new T.Matrix4()},sillDetail:{value:P()},
   sunDir:{value:this.light},moonDir:{value:P(.35,.27,-1).normalize()},texel:{value:new T.Vector2()},
@@ -480,13 +540,21 @@ export class Painter{
  lamp(p:Vec,power:number,indoor=false){const v={p:P(...p),power,indoor};this.lamps.push(v);return v}
  time(t:number,{day:d,mist,inside}:Season,eye:T.Vector3,forward?:T.Vector3){
   const u=this.uniforms,f=1-Math.abs(2*d-1),night=smooth(.43,1,d)
-  u.clock.value=t;u.night.value=night;u.dusk.value=f;u.mist.value=mist;u.room.value=inside?1:0
+  u.ridge.value=d;u.clock.value=t;u.night.value=night;u.dusk.value=f;u.mist.value=mist;u.room.value=inside?1:0
   u.direct.value.copy(stop(d,'#ffe6b2','#ffb071','#8eabf3')).multiplyScalar(mix(1.77,.51,night)*(1-mist*.25))
   u.shade.value.copy(stop(d,'#bdcaef','#c19cd3','#819dea')).multiplyScalar(mix(.56,.232,night))
   u.earth.value.copy(stop(d,'#d3a58b','#b67670','#7868ac')).multiplyScalar(mix(.51,.21,night))
   u.haze.value.copy(stop(d,'#adc9d6','#e3a2a0','#343e70')).lerp(rgb('#55939c'),mist*.76*(1-night))
   u.skyTop.value.copy(stop(d,'#5ca7d7','#8c7cb9','#0e1a45'))
   u.skyRim.value.copy(stop(d,'#ffe8ba','#ffc493','#465b97'))
+  const clouds=u.drizzle.value
+  if(clouds>0){
+   const weight=inside?.39:1
+   u.direct.value.multiplyScalar(1-.69*clouds*weight)
+   u.shade.value.multiplyScalar(1+.16*clouds*weight)
+   u.haze.value.lerp(stop(d,'#87a1b6','#918b9b','#334562'),clouds*.78)
+   u.skyRim.value.lerp(stop(d,'#9fb9c9','#aaa3b0','#455679'),clouds*.93)
+  }
   // A lamp just behind the eye can still light the path. Further back
   // it should yield its slot to a visible lantern across the brook.
   const nearest=this.lamps.filter(l=>l.indoor===inside&&l.power>0).map(l=>{

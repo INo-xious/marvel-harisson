@@ -1,5 +1,6 @@
 import {book,exitLabel,languageLabel,indexLabel,nav,pageBody,type Language} from './content'
-import type {Actions} from './index'
+import type {Place} from '../geo'
+import type {Actions,ReadingSpot} from './index'
 import {glyph,type Icon} from '../ui/glyphs'
 import {exposure,framing,study} from './framing'
 import './reader.css'
@@ -80,11 +81,34 @@ function firstFrame(view:HTMLElement){
   view.style.backgroundSize=2*halfWidth+'px auto'
   view.style.backgroundPosition=(cx-halfWidth)+'px '+(cy-halfHeight)+'px'
 }
-function objectAction(page:string) {
+// The pocket book travels with the reader. Only a prop within reach can
+// open a game. Directions close the book and leave both feet where they are.
+type Invitation = {to:Place, title:string}
+function directions(model:string, here?:ReadingSpot):Invitation|undefined{
+ if(!here)return
+ const jp=language==='ja'
+ switch(model){
+  case 'chess':
+   if(here.room!=='library'||here.upstairs)return {to:'library',title:jp?'図書館への道':'Find the library'}
+   break
+  case 'lab':
+   if(here.room!=='mill'||here.upstairs)return {to:'mill',title:jp?'水車小屋への道':'Find the workshop'}
+   break
+  case 'about':
+   if(here.room!=='cottage'||here.upstairs)return {to:'cottage',title:jp?'コテージへの道':'Find the cottage'}
+   break
+  case 'awards':case 'resume':
+   if(here.room!=='observatory'||here.upstairs)return {to:'observatory',title:jp?'天文台への道':'Find the observatory'}
+   break
+  case 'timeline':
+   if(here.place!=='river'||here.room)return {to:'river',title:jp?'川辺への道':'Find the river'}
+ }
+}
+function objectAction(page:string, invitation?:Invitation) {
  const jp=language==='ja'
  const actions: Record<string,[Icon,string,string]> = {
   contact:['letter','Copy email address','メールアドレスをコピー'],
-  projects:['gear','Try the arm','アームを動かす'],
+  projects:['journal','Open project','プロジェクトを読む'],
   about:['cat','Stoke the fire','火をおこす'],
   awards:['star','Examine the medals','メダルを見る'],
   resume:['compass','Turn the globe','天球儀を回す'],
@@ -95,15 +119,16 @@ function objectAction(page:string) {
   next:['journal','Next project','次のプロジェクト']
  }
  const [mark,en,ja]=actions[objectAt(page)]
- const label=jp?ja:en
- return `<button class="folio-object" type="button"><span>${glyph(mark)}<span data-action-name aria-live="polite">${label}</span></span></button>`
+ const label=invitation?.title??(jp?ja:en)
+ return `<button class="folio-object" type="button"${invitation?' data-find="'+invitation.to+'"':''}><span>${glyph(invitation?'compass':mark)}<span data-action-name aria-live="polite">${label}</span></span></button>`
 }
 
-export function mountFolio(host:HTMLElement,page:string,{navigate,close,touch,point}:Actions){
+export function mountFolio(host:HTMLElement,page:string,{navigate,close,touch,point,spot,find}:Actions){
   const view=document.createElement('div')
   view.className='folio'
   const resize=()=>firstFrame(view)
-  if(document.querySelector('#world[data-status="starting"]')){
+  if(spot)view.dataset.here=spot.room??spot.place
+  if(!spot&&document.querySelector('#world[data-status="starting"]')){
     view.dataset.arrival=''
     window.addEventListener('resize',resize)
   }
@@ -124,6 +149,8 @@ export function mountFolio(host:HTMLElement,page:string,{navigate,close,touch,po
     const previous:[string,string]|undefined=search?[search.value,view.querySelector<HTMLSelectElement>('[data-pr-tools] select')!.value]:undefined
     const stories=book(language)
     const story=stories.get(page)??(page.startsWith('projects/')?stories.get('projects')!:stories.get('about')!)
+    const model=objectAt(story.id)
+    const invitation=directions(model,spot)
     const route=story.id.split('/')[0]
     const label=indexLabel(language)
     const menu=nav(language).map(([id,name])=>
@@ -136,7 +163,7 @@ export function mountFolio(host:HTMLElement,page:string,{navigate,close,touch,po
     view.dataset.page=story.id
     view.innerHTML=`<div class="folio-view">
         <button type="button" class="folio-exit">${glyph('return')}${exitLabel(language)}</button>
-        ${objectAction(story.id)}
+        ${objectAction(story.id,invitation)}
       </div>
       <div class="folio-sheet">
       <header class="folio-spine">
@@ -150,11 +177,14 @@ export function mountFolio(host:HTMLElement,page:string,{navigate,close,touch,po
     const toggle=view.querySelector<HTMLButtonElement>('.folio-toggle')!
     const reading=view.querySelector<HTMLElement>('[data-reading-scroll]')!
     const action=view.querySelector<HTMLButtonElement>('.folio-object')!
-    const model=objectAt(story.id)
     const next=model==='next'?reading.querySelector<HTMLAnchorElement>('.folio-inline a:last-child'):null
     if(next)action.querySelector<HTMLElement>('[data-action-name]')!.textContent=next.textContent
     action.onclick=async event=>{
-      if(story.id==='contact'){
+      if(invitation){find(invitation.to);return}
+      if(model==='projects'){
+        const chosen=view.querySelector<HTMLAnchorElement>('[data-previewed]')??view.querySelector<HTMLAnchorElement>('[data-project]')
+        chosen?.click()
+      }else if(story.id==='contact'){
         const address=view.querySelector<HTMLAnchorElement>('[href^="mailto:"]')!
         const output=action.querySelector<HTMLElement>('[data-action-name]')!
         touch()
@@ -175,11 +205,11 @@ export function mountFolio(host:HTMLElement,page:string,{navigate,close,touch,po
         filter.dispatchEvent(new Event('change',{bubbles:true}))
         reading.scrollTop=0
       }else if(model==='chess')navigate('chess')
-      else if(model==='lab'||model==='projects')navigate('workbench')
+      else if(model==='lab')navigate('workbench')
       else if(next)next.click()
       else touch()
     }
-    if(story.id==='awards'){
+    if(story.id==='awards'&&!invitation){
       const put=document.createElement('button')
       put.className='folio-put-back'
       put.type='button'
@@ -219,15 +249,20 @@ export function mountFolio(host:HTMLElement,page:string,{navigate,close,touch,po
     const chess=story.id==='projects/marveious-style-engine'
     if(chess||story.id==='projects/robotics-soda-task'){
       const demo=document.createElement('p')
-      const action=document.createElement('a')
+      const action=document.createElement(invitation?'button':'a')
       const jp=language==='ja'
-      action.href=chess?'#chess':'#workbench'
-      if(!chess)demo.append(jp?'水車小屋には、星をつかむ小さなアームの模型があります。':'In Willow Brook, a miniature arm at the mill picks up a brass star. ')
-      action.textContent=chess?(jp?'図書館でチェスを指す（英語）':'Play at the library table'):(jp?'模型を動かす（英語）':'Try the model')
+      action.className='folio-try'
+      if(action instanceof HTMLAnchorElement)action.href=chess?'#chess':'#workbench'
+      else if(invitation){
+        action.dataset.find=invitation.to
+        action.onclick=()=>find(invitation.to)
+      }
+      if(!chess)demo.append(jp?'水車小屋のアームを操作して、部品を仕分けてみてください。動作の記録と再生もできます。':'At the mill you can guide the arm, sort castings into their moulds and play back the moves. ')
+      action.textContent=invitation?.title??(chess?(jp?'図書館でチェスを指す（英語）':'Play at the library table'):(jp?'アームを動かす（英語）':'Try the arm'))
       const intro=reading.querySelector('.folio-detail .folio-intro')!
       if(chess){
         reading.querySelector('figcaption')?.append(jp?' 選択して画像を拡大できます。':' Select the image to enlarge it.')
-        // Move the note about the local executable beside the working table.
+        // Place the invitation beside the link to the playable set.
         const note=reading.querySelector('.folio-detail > div > p:nth-last-child(2)')
         if(note){intro.after(note);note.append(' ',action)}
         else{demo.append(action);intro.after(demo)}
@@ -286,7 +321,7 @@ export function mountFolio(host:HTMLElement,page:string,{navigate,close,touch,po
           link.dataset.previewed=''
           point()
         }
-        if(marked===link.dataset.project)choose()
+        if(marked===link.dataset.project||(!marked&&!view.querySelector('[data-previewed]')))choose()
         link.onfocus=choose
         link.onpointerenter=e=>{if(e.pointerType==='mouse')choose()}
       }

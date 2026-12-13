@@ -1,0 +1,52 @@
+#world #lookLock,#unpin{position:absolute;bottom:var(--bottom);left:50%;transform:translateX(-50%);z-index:4;min-height:44px;line-height:1;align-items:center;display:flex;gap:8px;white-space:nowrap;font-size:clamp(17px,1.28vw,21px);text-shadow:var(--cast)}
+#lookLock b{font:inherit}
+#lookLock .ico{width:21px;height:21px;filter:drop-shadow(0 1px 2px #091015a6)}
+#world[data-locked] #landscape{outline:none}
+#world[data-locked] :is(#pins,#travelMode,#stop,#tools,#lookLock,.mast,#walkpad){visibility:hidden;pointer-events:none}
+#unpin{color:#fff8de;font-size:16px;pointer-events:none}
+#reticle{position:absolute;z-index:8;inset:50% auto auto 50%;pointer-events:none;color:var(--cream);filter:drop-shadow(0 1px 2px #08171ce0);display:grid;place-items:center}
+#reticle i,#reticle i::before,#reticle i::after{position:absolute;display:block;content:''}
+#reticle i{width:4px;height:4px;background:currentColor;border-radius:50%;box-shadow:0 0 0 1px #101b1866}
+#reticle i::before{width:18px;height:2px;left:-7px;top:1px;border-inline:4px solid;box-sizing:border-box}
+#reticle i::after{height:18px;width:2px;top:-7px;left:1px;border-block:4px solid;box-sizing:border-box}
+#reticle.near{color:#ffcd77}
+#reticle.near i{box-shadow:0 0 0 5px #0b18112b,0 0 0 6px currentColor}
+#reticle span{position:absolute;top:20px;white-space:nowrap;color:#fffbea;font:700 17px/1.25 var(--body);text-shadow:0 1px 3px #0b1811,0 0 8px #0b1811}
+#world[data-cover=yes] #tools [data-do=satchel],#world[data-mode=tour][data-room=no] #tools [data-do=satchel]{display:none}
+#world[data-room=yes] #tools [data-do=satchel]{display:flex}
+#world[data-mode=walk] #tools,#world[data-room=yes] #tools{gap:clamp(2px,.75vw,14px)}
+@media(max-width:1120px){
+ #world:not([data-cover=yes]) #tools b{display:none}
+ #world #lookLock b{display:none}
+}
+@media(max-width:736px){
+ #world #lookLock{left:var(--margin);transform:none;bottom:auto;top:calc(var(--top) + 50px)}
+ #world #tools button{min-width:43px;padding:0}
+ #world #tools .ico{width:20px;height:20px}
+}
+@media(max-width:364px){
+ #world #tools{gap:0}
+ #world #tools button{min-width:40px}
+ #world #travelMode button[data-do=exit] .ico,#world #travelMode button[data-do=resume] .ico{display:none}
+}
+/* Walking and rowing share one stationary left thumb control. The other
+   thumb can start a look on any part of the scene between the actions. */
+@media(pointer:coarse){
+ #world:has(#walkpad:not([hidden])) #stop{
+  left:calc(var(--stick-x) + var(--stick-width) + 28px);right:max(var(--margin),env(safe-area-inset-right,0px));
+  max-width:700px;pointer-events:none
+ }
+ #world:has(#walkpad:not([hidden])) #vignette:after{
+  background:radial-gradient(ellipse 68% 38% at 39% 91%,#0a161bc2,transparent)
+ }
+}
+@media(pointer:coarse) and (max-width:690px){
+ #world:has(#walkpad:not([hidden])) #stop{max-width:none;bottom:calc(var(--bottom) + 59px)}
+ #world:has(#walkpad:not([hidden])) #stop h1{font-size:24px}
+ #world:has(#walkpad:not([hidden])) .stop-actions{gap:0 17px;margin:3px 0 0}
+ #world:has(#walkpad:not([hidden])) .stop-actions :is(button,a){min-height:44px}
+}
+@media(pointer:coarse) and (max-width:374px){
+ #world:has(#walkpad:not([hidden])) #stop{left:calc(var(--stick-x) + var(--stick-width) + 21px)}
+ #world:has(#walkpad:not([hidden])) .stop-actions{gap:0 13px}
+}

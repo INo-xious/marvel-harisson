@@ -1,0 +1,486 @@
+/* Game controls stay on the timber, outside the projected grid. */
+.wbc-layout[inert] {
+  visibility: hidden;
+}
+.wbc-layout button {
+  font-weight: 700;
+}
+.wbc-layout .wbc-status h2,
+.wbc-layout button,
+.wbc-layout .wbc-status p {
+  text-shadow:
+    0 1px 3px #180b03,
+    0 2px 10px #130803,
+    0 1px 18px #0e0806bf;
+}
+.wbc-layout [data-ch='action'] {
+  bottom: var(--bottom-edge);
+  left: var(--side);
+}
+.wbc-layout [data-ch='ideas'] {
+  bottom: var(--bottom-edge);
+  left: 50%;
+  transform: translateX(-50%);
+  color: #baffff;
+}
+.wbc-layout :is([data-ch='daily'], [data-ch='second']) {
+  bottom: var(--bottom-edge);
+  right: var(--side);
+}
+.wbc-layout [data-ch='daily'] {
+  color: #ffe8b1;
+}
+.wbc-layout[data-chapter='study'] .wbc-status p {
+  font: 500 clamp(14px, 1.4vw, 20px)/1.15 var(--display);
+  word-spacing: 0.18em;
+}
+.wbc-study {
+  position: absolute;
+  top: 50%;
+  left: var(--side);
+  transform: translateY(-50%);
+  width: min(clamp(130px, 17vw, 216px), calc(50vw - 44vh - var(--side)));
+  user-select: none;
+}
+.wbc-study [data-ch] {
+  position: static;
+  text-align: center;
+}
+.wbc-steps,
+.wbc-lines button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.wbc-steps {
+  font: 600 19px/1 var(--display);
+  margin-inline: -12px;
+}
+.wbc-steps button {
+  font: 500 34px/0.9 var(--display);
+  padding-bottom: 5px;
+}
+.wbc-lines {
+  margin: 8px 0;
+  border-block: 1px solid #ffdeb983;
+}
+.wbc-lines button {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+  flex-wrap: wrap;
+  column-gap: 0.25em;
+}
+.wbc-lines b {
+  font: 600 22px/1 var(--display);
+}
+.wbc-lines button[aria-pressed='true'] {
+  color: #baffff;
+}
+.wbc-lines button[aria-pressed='true'] b {
+  position: relative;
+}
+.wbc-lines button[aria-pressed='true'] b:after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  transform: rotate(-3deg);
+  background: currentColor;
+}
+.wbc-study [data-ch='try'] {
+  color: #ffdb93;
+  text-align: left;
+  min-width: 92px;
+}
+.wbc-study [data-ch='try']::after {
+  content: ' →';
+}
+.wbc-dialog[data-kind='menu'] {
+  justify-items: start;
+  padding-inline: max(25px, 8vw);
+  background: linear-gradient(
+    90deg,
+    #0c1618f9,
+    #111918ec min(432px, 82vw),
+    #110f0b38 max(72vw, 670px)
+  );
+}
+.wbc-dialog[data-kind='menu'] section {
+  width: min(100%, 353px);
+}
+.wbc-dialog[data-kind='menu'] .wbc-choices {
+  margin: 13px 0;
+  padding: 8px 0;
+  border-block: 1px solid #e0c98062;
+}
+.wbc-dialog[data-kind='menu'] .wbc-choices button {
+  font: 500 clamp(19px, 1.7vw, 24px)/1.12 var(--display);
+}
+.wbc-dialog[data-kind='menu'] .wbc-caption {
+  margin: 4px 0 12px;
+  font-size: 15px;
+  line-height: 1.25;
+  max-width: 35ch;
+  color: #e8dabb;
+}
+.wbc-dialog select {
+  padding-inline: 6px 0;
+}
+.wbc-dialog select:focus-visible {
+  outline-offset: 1px;
+}
+.wbc-dialog [data-ch='online'] {
+  color: #ffdc8a;
+}
+.wbc-dialog button[disabled] {
+  opacity: 0.68;
+}
+
+/* The scorebook and today's newspaper share type, ink and a hand-bound edge. */
+.wbc-dialog:is([data-kind='book'], [data-kind='news']) {
+  padding-inline: max(18px, env(safe-area-inset-left)) max(18px, env(safe-area-inset-right));
+  color: #213f36;
+  text-shadow: none;
+  background: #150d09a6;
+}
+.wbc-dialog:is([data-kind='book'], [data-kind='news']) section {
+  --paper: #fcf1d6;
+  width: min(100%, 418px);
+  padding: 26px 29px 21px;
+  position: relative;
+  isolation: isolate;
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(ellipse at 52% 44%, #fff8e4aa, transparent 72%),
+    linear-gradient(90deg, #886c3930, #fff3d000 7%, #fff3d000 99%, #95502533);
+  box-shadow:
+    1px 1px #d9bf8f,
+    1px 3px #f1ddaf,
+    1px 4px #aa956b,
+    5px 10px 35px #120903b3;
+}
+.wbc-dialog:is([data-kind='book'], [data-kind='news']) p {
+  color: #334a40;
+  margin: 0.5em 0;
+  font-size: 16px;
+  line-height: 1.27;
+}
+.wbc-dialog:is([data-kind='book'], [data-kind='news']) button,
+.wbc-dialog:is([data-kind='book'], [data-kind='news']) select {
+  font-weight: 700;
+  color: #224b3f;
+}
+.wbc-dialog:is([data-kind='book'], [data-kind='news']) button:hover,
+.wbc-dialog:is([data-kind='book'], [data-kind='news']) select:hover {
+  color: #953b27;
+}
+.wbc-dialog:is([data-kind='book'], [data-kind='news']) :focus-visible {
+  outline: 2px solid #883e22;
+  outline-offset: -2px;
+}
+.wbc-dialog:is([data-kind='book'], [data-kind='news']) button:last-child[data-ch='dismiss'] {
+  color: #8c3a25;
+  margin: 6px 0 0;
+  width: 100%;
+  text-align: center;
+  border-top: 1px solid #83654770;
+}
+.wbc-dialog[data-kind='book'] section {
+  padding-left: 39px;
+  border-radius: 2px 9px 9px 2px;
+  border-left: 4px solid #a37b3c;
+  box-shadow:
+    -9px 0 #1d4338,
+    -10px 0 #a48046,
+    0 2px #d6c5ab,
+    1px 3px #ead6a9,
+    0 5px #c8b38a,
+    0 2px 0 10px #255444,
+    0 3px 0 12px #10281e,
+    8px 15px 48px #1c0a069e;
+}
+.wbc-dialog[data-kind='book'] section:before {
+  content: '';
+  position: absolute;
+  inset: 7px auto 7px 13px;
+  width: 2px;
+  background: repeating-linear-gradient(#98754b 0 5px, transparent 5px 12px);
+}
+.wbc-dialog[data-kind='book'] section:after {
+  content: '';
+  position: absolute;
+  top: -8px;
+  right: 26px;
+  width: 27px;
+  height: 55px;
+  background: linear-gradient(
+    90deg,
+    #923725 4%,
+    #dfad5f 4% 8%,
+    #af422b 8% 92%,
+    #dfad5f 92% 96%,
+    #923725 96%
+  );
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+}
+.wbc-dialog[data-kind='book'] h3 {
+  margin: 0 30px 4px 0;
+}
+.wbc-dialog[data-kind='book'] select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.wbc-dialog[data-kind='book'] .wbc-running {
+  font: 500 19px/1.2 var(--display);
+  margin: 7px 0;
+  color: #803421;
+}
+.wbc-dialog .wbc-scores {
+  margin: 12px 0;
+  max-height: 34vh;
+  background-image: linear-gradient(
+    90deg,
+    #0000 calc(25% - 2px),
+    #b469524d calc(25% - 2px) 25%,
+    #0000 25%
+  );
+  border-block: 1px solid #986140aa;
+  scrollbar-color: #825a39 transparent;
+}
+.wbc-dialog .wbc-scores :is(th, td) {
+  text-align: center;
+  padding: 0;
+  border-bottom: 1px solid #3359503d;
+}
+.wbc-dialog .wbc-scores th:first-child {
+  width: 25%;
+  color: #783921;
+}
+.wbc-dialog .wbc-scores thead {
+  background: #f4e6c6;
+  color: #17382e;
+}
+.wbc-dialog .wbc-scores thead th {
+  padding: 6px 0;
+  font-weight: 700;
+}
+.wbc-dialog .wbc-scores button {
+  text-align: center;
+  width: 100%;
+  font: 500 20px/1.1 var(--display);
+}
+.wbc-dialog .wbc-ruled {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  justify-content: space-between;
+}
+.wbc-dialog .wbc-note[role='status']:empty {
+  margin: 0;
+}
+.wbc-dialog details summary {
+  margin: 0.1em 0;
+  line-height: 44px;
+  cursor: pointer;
+}
+.wbc-dialog[data-kind='news'] section {
+  text-align: center;
+  background:
+    linear-gradient(
+      180deg,
+      transparent 40%,
+      #694d2c07 49.7%,
+      #93745138 50%,
+      #fff9db94 50.6%,
+      transparent 51.2%
+    ),
+    linear-gradient(90deg, #e8d6b7, #faf3d9 30%, #f7eacb 85%, #e2cda4);
+}
+.wbc-dialog[data-kind='news'] h3 {
+  font-size: clamp(27px, 6.6vw, 39px);
+  letter-spacing: -0.025em;
+  margin: 0 0 7px;
+  border-block: 3px double #334338;
+  padding: 8px 0;
+}
+.wbc-dialog .wbc-dateline {
+  padding-bottom: 7px;
+  color: #4a4933;
+  border-bottom: 1px solid #705e4866;
+}
+.wbc-dialog[data-kind='news'] h4 {
+  margin: 16px auto 4px;
+  font: 700 23px/1.1 var(--display);
+}
+.wbc-dialog[data-kind='news'] .wbc-sign {
+  width: min(91%, 22vh, 188px);
+  margin: 16px auto 7px;
+  border: 2px solid #282918;
+  outline: 1px solid #414838;
+  outline-offset: 2px;
+}
+.wbc-sign svg {
+  display: block;
+  width: 100%;
+}
+.wbc-dialog button[data-ch='solve'] {
+  text-align: center;
+  width: 100%;
+  font: 700 21px/1.1 var(--display);
+}
+.wbc-dialog[data-kind='news'] .wbc-note {
+  font-size: 15px;
+  margin: 0 auto 5px;
+}
+@media (max-aspect-ratio: 13/10) {
+  .wbc-study {
+    inset: 0;
+    transform: none;
+    width: auto;
+    pointer-events: none;
+  }
+  .wbc-study button {
+    pointer-events: auto;
+  }
+  .wbc-steps {
+    position: absolute;
+    top: calc(var(--top-edge) + 67px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: 170px;
+    margin: 0;
+  }
+  .wbc-lines {
+    display: flex;
+    justify-content: center;
+    position: absolute;
+    bottom: calc(var(--bottom-edge) + 90px);
+    width: 100%;
+    margin: 0;
+    border: none;
+  }
+  .wbc-lines button {
+    width: auto;
+    gap: 0.38em;
+    padding-inline: 10px;
+  }
+  .wbc-lines b {
+    font-size: 18px;
+  }
+  .wbc-study [data-ch='try'] {
+    position: absolute;
+    bottom: calc(var(--bottom-edge) + 44px);
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+  }
+}
+@media (min-aspect-ratio: 13/10) and (max-height: 480px) {
+  .wbc-study {
+    top: 53%;
+    width: clamp(115px, 19vw, 166px);
+  }
+  .wbc-steps {
+    font-size: 15px;
+  }
+  .wbc-lines {
+    margin: 0;
+    border: none;
+  }
+  .wbc-lines b {
+    font-size: 19px;
+  }
+  .wbc-study button {
+    min-height: 39px;
+  }
+  .wbc-layout[data-chapter='study'] .wbc-status h2 {
+    font-size: 19px;
+  }
+}
+@media (max-width: 440px) {
+  .wbc-dialog[data-kind='menu'] {
+    padding-inline: 22px;
+  }
+  .wbc-dialog[data-kind='book'] section {
+    padding: 19px 15px 12px 24px;
+  }
+  .wbc-dialog[data-kind='book'] section:before {
+    left: 9px;
+  }
+  .wbc-dialog[data-kind='news'] section {
+    padding: 18px 17px 12px;
+  }
+  .wbc-dialog[data-kind='news'] h4 {
+    margin-top: 9px;
+  }
+  .wbc-dialog[data-kind='news'] .wbc-sign {
+    width: min(75%, 20vh);
+  }
+  .wbc-layout[data-chapter='study'] .wbc-status p {
+    word-spacing: 0;
+  }
+  .wbc-lines button {
+    padding: 0 6px;
+  }
+  .wbc-lines button span {
+    font-size: 12px;
+  }
+}
+@media (max-width: 500px) and (max-aspect-ratio: 13/10),
+  (min-width: 610px) and (max-width: 850px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 13/10) {
+  .wbc-lines button {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    width: clamp(70px, 19vw, 94px);
+  }
+  .wbc-lines button[aria-pressed='true'] b:after {
+    bottom: -2px;
+  }
+  .wbc-lines button span {
+    font-size: 13px;
+  }
+}
+@media (min-width: 610px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 13/10) {
+  .wbc-layout[data-chapter='study'] {
+    --top-edge: clamp(9px, 2vh, 20px);
+    --bottom-edge: clamp(7px, 1.3vh, 15px);
+    --side: 2.4vw;
+  }
+  .wbc-layout[data-chapter='study'] .wbc-status {
+    max-width: 24vw;
+  }
+  .wbc-layout[data-chapter='study'] .wbc-status h2 {
+    font-size: clamp(18px, 3vw, 26px);
+  }
+  .wbc-layout[data-chapter='study'] .wbc-status p {
+    font-size: 14px;
+  }
+  .wbc-steps {
+    top: auto;
+    bottom: var(--bottom-edge);
+    left: 42%;
+    width: 152px;
+  }
+  .wbc-lines {
+    top: var(--top-edge);
+    bottom: auto;
+  }
+  .wbc-lines button {
+    padding: 0 6px;
+  }
+  .wbc-study [data-ch='try'] {
+    bottom: var(--bottom-edge);
+    left: 63%;
+  }
+}
+@media (forced-colors: active) {
+  .wbc-lines button[aria-pressed='true'] {
+    outline: 2px solid Highlight;
+  }
+  .wbc-dialog section {
+    border: 1px solid CanvasText;
+  }
+}

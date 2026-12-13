@@ -6,6 +6,7 @@ export type SoundFrame = {
   x: number
   z: number
   day: number
+  rain?: number
   moving: number
   place: string
   indoors: boolean
@@ -213,7 +214,8 @@ export function makeStage(ctx: BaseAudioContext) {
     const close = near(channel, 5.4)
     const water = .37 * close + .63 * near(channel, 10.75)
     const gust = Math.sin(now * .37) + .36 * Math.cos(now * .9)
-    const breeze = (.051 + .022 * shade + .043 * hill + .029 * gust) * intensity * (1 - night * .32)
+    const rain=frame.rain??0
+    const breeze = (.051+.047*rain + .022 * shade + .043 * hill + .029 * gust) * intensity * (1 - night * .32)
     rustleL(now, breeze * (.98 + .18 * Math.sin(now * .88)))
     rustleR(now, breeze * (1 + .24 * Math.cos(now * .51)))
     under(now, (.241 * water + .057 * pondLevel) * intensity * (1 + .082 * Math.cos(now * 1.348)))
@@ -225,12 +227,12 @@ export function makeStage(ctx: BaseAudioContext) {
     // Drops collect on the eaves at dusk. Under glass, leave more of
     // their high frequencies than in the timber cottage.
     const roof = indoors && place !== 'tree' ? (place === 'library' ? .178 : .119) : 0
-    eaves(now, roof * (.35 + .45 * night + .14 * gust))
+    eaves(now, roof * (.35 + .45 * night + .14 * gust) + rain * (indoors ? .19 + .69*roof : .145))
     music.gain.setTargetAtTime(playing ? .27 : now < callingUntil ? .44 : 1, now, .3)
 
     if (now >= birdAt) {
       const side = range(-.75, .75)
-      if (night < .89) {
+      if (night < .89 && rain<.58) {
         sound(next() < .5 ? 'thrush' : 'lark', now, (.042 + .025 * shade) * intensity * (1 - night),
           range(.89, 1.08), side)
         if (next() < .37) sound('lark', now + 1.46, .03 * (1 - night) * intensity, range(.8, .96), -.65 * side)

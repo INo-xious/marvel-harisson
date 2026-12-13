@@ -153,23 +153,59 @@ export function arch(parent:T.Object3D,paint:Varnish) {
   return [arch,trim]
 }
 
-export function launch(parent:T.Object3D,paint:Varnish) {
+export function launch(parent:T.Object3D,paint:Varnish,afloat=false) {
   const boat=group(parent,'A sailing boat',.092,-.179,.18)
-  const b=new Brush(),sail=new Brush()
+  const b=new Brush(),sail=new Brush(),rig=afloat?new Brush():b
   // Bow and stern sweep upwards. Four courses form a clinker-built hull.
   for(let i=0;i<14;i++){
     const t=i/7-1,u=t+1/7
     const keel=(v:number,f:number)=>P(.083*v*(.72+.28*f),.007*v*v+.022*f,Math.sqrt(Math.max(0,1-v*v))*(.009+.012*f))
     for(let j=0;j<4;j++){
       const a=j/4,d=(j+1)/4
-      b.face(keel(t,a),keel(u,a),keel(u,d),keel(t,d),['#743427','#9e3927','#ed7140','#ffd394'][j])
+      const strake=['#743427','#9e3927','#ed7140','#ffd394'][j]
+      b.face(keel(t,a),keel(u,a),keel(u,d),keel(t,d),strake)
+      if(afloat){
+        const far=(v:number,f:number)=>keel(v,f).multiply(P(1,1,-1))
+        b.face(far(t,d),far(u,d),far(u,a),far(t,a),strake)
+      }
     }
     b.bar('#613329',keel(t,1),keel(u,1),.003)
-    b.face(keel(t,1),keel(u,1),P(.083*u,.028,-.01),P(.083*t,.028,-.01),'#835036')
+    if(afloat){
+      const far=(v:number)=>keel(v,1).multiply(P(1,1,-1))
+      b.bar('#613329',far(t),far(u),.003)
+      b.face(keel(t,1),keel(u,1),far(u),far(t),i%2?'#b3774f':'#bf8054')
+      b.bar('#e7ab65',keel(t,1),far(t),.0006)
+    }else b.face(keel(t,1),keel(u,1),P(.083*u,.028,-.01),P(.083*t,.028,-.01),'#835036')
+  }
+  if(afloat){
+    // The small relief is shallow at the back. Give the free boat a second
+    // wale, a tiller and standing rigging, keeping the artist's coordinates.
+    for(const s of [-1,1]){
+      const foot=P(-.012,.023,.0202*s)
+      b.bar('#f6d291',foot,P(.003,.106,.005),.00086)
+      b.rock(brass,foot.x,foot.y+.002,foot.z,.0024)
+      b.bar('#ffc66e',P(-.055,.017,.014*s),P(.055,.017,.014*s),.0011)
+    }
+    b.box('#762e1c',-.078,.011,0,.009,.031,.002,[-.06,0,-.11])
+    b.bar('#7a4527',P(-.081,.021,0),P(-.064,.021,0),.0041)
+    b.bar(brass,P(-.08,.025,-.003),P(-.08,.025,.003),.003)
+    b.bar('#cd844b',P(-.08,.027,0),P(-.048,.03,-.004),.0031)
+    b.box('#523126',-.031,.024,0,.017,.005,.017)
+    b.box('#924725',-.031,.027,0,.015,.002,.015)
+    for(let j=0;j<4;j++)b.box('#d9a765',-.037+.004*j,.028,0,.0014,.0007,.013)
   }
   b.bar(ink,P(.003,.017,.005),P(.003,.127,.003),.0035)
-  b.bar('#633d32',P(-.066,.033,.006),P(.004,.033,.006),.0028)
-  for(const x of [-.046,-.026,-.006,.014,.034,.054])stud(b,'#472e2a',x,.014,.021,.0024)
+  rig.bar('#633d32',P(-.066,.033,.006),P(.004,.033,.006),.0028)
+  for(const x of [-.046,-.026,-.006,.014,.034,.054]){
+    if(!afloat)stud(b,'#472e2a',x,.014,.021,.0024)
+    else{
+      const v=x/.083,y=.007*v*v+.015,z=.0173*Math.sqrt(1-v*v)
+      for(const s of [-1,1]){
+        stud(b,brass,x*.914,y,z*s,.00221,8,.0026)
+        stud(b,'#3a2632',x*.914,y,(z+.0012)*s,.00161,8,.0011)
+      }
+    }
+  }
   // A bow in each cloth panel gives a white seam and a dark luff.
   const point=(f:number,v:number,s:number)=>{
     const w=s>0?.061:.071,h=s>0?.071:.086
@@ -182,10 +218,10 @@ export function launch(parent:T.Object3D,paint:Varnish) {
         const v=i/10,w=(i+1)/10
         const c=rgb('#fff1da',(.92+.12*sin(PI*d))*(s<0?1.08:.81))
         sail.face(point(a,v,s),point(d,v,s),point(d,w,s),i===9?null:point(a,w,s),c)
-        if(j===1||j===7)b.bar('#d8ad72',point(a,v,s),point(a,w,s),.00072)
+        if(j===1||j===7)rig.bar('#d8ad72',point(a,v,s),point(a,w,s),.00072)
       }
-      b.bar(brass,point(a,0,s),point(d,0,s),.0013)
-      b.bar('#854734',point(1,a,s),point(1,d,s),.0013)
+      rig.bar(brass,point(a,0,s),point(d,0,s),.0013)
+      rig.bar('#854734',point(1,a,s),point(1,d,s),.0013)
     }
   }
   const mark=group(boat,'The pennant',.003,.126,.009)
@@ -198,6 +234,10 @@ export function launch(parent:T.Object3D,paint:Varnish) {
   const cloth=sail.end(paint.pieces.boat.mat,boat,'Linen sails',false)!
   const hull=b.end(paint.detail('boat'),boat,'Hull, luff and mast',false)!
   const wake=group(boat,'Rings behind the keel',0,0,-.008)
+  if(afloat){
+    const boom=rig.end(paint.fixed,boat,'Swinging boom and sail edging',false)!
+    return {boat,cloth,hull,mark,wake,boom}
+  }
   for(const s of [-1,1]){
     for(let j=0;j<3;j++){
       const x=s*(.006+j*.021),y=-.0035*j

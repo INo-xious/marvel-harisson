@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { activityView } from '../world/lenses'
+import { lensDust } from '../world/dome-light'
 import { P } from '../world/mesh'
 import { clamp, mix, smooth } from '../geo'
 import { charts } from './model'
@@ -203,11 +204,13 @@ export function scope(view: SceneView) {
   const room = host.scene.getObjectByName('observatory · inside')
   const telescope = room?.getObjectByName('Telescope')
   const atlas = constellations(view)
+  const dust = lensDust(view)
   const yaw = telescope?.rotation.z ?? 0
   const reduced = ctx.reduced()
   let opened = false,
     aligned = false,
     tilt = 0,
+    twilight = 0,
     phase = 1,
     from = 0,
     to = 0
@@ -235,23 +238,28 @@ export function scope(view: SceneView) {
     phase = 0
     aimed = notify
   }
-  function open(bearing: number, notify: () => void) {
+  function open(bearing: number, notify: () => void, duration = 0) {
     if (opened) return
     opened = true
+    // Stay beside the brass tube while the sun sinks behind the windows.
+    // With a dark sky the eye can move to the glass immediately.
+    twilight = reduced ? 0 : Math.max(0, duration - 1.05)
     scopeButton.hidden = true
     turn(bearing, notify)
   }
   view.tick = (dt) => {
+    dust()
     if (!opened) return
-    tilt = reduced ? 1.68 : Math.min(1.68, tilt + dt)
-    if (telescope) telescope.rotation.z = yaw + 0.125 * smooth(0, 0.44, tilt)
-    host.skyTilt = smooth(0.44, 1.68, tilt)
+    const end = 1.68 + twilight
+    tilt = reduced ? end : Math.min(end, tilt + dt)
+    if (telescope) telescope.rotation.z = yaw + 0.125 * smooth(0, 0.44 + twilight, tilt)
+    host.skyTilt = smooth(0.44 + twilight, end, tilt)
     atlas.field.visible = host.skyTilt > 0.96
     if (phase < 1) {
       phase = reduced ? 1 : Math.min(1, phase + dt * 3.2)
       host.azimuth = mix(from, to, smooth(0, 1, phase))
     }
-    if (aimed && phase === 1 && tilt === 1.68) {
+    if (aimed && phase === 1 && tilt === end) {
       const cb = aimed
       aimed = undefined
       cb()

@@ -69,7 +69,7 @@ export function book(locale:Language){
       body:`<p>${t('I wrote Marvelous from scratch. It generates legal moves, searches the game tree with alpha–beta pruning and scores positions with an efficiently updatable neural network (NNUE).','Marvelousは自分で一から書いたエンジンです。合法手を生成し、αβ法でゲーム木を探索します。局面の評価には、差分を効率よく更新できるニューラルネットワーク（NNUE）を使います。')}</p>
       <p>${t('The engine speaks the Universal Chess Interface protocol. A chess program can send it a starting position and a sequence of moves, ask it to search, then read its reply. The model weights are embedded in the executable.','チェス用の通信規格UCIに対応しています。対局画面から開始局面と指し手の履歴を渡すと、エンジンが探索を行い、応手を返します。評価関数の重みは実行ファイルに組み込んでいます。')}</p>
       ${band(t('A separate question about playing style','棋風を調べる別の試み'),`<p>${t('An earlier Python study looked at public Chess.com games. I parsed PGN records to see which moves a player preferred. I kept that analysis separate from the rules and search in C++.','以前の実験では、Chess.comの公開対局をPythonで分析しました。PGN形式の棋譜を読み、プレイヤーがどの手を好むのかを調べました。この分析はC++のルール処理や探索とは分けています。')}</p>`)}
-      <p>${t('The Garden Library has a working chess table. With the local Marvelous build available, you can play against it there.','村の図書館には対局できるチェス盤があります。ローカル版のMarvelousがある環境では、エンジンとも対戦できます。')}</p>`
+      <p>${t('Play against Marvelous at the Garden Library, study a move or share the board with a friend. The browser downloads my engine when you choose to play it.','図書館のチェス盤で、Marvelous と対戦したり、指し手を検討したり、友達と対局したりできます。エンジンは対戦を選ぶとブラウザーに読み込まれます。')}</p>`
     },
     {
       title:'IDX Ownership Data Pipeline',
@@ -81,11 +81,11 @@ export function book(locale:Language){
         <p>${t('A Streamlit interface exposes the workflow. When the extraction is uncertain, the validation step flags the result for review.','Streamlitの画面から一連の処理を実行できます。抽出の確度が低い場合は、検証処理で注意を促します。')}</p>`
     },
     {
-      title:t('Robotics Soda Task Concept','飲み物を取ってくるロボットの構想'),
-      summary:t('A mobile base, a camera and a gripper for a proposed can-retrieval task.','移動台車、カメラ、アームを組み合わせて缶を取りに行く実験構想。'),
+      title:t('Mobile robot and gripper','移動ロボットとグリッパー'),
+      summary:t('Setting a starting pose for a robot arm and adjusting how it approaches an object.','アームの初期姿勢を決め、対象物に近づく動きを調整しました。'),
       alt:t('A hand holding a small robotic arm over a container of hardware parts.','部品箱の上で手に持った小型ロボットアーム。'),
       caption:t('Checking the arm assembly during early hardware work.','開発初期にアームの組み立てを確認している様子。'),
-      body:`<p>${t('The idea was to ask a robot to fetch a can of soda. First it would need to reach the right spot. Then it would need to identify the can and bring its gripper into position.','「飲み物を取ってきて」と頼めるロボットを考えました。まず缶の近くまで移動し、次に缶を認識して、つかめる位置までグリッパーを動かす必要があります。')}</p>
+      body:`<p>${t('The gripper has to meet an object at the right height and angle. I used a drink can as an example to think through how a robot could approach, grasp and set down an object.','グリッパーで物をつかむには、高さと角度を合わせる必要があります。飲み物の缶を例に、接近し、つかんで置くまでの動作を考えました。')}</p>
         <p>${t('The proposed setup pairs a TurtleBot2 base with Kobuki drive hardware, an A1 RPLiDAR for navigation, a camera for detection and a robotic arm for grasping. The full retrieval sequence is a concept.','TurtleBot2のKobuki台車に、移動用のA1 RPLiDAR、物体認識用のカメラ、把持用のアームを組み合わせる構想です。一連の動作全体はまだ構想段階です。')}</p>
         ${band(t('Work on the shared arm','共同開発したアームの作業'),`<p>${t('In the shared ROS 2 workspace, I '+outside('https://github.com/Gil-gil-glitch/ros2_crane_plus_ws/pull/3','defined the initial arm pose and adjusted its approach')+'. I also '+outside('https://github.com/Gil-gil-glitch/ros2_crane_plus_ws/pull/6','added controls for placing the can')+'.','共同のROS 2ワークスペースでは、'+outside('https://github.com/Gil-gil-glitch/ros2_crane_plus_ws/pull/3','アームの初期姿勢と接近姿勢を調整')+'し、'+outside('https://github.com/Gil-gil-glitch/ros2_crane_plus_ws/pull/6','缶を置く操作ボタン')+'を追加しました。')}</p>`)}`
     },
@@ -182,8 +182,8 @@ export function book(locale:Language){
     <div class="folio-lab">
       ${laboratory}
       <div>${intro(t('I work with '+ri+' at Ritsumeikan University. We build robots for everyday tasks in the home.','立命館大学の'+ri+'で、家庭の日常作業を助けるロボットを開発しています。'))}
-      <p>${t('My work includes a fix for movement on the Kobuki mobile base, merged on 2 July 2026. I’ve also worked on how a robot arm approaches a can.','2026年7月2日、Kobukiの移動処理を修正したコードがマージされました。アームを缶へ近づける動作にも取り組みました。')}</p>
-      <p>${kobuki}<br>${work(2,t('Soda retrieval concept','飲み物を取ってくるロボットの構想'))}</p></div>
+      <p>${t('My work includes a fix for movement on the Kobuki mobile base, merged on 2 July 2026. I also adjusted the starting pose and approach of our robot arm.','2026年7月2日、Kobukiの移動処理を修正したコードがマージされました。アームの初期姿勢と接近動作も調整しました。')}</p>
+      <p>${kobuki}<br>${work(2,t('Mobile robot and gripper','移動ロボットとグリッパー'))}</p></div>
     </div>
     ${band(t('In the warehouse','倉庫でのロボット制御'),`<p>${t('At iCOM技研, I develop backend software for Universal Robots. My internship work includes '+work(7,'random depalletizing and palletizing')+'.','iCOM技研ではUniversal Robots向けのバックエンドを開発しています。インターンで'+work(7,'荷積みと荷降ろしの制御')+'にも取り組んでいます。')}</p>`)}
     ${band(t('Project-based learning','プロジェクト型学習'),`<p>${t('My '+degree+' course includes project-based learning across five Ritsumeikan laboratories.','立命館大学のISSEコースで、次の5つの研究室にわたるプロジェクト型学習に参加しています。')}</p>

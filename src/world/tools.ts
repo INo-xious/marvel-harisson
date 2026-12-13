@@ -46,6 +46,12 @@ function wateringCan(p:Painter){
 }
 export function seedPacket(p:Painter,seed:number){
  const g=new T.Group(),b=new Brush()
+ drawSeedEnvelope(b,seed)
+ b.end(p.ink('HOUSE KRAFT'),g,'Seed envelope',false)
+ return g
+}
+// The same folded packet can be held in the satchel, on the jetty and at the pots.
+export function drawSeedEnvelope(b:Brush,seed:number){
  const col=['#e57829','#874994','#477baa'][seed]
  const kraft='#edbd76',fold='#b27447'
  // A pressed seam wraps a shallow, filled pouch. The open corner is at the
@@ -101,8 +107,6 @@ export function seedPacket(p:Painter,seed:number){
   disk(marigold?'#f08020':'#ef9b25',0,.14,.028,.013)
   disk('#ffe197',-.004,.144,.029,.006)
  }
- b.end(p.ink('HOUSE KRAFT'),g,'Seed envelope',false)
- return g
 }
 function scissors(p:Painter){
  const g=new T.Group()

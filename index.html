@@ -20,7 +20,7 @@
 </head>
 <body>
 <div id="world" data-status="starting">
- <canvas id="landscape" tabindex="0" aria-label="Willow Brook. Scroll, swipe, or use the arrow keys to go one stop at a time. Use W A S D to walk freely. M opens the map."></canvas>
+ <canvas id="landscape" tabindex="0" aria-label="Willow Brook. Scroll, swipe, or use the arrow keys to go one stop at a time. Use W A S D to walk freely. Drag to look or press V for mouse lock. Escape releases the mouse. M opens the map. H opens help."></canvas>
  <div id="vignette" aria-hidden="true"></div>
  <div id="veil" aria-hidden="true"></div>
  <header class="mast">
@@ -41,6 +41,7 @@
  <section id="stop" aria-live="polite" aria-atomic="true" hidden></section>
  <div id="tools" role="group" aria-label="Village tools">
    <button aria-label="Village map" title="Village map · M" data-do="map"><span data-icon="map"></span><b>Map</b></button>
+   <button aria-label="Satchel" title="Satchel · I" data-do="satchel" aria-keyshortcuts="I"><span data-icon="bag"></span><b>Satchel</b></button>
    <button aria-label="Field journal" title="Field journal · J" data-do="journal"><span data-icon="journal"></span><b>Journal</b></button>
    <button aria-label="Sound" aria-pressed="false" id="sound" title="Sound" data-do="sound"></button>
    <button aria-label="Visit settings" id="settings" title="Time, quality and controls" data-do="settings"><span data-icon="sun"></span></button>
@@ -52,6 +53,9 @@
   <button title="Next stop" aria-label="Next stop" data-do="forward"><span id="next-label"></span><span data-icon="next"></span></button>
  </div>
  <div id="travelMode" hidden></div>
+ <button id="lookLock" hidden type="button" aria-label="Lock mouse" title="Lock mouse · V" aria-keyshortcuts="V" aria-pressed="false"><span data-icon="aim"></span><b>Lock mouse</b></button>
+ <div id="reticle" aria-hidden="true" hidden><i></i><span></span></div>
+ <div id="unpin" hidden>Esc to release the mouse</div>
  <div id="walkpad" hidden><div></div></div>
  <section id="loading" role="status"><img src="/lettering/wordmark.svg" width="192" alt="Willow Brook"><span>Opening the path…</span></section>
  <aside id="notice" role="status" hidden></aside>

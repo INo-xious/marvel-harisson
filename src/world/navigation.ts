@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {nearSeat,distance,places,height,walkY,walkBounds,path,localXZ,boxEdge,houseEdge,plans,houses,waterline,crosses,smooth,clamp,pathLights,readingLamp,branch,type Vec,type Pair} from '../geo'
+import {underLedge,nearSeat,signClearance,distance,places,height,walkY,walkBounds,path,localXZ,boxEdge,houseEdge,plans,houses,waterline,crosses,smooth,clamp,pathLights,readingLamp,branch,type Vec,type Pair} from '../geo'
 import type {Tree} from './grove'
 const {floor,round,abs,min,max,hypot}=Math
 
@@ -25,7 +25,8 @@ export class Footpaths{
   if(waterline(x,z)<.56+pad)return false
   if(abs(z)<5.19+pad&&abs(x)<1.49+pad)return false
   if(abs(z)<1.42+pad&&x>1-pad&&x<3.77+pad)return false
-  if(distance(x,z,-1.78,-7.44)<1.82+pad)return false
+  if(signClearance(x,z)<pad)return false
+  if(x< -24&&z> -7&&boxEdge(...underLedge(x,z),[-3.69,-4.12,2.26,.59])<.26+pad)return false
   for(const [a,b] of pathLights)if((x-a)**2+(z-b)**2<(.45+pad)**2)return false
   if(x<-17&&x>-22){
    if(boxEdge(...nearSeat(x,z),[-1.16,-.48,1.16,.36])<.21+pad)return false

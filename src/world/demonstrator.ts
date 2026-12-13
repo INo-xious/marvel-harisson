@@ -16,6 +16,26 @@ const radius = 0.174,
   rings = 54
 const flexLength = upper + bridge + wrist + Math.PI * radius - inlet - outlet
 
+// The shoulder pivot is .36 m above the bench. The return link points
+// opposite to the upper arm, so only the difference moves the level palm.
+const drop = palmDrop - .36
+export type Joints = [turn:number, shoulder:number, elbow:number]
+// Face the handling flats across the diagonal of the jig. Open fingers
+// clear the neighbouring parts, even in the middle row.
+export const clampYaw=Math.PI*.31
+export function aim(turn:number, reach:number, height:number): Joints {
+  const rise=height+drop, distance=Math.hypot(reach,rise)
+  const cosine=(distance**2+shoulderGap**2-bridge**2)/(2*distance*shoulderGap)
+  const a=Math.atan2(rise,reach)+Math.acos(T.MathUtils.clamp(cosine,-1,1))
+  const b=Math.atan2(rise-shoulderGap*Math.sin(a),reach-shoulderGap*Math.cos(a))
+  return [turn,a,b]
+}
+export function claw([turn,a,b]:Joints) {
+  const reach=shoulderGap*Math.cos(a)+bridge*Math.cos(b)
+  const height=shoulderGap*Math.sin(a)+bridge*Math.sin(b)-drop
+  return {reach,height,x:reach*Math.cos(turn),z:reach*Math.sin(turn)}
+}
+
 function ease(t: number, a: number, b: number) {
   const u = T.MathUtils.clamp((t - a) / (b - a), 0, 1)
   return u * u * u * (10 + u * (6 * u - 15))
@@ -38,6 +58,7 @@ export class Demonstrator {
   private readonly right: T.Object3D
   private readonly star: T.Object3D
   private readonly light: T.Object3D
+  private readonly cable: T.Mesh
   private readonly flex: Flex
   private readonly start: T.Vector3
   private readonly seat: T.Vector3
@@ -61,8 +82,19 @@ export class Demonstrator {
       c = this.wrist.position
     this.first = Math.atan2(b.y - a.y, b.x - a.x)
     this.second = Math.atan2(c.y - b.y, c.x - b.x)
-    this.flex = new Flex(part(room, 'Cable') as T.Mesh, this.first, this.second)
+    this.cable = part(room, 'Cable') as T.Mesh
+    this.flex = new Flex(this.cable, this.first, this.second)
     this.seek(0)
+  }
+
+  // The last bearing keeps the pads parallel to the handling flats. A
+  // base turn carries every link and the flex.
+  drive(joints:Joints, spread:number) {
+    this.previous=NaN
+    const [turn,angle,middle]=joints
+    const {x,height,z}=claw(joints)
+    const a=this.shoulder.position
+    return this.place(angle,middle,turn,clampYaw,spread,a.x+x,a.y+height-.36,a.z+z)
   }
 
   seek(fraction: number) {
@@ -81,34 +113,35 @@ export class Demonstrator {
 
     // Pause on contact. Swing the fingers clear before lifting the empty yoke.
     const spread = 0.362 * ease(t, 0.282, 0.346)
-    const fingerTravel = Math.abs(spread - this.right.rotation.z)
     const handX = x + 0.112 * ease(t, 0.388, 0.482)
     const handY = y + 0.227 * ease(t, 0.347, 0.471)
-    this.left.position.set(handX - 0.106, handY + 0.197, a.z)
-    this.right.position.set(handX + 0.106, handY + 0.197, a.z)
-    this.left.rotation.z = -spread
-    this.right.rotation.z = spread
-    const d = this.palm.position.set(handX, handY + palmDrop, a.z)
+    const [,angle,middle]=aim(0,handX-a.x,handY+.36-a.y)
+    return this.place(angle,middle,0,0,spread,handX,handY,a.z)
+  }
 
-    // The first and last links stay parallel and point in opposite directions.
-    // Their difference and the bridge form a triangle with the level palm.
-    const dx = d.x - a.x,
-      dy = d.y - a.y,
-      r = Math.hypot(dx, dy)
-    const cosine = (r * r + shoulderGap * shoulderGap - bridge * bridge) / (2 * r * shoulderGap)
-    const angle = Math.atan2(dy, dx) + Math.acos(T.MathUtils.clamp(cosine, -1, 1))
-    const ux = Math.cos(angle),
+  private place(angle:number,middle:number,turn:number,yaw:number,spread:number,x:number,y:number,z:number) {
+    const fingerTravel = Math.abs(spread - this.right.rotation.z)
+    const turnTravel = Math.abs(this.shoulder.rotation.y + turn)
+    const dx=.106*Math.cos(yaw), dz=-.106*Math.sin(yaw)
+    this.left.position.set(x - dx, y + .197, z - dz)
+    this.right.position.set(x + dx, y + .197, z + dz)
+    this.left.rotation.set(0,yaw,-spread)
+    this.right.rotation.set(0,yaw,spread)
+    this.palm.rotation.set(0,yaw,0)
+    this.shoulder.rotation.y=this.elbow.rotation.y=this.wrist.rotation.y=this.cable.rotation.y=-turn
+    const a=this.shoulder.position,d=this.palm.position.set(x,y+palmDrop,z)
+    const ux = Math.cos(angle)*Math.cos(turn),
+      uz = Math.cos(angle)*Math.sin(turn),
       uy = Math.sin(angle)
-    const b = this.elbow.position.set(a.x + upper * ux, a.y + upper * uy, a.z)
-    const c = this.wrist.position.set(d.x + wrist * ux, d.y + wrist * uy, a.z)
-    const middle = Math.atan2(c.y - b.y, c.x - b.x)
+    this.elbow.position.set(a.x + upper * ux, a.y + upper * uy, a.z+upper*uz)
+    this.wrist.position.set(d.x + wrist * ux, d.y + wrist * uy, d.z+wrist*uz)
     const shoulderTravel = Math.abs(angle - this.first - this.shoulder.rotation.z)
     const elbowTravel = Math.abs(middle - this.second - this.elbow.rotation.z)
     this.shoulder.rotation.z = this.wrist.rotation.z = angle - this.first
     this.elbow.rotation.z = middle - this.second
-    this.flex.bend(angle, middle)
+    if(shoulderTravel+elbowTravel>1e-12)this.flex.bend(angle, middle)
     // The small gripper uses a shorter lever and a quieter drive.
-    return Math.hypot(shoulderTravel, elbowTravel, .51 * fingerTravel)
+    return Math.hypot(shoulderTravel, elbowTravel, turnTravel, .51 * fingerTravel)
   }
 
   dispose() {

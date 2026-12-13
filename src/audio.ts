@@ -82,6 +82,7 @@ export function createAudio() {
 
   return {
     get enabled() { return enabled },
+    get context(){return enabled&&!paused&&!disposed?ctx??undefined:undefined},
     toggle, unlock, suspend,
     step(dt: number, params: SoundFrame) {
       if (live && ctx?.state === 'running') stage?.step(dt, params, ctx.currentTime)

@@ -1,3 +1,4 @@
+import {takePage,turnPage,finishTurn,engraveJournal} from '../ui/turn'
 import { find, focus, type PlayContext } from './context'
 import { fishPlate, catPlate, sprig, skyStudy, music } from './plates'
 import { species, seeds, charts, blends, type Progress, type Species, type Seed } from './model'
@@ -208,6 +209,7 @@ export function openJournal(
   </div>
  </div>`
   mount.append(layer)
+  if(!ctx.reduced())engraveJournal(layer)
   const closer = find(layer, '.wbp-back')
   const binding = find<HTMLElement>(layer, '.wbp-binding')
   const controls = layer.querySelectorAll<HTMLButtonElement>('[data-page]')
@@ -292,10 +294,13 @@ export function openJournal(
   let current: Folio = 'fish'
   function read(page: Folio, announce = true) {
     cancel()
-    current = page
     const selected = folios.indexOf(page)
     const spread = portrait.matches ? 1 : 2
     const first = selected - (selected % spread)
+    const prior = Math.floor(folios.indexOf(current) / spread) * spread
+    const turn = announce && first !== prior && !ctx.reduced()
+      ? takePage(layer, binding, first < prior, spread === 2) : undefined
+    current = page
     const active = document.activeElement
     for (const [i, p] of pages.entries()) p.hidden = i < first || i >= first + spread
     for (const [i, b] of controls.entries()) {
@@ -307,17 +312,14 @@ export function openJournal(
       focus(controls[first])
     if (!announce) return
     binding.scrollTop = 0
-    if (!ctx.reduced())
-      binding.firstElementChild!.animate(
-        [
-          { opacity: 0.65, transform: 'translateX(3px)' },
-          { opacity: 1, transform: 'translateX(0)' },
-        ],
-        { duration: 155, easing: 'ease-out' },
-      )
-    ctx.sound('turn')
+    if(turn)turnPage(layer,turn,binding)
+    if(first!==prior)ctx.sound('turn')
   }
-  for (const [i, b] of controls.entries()) b.onclick = () => read(folios[i])
+  for (const [i, b] of controls.entries()) b.onclick = () => {
+    // WebKit leaves a tapped button unfocused. Keep the arrow keys in the book.
+    focus(b)
+    read(folios[i])
+  }
   layer.onkeydown = (e) => {
     // Enter may still be down when a lens hands focus to its return button.
     if (e.repeat && e.key === 'Enter' && e.target instanceof HTMLButtonElement) {
@@ -339,6 +341,7 @@ export function openJournal(
   const resize = () => read(current, false)
   portrait.addEventListener('change', resize)
   const detach = () => {
+    finishTurn(layer)
     cancel()
     looking?.dispose()
     looking = undefined

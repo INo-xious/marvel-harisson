@@ -44,9 +44,7 @@ export class Sight {
    box('read-timeline',[.48,.54,.02],[.39,.13,.4]),
    box('rest-river',[0,.59,0],[2.2,1.15,.76])
   ],10)
-  add(moth.cat,[box('cat',[0,.47,0],[.89,1.07,.96])],12)
   add(scene,lamps.map((at,i)=>box('chime-'+i,at,i<4?[.885,1.51,.69]:[.5,.79,.5])),17.5)
-  add(moth.sleep,[box('cat',[0,.21,0],[.87,.57,.88])],6,undefined,'cottage')
 
   const exteriors:Partial<Record<House,Hit[]>>={
    library:[1,2,3].map(i=>{
@@ -69,7 +67,6 @@ export class Sight {
    library:[
     box('read-contributions',[-2.65,1.61,-5.16],[4.01,3.1,1.15]),
     box('read-projects',[-.38,.83,-4.66],[1.75,.85,1.22]),
-    box('garden',[2.83,1.23,-4.45],[3.71,1.74,1.57]),
     box('chess',[-2.62,.86,-2.12],[1.8,.59,1.8])
    ],
    mill:[
@@ -110,6 +107,15 @@ export class Sight {
   let key:string|undefined
   let distance=Infinity
   const ray=this.cast.ray
+  const prop=t.life?.pick(ray)
+  if(t.upper)return prop?.id
+  if(prop){key=prop.id;distance=prop.distance}
+  const moth=t.world.moth.hit(ray)
+  if(moth<Math.min(10,distance)){distance=moth;key='cat'}
+  if(!t.room&&!t.rest){
+   const sail=t.world.sail.hit(ray)
+   if(sail<Math.min(11,distance)){key='sail-boat';distance=sail}
+  }
   if(t.room){
    // The leaf swings almost perpendicular to the opening. Intersect the
    // actual hinges, planks, brass studs and handle in their open pose.
@@ -122,7 +128,7 @@ export class Sight {
   if(!t.room&&!t.rest&&(t.id==='lake'||t.id==='bridge')&&ray.direction.y<-.03){
    const d=-ray.origin.y/ray.direction.y
    const {x,z}=ray.at(d,this.point)
-   if(d<16&&(t.id==='lake'?pond(x,z)<-.12:x>1.04&&x<10.8&&shore(x,z)<-.1)){
+   if(d<Math.min(distance,16)&&(t.id==='lake'?pond(x,z)<-.12:x>1.04&&x<10.8&&shore(x,z)<-.1)){
     key='fish';distance=d
    }
   }
@@ -131,7 +137,7 @@ export class Sight {
    const {x,z}=ray.at(d,this.point)
    const lake=t.id==='lake'
    const dx=lake?x-24.62:z-.53,dz=lake?z+12.94:8.31-x
-   if(d<16&&Math.abs(dx)<3.31&&Math.abs(dz)<2.68){
+   if(d<Math.min(distance,16)&&Math.abs(dx)<3.31&&Math.abs(dz)<2.68){
     key='fish-reflection';distance=d
    }
   }
@@ -151,7 +157,7 @@ export class Sight {
     if(action==='through'&&ray.direction.z>0)return action
     const d=p.distanceTo(ray.origin)
     if(t.room&&t.facingDoor&&d<.46)continue
-    if(d>zone.span||d>=distance)continue
+    if(d>zone.span||d>=distance||(prop&&d+.5>=prop.distance))continue
     distance=d
     key=zone.building&&zone.building!==t.id&&d>5.5?'goto-'+zone.building:action
    }
@@ -185,7 +191,7 @@ export class Sight {
    if(key&&distance-hit.distance<1.26)continue
    distance=hit.distance
    key=t.id===id||distance>17?'blocked':'goto-'+id
-   if(hit.object.name==='Door')key=distance>15?'goto-'+id:'door-'+id
+   if(hit.object.name==='Door')key=id!==t.id&&distance>5.5?'goto-'+id:'door-'+id
    if(id==='observatory'&&hit.object.name==='Telescope')key=t.id===id?'sky':'goto-observatory'
   }
   if(key){

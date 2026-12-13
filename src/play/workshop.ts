@@ -4,6 +4,7 @@ import {clamp} from '../geo'
 import {hands} from './hud'
 import {find,focus,type Session,type PlayContext} from './context'
 import {singleSteps} from './craft'
+import './arm-panel.css'
 
 // The drive belongs to the actual model in the workshop. Leave the star in
 // the last completed position on the bench, even if a visitor walks away.
@@ -14,7 +15,8 @@ type Direction=1|-1
 export function workshop(ctx:PlayContext):Session{
  const view=ctx.views?.()?.open(ctx)
  const room=view?.scene.getObjectByName('mill · inside') as Group|undefined
- const {top,line,actions}=hands(ctx,'Brass star demonstration')
+ const hud=hands(ctx,'Brass star demonstration')
+ const {top,line,actions}=hud
  const star=room?.getObjectByName('ArmStar'),cup=room?.getObjectByName('ArmSeat')
  if(!view||!room||!star||!cup){
   line.textContent='The little arm is on the workbench inside the mill.'
@@ -46,8 +48,38 @@ export function workshop(ctx:PlayContext):Session{
   p.y=(y+p.y)/2+.054
   return p
  },.334,1.45)
- actions.innerHTML='<button type="button" data-arm-play></button><button type="button" data-arm-step>One step</button>'
+ actions.innerHTML='<button type="button" data-arm-play></button><button type="button" data-arm-step>One step</button><button type="button" data-arm-lab>Program arm</button>'
  const play=find(actions,'[data-arm-play]'),step=find(actions,'[data-arm-step]')
+ const program=find(actions,'[data-arm-lab]')
+ let lab:ReturnType<typeof import('./arm-panel').armPanel>|undefined
+ function demo(){
+  if(!lab?.active)return false
+  lab.show(false)
+  touch.hidden=false
+  machine.drive.seek(now)
+  readout=''
+  read()
+  focus(program)
+  return true
+ }
+ program.onclick=async()=>{
+  if(ctx.paused()||program.disabled)return
+  program.disabled=true
+  try{
+   const {armPanel}=await import('./arm-panel')
+   if(ctx.paused())return
+   cancel()
+   if(running)pausedAt=goal
+   running=false
+   radians=0
+   lab??=armPanel(ctx,view,room,machine.drive,hud,demo)
+   touch.hidden=true
+   lab.show(true)
+  }catch(e){
+   console.error(e)
+   line.textContent='The sorting jig could not load. Try opening it again.'
+  }finally{program.disabled=false}
+ }
  function read(){
   const f=now,dropping=direction===1
   const phase=f===0?'held':f===.5?'seated':f>=.346?'open':f>=.275?'contact':f<=.147?'arc':'level'
@@ -143,11 +175,12 @@ export function workshop(ctx:PlayContext):Session{
  touch.onpointercancel=e=>{if(drag?.id===e.pointerId)cancel()}
  touch.onlostpointercapture=e=>{if(drag?.id===e.pointerId)cancel()}
  ctx.stage.addEventListener('keydown',e=>{
-  if(ctx.paused()||e.repeat||e.altKey||e.metaKey||e.ctrlKey)return
+  if(lab?.active||ctx.paused()||e.repeat||e.altKey||e.metaKey||e.ctrlKey)return
   if(e.key==='ArrowRight'||e.key==='ArrowDown'){e.preventDefault();one(1)}
   if(e.key==='ArrowLeft'||e.key==='ArrowUp'){e.preventDefault();one(-1)}
  },{signal:ctx.signal})
  view.tick=dt=>{
+  if(lab?.active){lab.frame(dt);return}
   if(running){
    const remaining=Math.abs(now-goal),delta=dt/5.2
    if(remaining<=delta){
@@ -160,8 +193,8 @@ export function workshop(ctx:PlayContext):Session{
   if(radians&&dt>0)ctx.sound('servo',radians/dt)
   radians=0
  }
- view.onExit(()=>{cancel();machine.drive.seek(machine.seated?.5:0)})
+ view.onExit(()=>{cancel();lab?.show(false);machine.drive.seek(machine.seated?.5:0)})
  read()
  focus(play)
- return {pause(on){if(on){cancel();radians=0}}}
+ return {escape:()=>lab?.cancel()||demo(),pause(on){if(on){cancel();lab?.pause();radians=0}}}
 }

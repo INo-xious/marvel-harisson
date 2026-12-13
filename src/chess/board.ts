@@ -4,6 +4,7 @@ import { SQUARES, type Move, type Square } from 'chess.js'
 import type { Painter } from '../world/shade'
 import { carving, edge, inlaidBoard, pitch, tableHeight } from './art'
 import type { Match } from './game'
+import { prediction } from './trace'
 
 export type Room = {
   scene: T.Scene
@@ -92,10 +93,44 @@ function shade() {
 
 // Every movable part shares the library's painter, day cycle and post pass.
 // Twelve batches cover both armies, including promotions and captured pieces.
-export function setTable(room: Room, match: Match, grid: HTMLElement, still: boolean, settle: (move: Move) => void) {
+export function setTable(
+  room: Room,
+  match: Match,
+  grid: HTMLElement,
+  still: boolean,
+  settle: (move: Move) => void,
+) {
   const { scene, board, camera, art } = room
   const base = new T.Group()
   base.name = 'Playable chess set'
+  const fullView = camera.zoom
+  let studying = false
+  function frameStudy() {
+    const w = innerWidth,
+      h = innerHeight,
+      ratio = w / h
+    // Reserve margins for score and playback without moving the pieces
+    // off the table, cutting off their crowns, or losing a tappable rank.
+    const margin = w >= 610 && ratio >= 0.8 ? 142 : 294
+    const compact = (h - margin) / (0.95 * Math.min(w, h))
+    const side =
+      (w - 2 * (Math.min(218, Math.max(114, w * 0.163)) + Math.max(21, w * 0.039))) / (h * 0.98)
+    const target = studying ? T.MathUtils.clamp(ratio <= 1.3 ? compact : side, 0.65, 1) : 1
+    if (camera.zoom !== fullView * target) {
+      camera.zoom = fullView * target
+      camera.updateProjectionMatrix()
+    }
+  }
+  const resetZoom = () => {
+    if (camera.zoom === fullView) return
+    camera.zoom = fullView
+    camera.updateProjectionMatrix()
+  }
+  // Let the camera owner recompute its unscaled projection first.
+  window.addEventListener('resize', resetZoom, true)
+  window.addEventListener('resize', frameStudy)
+  let waiting = false
+  base.userData.idle = false
   base.position.copy(board.position)
   base.position.y += tableHeight
   const face = () => tableAngle + (match.flipped ? Math.PI : 0)
@@ -247,7 +282,13 @@ export function setTable(room: Room, match: Match, grid: HTMLElement, still: boo
     refresh(contact)
   }
 
+  let untrace: (() => void) | undefined
+  function consider(move?: Move) {
+    untrace?.()
+    untrace = move ? prediction(base, men, move) : undefined
+  }
   function sync(chosen: Square | undefined, options: Move[], moved?: Move, dropped = false) {
+    consider()
     const now = performance.now()
     if (targetYaw !== face()) {
       yaw = base.rotation.y
@@ -322,6 +363,7 @@ export function setTable(room: Room, match: Match, grid: HTMLElement, still: boo
       if (progress === 1) turnStart = 0
     }
     if (fly) updatePieces(now)
+    base.userData.idle = waiting && !still && !turnStart && !fly && !selected && !drag
     align()
     frameId = requestAnimationFrame(tick)
   }
@@ -339,6 +381,12 @@ export function setTable(room: Room, match: Match, grid: HTMLElement, still: boo
   }
   function dispose(departing?: (release: () => void) => void) {
     cancelAnimationFrame(frameId)
+    window.removeEventListener('resize', frameStudy)
+    window.removeEventListener('resize', resetZoom, true)
+    studying = false
+    frameStudy()
+    base.userData.idle = false
+    consider()
     if (!departing) return removePieces()
     // The camera is still over this set for part of the return. Settle
     // a lifted piece, remove all signals and keep just the carvings.
@@ -349,5 +397,19 @@ export function setTable(room: Room, match: Match, grid: HTMLElement, still: boo
     base.rotation.y = face()
     departing(removePieces)
   }
-  return { sync, grab, pick, dispose }
+  return {
+    sync,
+    grab,
+    pick,
+    dispose,
+    consider,
+    use: (board: Match, study = false) => {
+      match = board
+      studying = study
+      frameStudy()
+    },
+    waiting: (idle: boolean) => {
+      waiting = idle
+    },
+  }
 }

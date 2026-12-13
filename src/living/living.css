@@ -1,0 +1,23 @@
+#overlay.furnishing{touch-action:none}
+.stand-up{position:absolute;top:var(--top);left:var(--margin);min-height:44px;display:flex;align-items:center;gap:.55em;font-size:20px;text-shadow:var(--cast)}
+.stand-up:hover{color:var(--accent)}
+.near-list{display:grid;gap:.12em}
+.near-list button{width:max-content;max-width:100%;text-align:left;font:500 clamp(21px,1.57vw,26px)/1.12 var(--display)}
+.close-by p{color:#e9dbb7}
+.close-by h2{margin-bottom:.32em}
+.close-by .near-list details{padding:0;margin:3px 0}
+.close-by .near-list details button{display:block;padding-inline-start:22px}
+.close-by .near-list details summary{font:500 clamp(21px,1.57vw,26px)/44px var(--display)}
+.basement{position:absolute;left:0;bottom:0;right:0;display:grid;gap:6px;padding:80px var(--margin) var(--bottom);background:linear-gradient(0deg,#02141ced 0,#05131bdd 31%,transparent 100%);text-shadow:var(--cast);pointer-events:none}
+.basement>button{position:fixed;top:var(--top);left:var(--margin);display:flex;align-items:center;gap:.5em}
+.basement button{font:500 clamp(19px,1.83vw,30px)/1 var(--display);text-shadow:var(--cast);pointer-events:auto;min-height:44px}
+.basement button:is(:hover,:focus-visible):enabled{color:var(--accent)}
+.basement button:disabled{opacity:.52;cursor:default}
+.basement h2{font:500 clamp(29px,3.7vw,55px)/1.07 var(--display);margin:0}
+.basement>div{display:flex;gap:clamp(10px,3vw,35px)}
+.basement p{font:500 clamp(17px,1.43vw,23px)/1.11 var(--body);margin:0;color:#ffda9d;min-height:1.2em}
+@media(max-height:528px) and (orientation:landscape){
+ .basement{padding:55px var(--margin) 7px;gap:1px}
+ .basement h2{font-size:22px}
+}
+@media(max-width:351px){.basement button{font-size:17px}}

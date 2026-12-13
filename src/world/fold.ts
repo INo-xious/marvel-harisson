@@ -39,19 +39,28 @@ export class Fold {
   // raster the entire atlas on the main thread. Give the browser the print
   // job first. Keep the pixels around for a later graphics context restore.
   if(!this.loaded)this.loaded=(async()=>{
-   const size=Math.min(innerWidth,innerHeight)<540?'width="1072" height="910"':'width="1608" height="1365"'
+   const compact=Math.min(innerWidth,innerHeight)<540||Math.min(innerWidth*.68,innerHeight*1.12)*devicePixelRatio<=1072
+   const size=compact?'width="1072" height="910"':'width="1608" height="1365"'
    const blob=new Blob([svg.replace('<svg ','<svg '+size+' ')],{type:'image/svg+xml'})
    const href=URL.createObjectURL(blob)
    try{
     const img=new Image()
     img.src=href
     await img.decode()
-    try{
-     this.paper.image=await createImageBitmap(img,{imageOrientation:'flipY',premultiplyAlpha:'none'})
-     this.paper.flipY=false
-    }catch{
-     // Some versions of WebKit can decode the image but reject SVG bitmaps.
-     this.paper.image=img
+    // A busy GPU can queue the bitmap long after the SVG is ready.
+    // Keep the decoded print as the fallback and discard any late bitmap.
+    this.paper.image=img
+    if(typeof createImageBitmap==='function'){
+     let late=false,timer=0
+     try{
+      const pending=createImageBitmap(img,{imageOrientation:'flipY',premultiplyAlpha:'none'})
+      const bitmap=await Promise.race([
+       pending.then(image=>{if(late){image.close();return}return image}),
+       new Promise<void>(done=>{timer=window.setTimeout(()=>{late=true;done()},150)})
+      ])
+      if(bitmap){this.paper.image=bitmap;this.paper.flipY=false}
+     }catch{/* WebKit can decode the original but reject SVG bitmaps. */}
+     finally{clearTimeout(timer)}
     }
     this.paper.needsUpdate=true
    }finally{URL.revokeObjectURL(href)}
@@ -60,7 +69,7 @@ export class Fold {
   let timer=0
   try{
    return await Promise.race([this.loaded.then(()=>true,()=>false),new Promise<boolean>(resolve=>{
-    timer=window.setTimeout(()=>resolve(false),230)
+    timer=window.setTimeout(()=>resolve(false),340)
    })])
   }finally{clearTimeout(timer)}
  }

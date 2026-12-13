@@ -1,20 +1,21 @@
 import {glyph,type Icon} from './glyphs'
-import {places,plans,toWorld,houses,isHouse,distance,localXZ,houseEdge,smooth,type House,type Vec} from '../geo'
+import {places,plans,fork,height,toWorld,houses,isHouse,distance,localXZ,houseEdge,smooth,type House,type Vec} from '../geo'
 import {stops} from '../world/lenses'
 import type {Travel} from '../world/travel'
 import {Vector3} from 'three'
 import {btn,destination} from './destinations'
 import {Sight} from './sight'
-import {el} from './dom'
+import {el,actionSelector} from './dom'
 export {el} from './dom'
 // The leaf clears the lettering just before the words fade away.
 const departure=.116
-type Pin={pos:Vec,btn:HTMLButtonElement,r:number,room?:House,house?:House,reach:number,x?:number,y?:number,pixels?:number}
+type Pin={custom?:boolean,enabled?:()=>boolean,dynamic?:()=>Vec|undefined,label?:()=>string,pos:Vec,btn:HTMLButtonElement,r:number,room?:House,house?:House,reach:number,x?:number,y?:number,pixels?:number}
 
 export class HUD{
  private pins:Pin[]=[]
  private away=false
  private shown=''
+ private stopMarkup=''
  private cameraKey=''
  private blocks:DOMRect[]=[]
  private layoutKey=''
@@ -55,10 +56,15 @@ export class HUD{
  dirty=true
  constructor(public t:Travel){
   this.sight=new Sight(t)
-  this.addPin('cat','Moth','cat',[2.807,2.88,.498],10,.62)
+  const cat=this.addPin('cat','Moth','cat',[2.807,2.88,.498],10,.42)
+  cat.dynamic=()=>this.t.world.moth.pin
+  cat.custom=true
+  cat.enabled=()=>!t.upper
+  const sail=this.addPin('sail-boat','Take the helm','compass',[0,0,0],9,.32)
+  sail.dynamic=()=>t.room?undefined:this.t.world.sail.pin
   this.addPin('chime-0','Wait for nightfall','moon',[1.205,4.066,5],9.46,.39)
   this.addPin('fish','Go fishing','fish',[3.56,1.72,-.96],9,.51)
-  this.addPin('map','Map','map',[-1.81,3.55,-7.42],7,.51)
+  this.addPin('map','Map','map',[fork.x,height(fork.x,fork.z)+2.575,fork.z],7,.51)
   this.addPin('rest-river','Sit by the falls','leaf',[-19.20,2.015,-5.32],8,.45)
   this.addPin('read-timeline','Timeline','journal',[-18.9,1.8,-5.02],3.53,.39)
   this.addPin('fish','Fish at the lake','fish',[24.68,.68,-10.32],8,.47)
@@ -80,11 +86,9 @@ export class HUD{
   outside('shrine','shrine','Visit the guardian','star',[0,3.41,-.85],9,.42)
   inside('cottage','paint','Paint the brook','leaf','Desk')
   inside('cottage','music','Gramophone','on','Music')
-  inside('cottage','cat','Moth','cat',[-.726,.647,-3.712],.56)
   inside('cottage','bellows','Tend the fire','leaf',[-2.43,.717,-4.47],.42)
   inside('library','read-contributions','Open source','out','Books')
   inside('library','read-projects','Projects','journal','ReadingDesk')
-  inside('library','garden','Tend the garden','leaf','Seeds')
   inside('library','chess','Play chess','chess',[-2.616,1.275,-2.115],.41)
   inside('mill','mill','Waterworks','gear','Pipes',.6)
   inside('mill','arm','Try the arm','gear','Arm',.72)
@@ -98,12 +102,14 @@ export class HUD{
   const b=document.createElement('button')
   b.className='pin';b.dataset.do=action;b.setAttribute('aria-label',label);b.hidden=true
   b.innerHTML=glyph(icon)+'<span>'+label+'</span>'
-  el('pins').append(b);this.pins.push({btn:b,pos,r,room,house,reach})
+  const pin:Pin={btn:b,pos,r,room,house,reach}
+  el('pins').append(b);this.pins.push(pin)
+  return pin
  }
  // Also accept a tap on the actual projected prop where the small label is hidden.
  pick(x:number,y:number,precise=false){
   const t=this.t
-  if(t.busy||t.motion?.kind==='enter'||t.crossing||t.motion?.stop||t.active)return
+  if(t.boat||t.busy||t.motion?.kind==='enter'||t.crossing||t.motion?.stop||t.active)return
   if(!t.room&&!t.rest&&(t.mode==='walk'||t.pos<.78)){
    const opening=t.mode==='tour'&&t.pos<.31
    const {camera,magic:{guide}}=t.world
@@ -114,6 +120,10 @@ export class HUD{
    if(wing&&(lamp!=='chime-5'||guide.onWing(camera,x,y)))return 'forward'
    if(t.mode==='walk'&&guide.light.near>.8&&guide.near(camera,x,y)&&guide.onWing(camera,x,y))return 'chime-5'
    if(lamp||opening)return lamp
+  }
+  if(t.rest==='river'){
+   const hidden=this.sight.at(x,y,precise)
+   if(hidden==='behind-falls')return hidden
   }
   if(t.rest&&t.rest!=='bridge'&&t.rest!=='lake')return
   const object=this.sight.at(x,y,precise)
@@ -135,15 +145,24 @@ export class HUD{
   const t=this.t,point=new Vector3(),cam=t.world.camera
   const hits:number[][]=[],width=innerWidth,h=innerHeight
   const x0=cam.position.x,z0=cam.position.z
-  const layout=this.shown+' '+width+' '+h
+  const layout=this.shown+' '+width+' '+h+' '+(t.life?.directions.target??'')+' '+cover
   if(this.layoutKey!==layout){
    this.layoutKey=layout
-   this.blocks=Array.from(document.querySelectorAll('#stop h1,#stop p,.stop-actions,#walkpad,.room-pan')).map(node=>node.getBoundingClientRect()).filter(rect=>rect.width>0)
+   this.blocks=Array.from(document.querySelectorAll('#stop h1,#stop p,.stop-actions,#walkpad,.room-pan,.willow-bearing')).map(node=>node.getBoundingClientRect()).filter(rect=>rect.width>0)
   }
   for(const pin of this.pins){
-   const {btn:b,pos,house}=pin
+   const {btn:b,house}=pin
    pin.pixels=0
-   if(pin.room!==t.room||cover||t.rest||t.motion?.kind==='enter'||t.crossing||house&&!t.world.structures.outside.has(house)){b.hidden=true;continue}
+   if(t.boat||(pin.custom?!pin.enabled?.():t.upper||pin.room!==t.room)||cover||t.rest||t.motion?.kind==='enter'||t.crossing||house&&!t.world.structures.outside.has(house)){b.hidden=true;continue}
+   const pos=pin.dynamic?pin.dynamic():pin.pos
+   if(!pos){b.hidden=true;continue}
+   if(pin.label){
+    const label=pin.label()
+    if(label!==b.getAttribute('aria-label')){
+     b.setAttribute('aria-label',label)
+     b.querySelector('span')!.textContent=label
+    }
+   }
    point.set(...pos)
    const d=point.distanceTo(cam.position)
    if(d>pin.r||d<.48||house&&localXZ(house,x0,z0)[1]<.12){b.hidden=true;continue}
@@ -163,7 +182,7 @@ export class HUD{
    }
    pin.x=x;pin.y=y
    const radius=Math.max(22,h*.5*pin.reach/(d*Math.tan(cam.fov*Math.PI/360)))
-   if(b.dataset.do==='cat')pin.y=y+.56*radius
+   if(b.dataset.do==='cat')pin.y=y+.39*radius
    if(b.dataset.do==='rest-river')pin.y=y+.49*radius
    pin.pixels=Math.min(radius,h*.14)
    const low=h<536?103:width<641?(t.room?170:t.mode==='walk'?200:242):164
@@ -204,28 +223,34 @@ export class HUD{
   }
   this.away=away
   // Loading a room must not detach the button that requested it.
-  const S=[cover,passing,away,t.id,t.mode,t.room,t.rest,t.crossing,t.facingDoor,t.light>.64,t.evening,t.world.restored,t.world.repaired,t.world.flowers,t.world.stars,t.world.moth.trust,t.world.missing.has(t.id as House)].join('/')
+  const S=[cover,passing,away,t.upper,t.boat,t.life?.state,t.world.sail.painted,t.id,t.mode,t.room,t.rest,t.crossing,t.facingDoor,t.light>.64,t.evening,t.world.restored,t.world.repaired,t.world.flowers,t.world.stars,t.world.moth.here,t.world.moth.trust,t.world.missing.has(t.id as House)].join('/')
   if(el('stop').getAttribute('aria-busy')!==String(t.busy))el('stop').setAttribute('aria-busy',String(t.busy))
   if(this.dirty||S!==this.shown){
    const origin=document.activeElement as HTMLElement
    const owner=origin?.closest('#stop,#travelMode,#route,#welcome,#tools,#pins')
-   const prevKey=origin?.dataset?.do
+   const previous=actionSelector(origin)
    this.shown=S;this.dirty=false;this.cameraKey=''
    el('world').dataset.mode=t.mode
    el('world').dataset.cover=cover?'yes':'no'
    el('world').dataset.room=t.room?'yes':'no'
+   el('world').dataset.floor=t.upper??t.room??''
+   el('world').dataset.boat=t.boat??''
    el('world').dataset.rest=t.rest?'yes':'no'
    el('welcome').hidden=!cover;el('hint').hidden=!cover
    el('travelMode').hidden=cover||t.crossing
    el('route').hidden=!!t.room||!!t.rest||cover||t.mode==='walk'
-   el('walkpad').hidden=!!t.room||!!t.rest||t.mode!=='walk'
-   el('stop').hidden=cover||passing||t.crossing||t.facingDoor||away
+   el('walkpad').hidden=!!t.rest||(!t.room&&t.mode!=='walk')
+   el('stop').hidden=cover||passing||t.crossing||t.facingDoor||away&&!t.boat
    if(!cover){
     const [heading,actions,blurb]=destination(t)
-    el('stop').innerHTML=`${heading?'<h1>'+heading+'</h1>':''}${blurb?'<p>'+blurb+'</p>':''}<div class="stop-actions">${actions}</div>`
-    const mode=t.rest?btn('exit','Return','return'):t.room?btn('exit','Go outside','return')+'<div class="room-pan">'+btn('left','','prev')+btn('look-exit','','door')+btn('right','','next')+'</div>':t.mode==='walk'?btn('resume','Resume tour','return'):btn('free','Free roam','compass')
+    const markup=`${heading?'<h1>'+heading+'</h1>':''}${blurb?'<p>'+blurb+'</p>':''}<div class="stop-actions">${actions}</div>`
+    if(markup!==this.stopMarkup){
+     this.stopMarkup=markup
+     el('stop').innerHTML=markup
+    }
+    const mode=t.boat?btn('exit','Back to shore','return'):t.rest?btn('exit','Return','return'):t.room?btn('exit',t.upper?'Go back':'Go outside','return')+'<div class="room-pan">'+btn('left','','prev')+btn('look-exit','','door')+btn('right','','next')+'<button aria-label="Look around the room" title="Room contents · R" data-do="nearby">'+glyph('nearer')+'</button></div>':t.mode==='walk'?btn('resume','Resume tour','return'):btn('free','Free roam','compass')
     const balcony=t.rest==='observatory'
-    const state=balcony?'balcony':t.rest?'rest':t.room?'room':t.mode
+    const state=t.boat?'boat':balcony?'balcony':t.rest?'rest':t.upper??(t.room?'room':t.mode)
     if(el('travelMode').dataset.state!==state){
      el('travelMode').dataset.state=state
      el('travelMode').innerHTML=mode+(balcony?'<div class="room-pan">'+btn('east','','prev')+btn('center','','compass')+btn('west','','next')+'</div>':'')
@@ -251,13 +276,14 @@ export class HUD{
    const title=t.evening?'Wait for morning':'Wait for nightfall'
    chime.querySelector('span')!.textContent=title
    chime.setAttribute('aria-label',title)
-   if(!origin.isConnected&&prevKey){
-    const active=Array.from((owner||el('world')).querySelectorAll<HTMLElement>('[data-do="'+CSS.escape(prevKey)+'"]')).find(b=>b.getClientRects().length)
+   if(!origin.isConnected&&previous){
+    const active=Array.from((owner||el('world')).querySelectorAll<HTMLElement>(previous)).find(b=>b.getClientRects().length)
     ;(active||el('landscape')).focus({preventScroll:true})
    }
   }
   if(!t.active){
-   const s=[...t.current.eye,...t.current.target,t.current.fov,innerWidth,innerHeight,t.roomView,t.motion?.kind,t.tableProgress,t.world.structures.outside.size].join(';')
+   const travellers=(t.room||t.id==='bridge'||t.mode==='walk'||t.world.moth.trust||t.world.sail.active)?Math.floor(t.world.time*18):0
+   const s=[t.upper,t.boat,t.life?.revision,travellers,...t.current.eye,...t.current.target,t.current.fov,innerWidth,innerHeight,t.roomView,t.motion?.kind,t.tableProgress,t.world.structures.outside.size].join(';')
    if(this.cameraKey!==s){
     this.cameraKey=s
     this.paintPins(cover||passing)

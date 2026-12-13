@@ -138,6 +138,7 @@ void main(){
 }`
 
 export class Finish{
+ foreground?:{draw:(render:T.WebGLRenderer)=>void}
  quad:T.Mesh<T.PlaneGeometry,T.ShaderMaterial>
  scene=new T.Scene()
  cam=new T.OrthographicCamera(-1,1,1,-1,0,1)
@@ -183,6 +184,7 @@ export class Finish{
    renderer.setRenderTarget(target);renderer.render(this.scene,this.cam)
   }
   renderer.setRenderTarget(this.frame);renderer.render(scene,cam)
+  this.foreground?.draw(renderer)
   render(0,this.a)
   this.u.glare.value=this.a.texture;this.u.direction.value.set(1.74/this.a.width,0);render(1,this.b)
   this.u.glare.value=this.b.texture;this.u.direction.value.set(0,1.74/this.b.height);render(1,this.a)

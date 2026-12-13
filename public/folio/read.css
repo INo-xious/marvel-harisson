@@ -128,7 +128,12 @@
 .folio img,.folio-photo{display:block;width:100%}
 .folio figcaption{font-size:.9em;color:var(--quiet);margin-top:.58em;line-height:1.36}
 .folio :is(.folio-inline,.folio-pdf){display:flex;column-gap:1.25em;flex-wrap:wrap;margin-top:1.15em}
-.folio :is(.folio-inline,.folio-pdf) a{color:var(--rust);font-weight:700;display:flex;min-height:44px;align-items:center}
+.folio .folio-try{width:fit-content;max-width:100%;margin-top:.2em}
+.folio button.folio-try{background:none;padding:0;border:0;text-decoration:underline;text-align:start}
+.folio button.folio-try:hover{color:var(--pine)}
+/* A blank area beside the page must never choose a destination. */
+.folio .folio-view button[data-find]{inset:auto 0 0 0;height:auto;cursor:pointer;touch-action:manipulation}
+.folio .folio-try,.folio :is(.folio-inline,.folio-pdf) a{color:var(--rust);font-weight:700;display:flex;min-height:44px;align-items:center}
 .folio .folio-back{margin-bottom:.8em}
 .folio .folio-missing{margin-bottom:1.5em;color:var(--quiet)}
 .folio-back a{display:inline-flex;min-height:44px;align-items:center;color:var(--rust)}

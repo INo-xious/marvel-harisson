@@ -67,7 +67,7 @@ export function sky(ctx: PlayContext): Session {
     return b
   })
   actions.innerHTML = `<button type="button" data-west>West</button><button type="button" data-east>East</button>
-   <button type="button" data-brook>Back to the brook</button><button type="button" data-chart>Next pattern</button>`
+   <button type="button" data-brook>Find the bridge</button><button type="button" data-chart>Next pattern</button>`
   const west = find(actions, '[data-west]'),
     east = find(actions, '[data-east]')
   const brook = find(actions, '[data-brook]'),
@@ -273,8 +273,9 @@ export function sky(ctx: PlayContext): Session {
   signal.addEventListener('abort', dropStroke, { once: true })
   scopeButton.onclick = () => {
     if (mode !== 'closed' || ctx.paused()) return
-    if (!ctx.night()) ctx.setNight(true)
-    instrument.open(bearing, centered)
+    const dusk = ctx.nightfall?.() ?? 0
+    if (!ctx.nightfall && !ctx.night()) ctx.setNight(true)
+    instrument.open(bearing, centered, dusk)
     mode = 'opening'
     ctx.sound('turn')
     display()

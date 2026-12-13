@@ -1,0 +1,33 @@
+/* The furniture stays in the scene. Only the actions and a short note
+   need typesetting over the dark edge of the view. */
+#overlay :is(.find-in-desk,.sleep-beneath) {
+  position:absolute;inset:0;color:var(--cream);
+  display:flex;align-items:flex-end;justify-content:center;
+  text-shadow:0 1px 4px #151520,0 2px 11px #0a0a0c;
+  background:linear-gradient(180deg,#15100ec2,transparent 19%,transparent 62%,#100e0b30 70%,#12110ee0);
+  padding:var(--top) max(var(--margin),env(safe-area-inset-right)) var(--bottom);
+  gap:clamp(6px,1.5vw,28px);
+  font:500 clamp(19px,1.62vw,26px)/1.19 var(--display)
+}
+#overlay :is(.find-in-desk,.sleep-beneath) button {
+  display:inline-flex;gap:.52em;align-items:center;justify-content:center;
+  min-width:44px;min-height:44px;text-shadow:inherit
+}
+#overlay :is(.find-in-desk,.sleep-beneath) button[data-close] {
+  position:absolute;top:var(--top);left:max(var(--margin),env(safe-area-inset-left));font:500 clamp(17px,1.3vw,21px)/1.2 var(--body)
+}
+#overlay :is(.find-in-desk,.sleep-beneath) button:is(:hover,:focus-visible){color:var(--accent)}
+.find-in-desk>div{max-width:39ch;text-align:center;align-self:flex-end}
+.find-in-desk p {margin:0;min-height:44px;display:flex;align-items:center;justify-content:center;text-wrap:balance}
+.find-in-desk [data-keep]{color:#ffd28a;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.25em}
+#overlay .sleep-beneath{flex-direction:column;justify-content:flex-end;align-items:flex-start;background:linear-gradient(180deg,#1815139c,transparent 22%,transparent 41%,#12100ecf 99%)}
+.sleep-beneath>div{display:flex;gap:1.85em}
+.sleep-beneath h2{margin:0;font:500 clamp(32px,3.15vw,52px)/1.13 var(--display)}
+.sleep-beneath::after{content:"";position:fixed;inset:0;background:#090e1c;opacity:0;pointer-events:none}
+.sleep-beneath[data-rest=yes]::after{animation:blink .84s ease-in-out}
+@keyframes blink{0%,100%{opacity:0}42%,65%{opacity:1}}
+@media(max-height:460px){
+ #overlay :is(.find-in-desk,.sleep-beneath){padding-bottom:max(8px,env(safe-area-inset-bottom));font-size:17px}
+ #overlay :is(.find-in-desk,.sleep-beneath) button[data-close]{top:max(8px,env(safe-area-inset-top))}
+ .find-in-desk p{min-height:27px}
+}

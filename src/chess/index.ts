@@ -3,14 +3,28 @@ import { type Pace, type Player, Match, names, side } from './game'
 import { setTable, type Room } from './board'
 import { setLibraryBoard } from './library'
 import { ask } from './local'
+import { BrowserEngine, supported } from './engine'
+import { keep, openPage } from './scorebook'
+import { alternatives, review, type Variation } from './study'
+import { gazette, frontPage } from './newspaper'
 import './table.css'
+import './stationery.css'
 
 type Options = Room & {
+  onPuzzleSolved?: () => void
   departing?: (release: () => void) => void
   close: () => void
   sound: (cue: 'click' | 'bell' | 'turn' | 'success' | 'wood' | 'capture', pan?: number) => void
   reduced: boolean
 }
+
+type Chapter =
+  | { name: 'play' }
+  | { name: 'puzzle'; page: ReturnType<typeof gazette>; reply?: string }
+  | { name: 'watch'; paused: boolean; step?: boolean }
+  | { name: 'study'; line: ReturnType<typeof review>; choices?: Variation[]; choice: number }
+
+const delay = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms))
 
 const squares = Array.from(
   { length: 8 },
@@ -33,6 +47,21 @@ const sheet = `
   <button data-ch="close">Leave table</button>
   <button data-ch="options">Game options</button>
   <button data-ch="undo">Take back</button>
+  <button data-ch="daily">Today’s puzzle</button>
+  <div class="wbc-detour" hidden>
+    <button data-ch="action"></button>
+    <button data-ch="ideas" hidden></button>
+    <button data-ch="second"></button>
+  </div>
+  <div class="wbc-study" hidden>
+    <div class="wbc-steps" role="group" aria-label="Replay moves">
+      <button data-ch="earlier" aria-label="Previous move">‹</button>
+      <span></span>
+      <button data-ch="later" aria-label="Next move">›</button>
+    </div>
+    <div class="wbc-lines" role="group" aria-label="Moves considered by Marvelous" hidden></div>
+    <button data-ch="try" title="Try this move, then use Next move to follow the line." hidden></button>
+  </div>
 </div>
 <div class="wbc-dialog" hidden>
   <section role="dialog" aria-modal="true" aria-labelledby="wbc-popup-name"></section>
@@ -40,7 +69,11 @@ const sheet = `
 
 export function mountChess(root: HTMLElement, options: Options) {
   const { close, sound } = options
-  const match = Match.restore()
+  const main = Match.restore()
+  let match = main
+  let chapter: Chapter = { name: 'play' }
+  let page: Match = main
+  let newspaper: ReturnType<typeof gazette> | undefined
   const view = document.createElement('div')
   view.className = 'wbc'
   view.innerHTML = sheet
@@ -52,15 +85,29 @@ export function mountChess(root: HTMLElement, options: Options) {
   const grid = find('.wbc-grid')
   const cells = [...grid.querySelectorAll<HTMLElement>('[data-square]')]
   const undo = find<HTMLButtonElement>('[data-ch="undo"]')
+  const action = find<HTMLButtonElement>('[data-ch=action]')
+  const second = find<HTMLButtonElement>('[data-ch=second]')
+  const ideas = find<HTMLButtonElement>('[data-ch=ideas]')
+  let showIdeas = !options.reduced
+  const lines = find('.wbc-lines')
+  const tryMove = find<HTMLButtonElement>('[data-ch=try]')
+  const primary = () => chapter.name === 'play'
+  const locked = () =>
+    match.ended ||
+    match.engineTurn ||
+    chapter.name === 'watch' ||
+    (chapter.name === 'puzzle' && !!chapter.reply)
   const layer = find('.wbc-dialog')
   const popup = find('.wbc-dialog section')
-  const table = setTable(options, match, grid, options.reduced, move => {
+  const table = setTable(options, match, grid, options.reduced, (move) => {
     const file = (move.to.charCodeAt(0) - 100.5) / 7
     sound(move.captured ? 'capture' : 'wood', file * (match.flipped ? -1 : 1))
   })
   const lifecycle = new AbortController()
   const signal = lifecycle.signal
   const probe = new AbortController()
+  const web = new BrowserEngine()
+  let native = false
   let search: AbortController | undefined
   let available: boolean | undefined
   let chosen: Square | undefined
@@ -117,6 +164,106 @@ export function mountChess(root: HTMLElement, options: Options) {
     table.sync(chosen, legal, move, dropped)
   }
 
+  function variations() {
+    if (chapter.name !== 'study') return
+    const { choices = [], choice } = chapter
+    const variation = choices[choice]
+    const position = match.history.length
+    find<HTMLButtonElement>('[data-ch=earlier]').disabled = !position
+    find<HTMLButtonElement>('[data-ch=later]').disabled = !chapter.line.forward
+    text(
+      '.wbc-steps span',
+      position
+        ? Math.ceil(position / 2) + (position % 2 ? '. ' : '… ') + match.history.at(-1)!.san
+        : 'Start',
+    )
+    lines.hidden = tryMove.hidden = !variation
+    if (!variation) return
+    const markup = choices
+      .map(
+        (v, i) => `<button data-ch="line" data-line="${i}" title="${v.detail}">
+      <b>${v.san[0]}</b> <span>${v.evaluation}</span>
+    </button>`,
+      )
+      .join('')
+    if (lines.dataset.moves !== markup) {
+      lines.innerHTML = markup
+      lines.dataset.moves = markup
+    }
+    for (const [i, el] of [...lines.children].entries())
+      el.setAttribute('aria-pressed', String(i === choice))
+    tryMove.textContent = 'Try ' + variation.san[0]
+    table.consider(!chosen ? variation.move : undefined)
+    if (!chosen && !message) text('.wbc-status p', variation.san.slice(0, 4).join('  '))
+  }
+
+  function chapterView() {
+    find('[data-ch=options]').hidden = !primary()
+    find('[data-ch=daily]').hidden = !primary() || !!main.history.length
+    find('.wbc-detour').hidden = primary()
+    ideas.hidden = chapter.name !== 'watch' || match.ended
+    ideas.textContent = showIdeas ? 'Hide ideas' : 'Show ideas'
+    find('.wbc-study').hidden = chapter.name !== 'study'
+    text('[data-ch=close]', primary() ? 'Leave table' : 'Back to game')
+    undo.hidden = !primary() || undo.disabled
+    if (primary()) return
+    const last = match.history.at(-1)
+    action.disabled = second.disabled = false
+    action.hidden = second.hidden = false
+    const status = (title: string, note: string) => {
+      text('.wbc-status h2', title)
+      text('.wbc-status p', message || note)
+    }
+    if (chapter.name === 'puzzle') {
+      status(
+        match.ended
+          ? 'Checkmate!'
+          : chapter.reply
+            ? 'A reply…'
+            : last
+              ? 'Mate in one'
+              : chapter.page.goal,
+        match.ended
+          ? 'Today’s puzzle is solved.'
+          : chosen
+            ? find('.wbc-status p').textContent!
+            : last
+              ? 'Find the finish.'
+              : 'The Brook Gazette · ' + chapter.page.date,
+      )
+      action.textContent = 'Hint'
+      action.disabled = match.ended || !!chapter.reply
+      second.textContent = 'Start again'
+    }
+    if (chapter.name === 'watch') {
+      const end = match.result
+      status(
+        end?.[0] ?? (chapter.paused ? 'Paused' : 'Marvelous plays both sides'),
+        end?.[1] ??
+          (last ? side(last.color) + ' played ' + last.san + '.' : 'An exhibition at the library.'),
+      )
+      action.textContent = match.ended ? 'Watch again' : chapter.paused ? 'Resume' : 'Pause'
+      second.textContent = match.ended ? 'Replay game' : chapter.paused ? 'One move' : 'Save game'
+      second.disabled = !!chapter.step || (!chapter.paused && !last)
+    }
+    if (chapter.name === 'study') {
+      status(
+        'Study the board',
+        chosen
+          ? find('.wbc-status p').textContent!
+          : (match.result?.[0] ??
+              (chapter.line.study
+                ? 'Considering alternatives…'
+                : 'Move either side to try a variation.')),
+      )
+      action.textContent = chapter.line.study ? 'Hide lines' : 'Ask Marvelous'
+      action.disabled = match.ended || !supported()
+      second.textContent = 'Play from here'
+      second.disabled = match.ended
+      variations()
+    }
+  }
+
   function draw(move?: Move, dropped = false) {
     const game = match.game,
       last = match.history.at(-1),
@@ -124,13 +271,15 @@ export function mountChess(root: HTMLElement, options: Options) {
     const result = match.result,
       thinking = match.engineTurn
     paint(move, dropped)
-    grid.setAttribute('aria-readonly', String(!!result || thinking))
+    grid.setAttribute('aria-readonly', String(locked()))
     undo.disabled = match.undoCount === 0
     undo.hidden = undo.disabled
     const selected = chosen && game.get(chosen)
     const title =
       result?.[0] ??
-      (thinking ? 'Marvelous is thinking' : side(turn) + (game.isCheck() ? ' in check' : ' to move'))
+      (thinking
+        ? 'Marvelous is thinking'
+        : side(turn) + (game.isCheck() ? ' in check' : ' to move'))
     const actor =
       last && match.player !== 'both' && last.color !== match.player
         ? 'Marvelous'
@@ -153,53 +302,178 @@ export function mountChess(root: HTMLElement, options: Options) {
     else if (thinking && !last) detail = 'You play Black.'
     text('.wbc-status h2', title)
     text('.wbc-status p', result?.[1] || message || detail)
+    chapterView()
+    table.waiting(primary() && !locked() && layer.hidden)
   }
 
   function cancel() {
     search?.abort()
     search = undefined
+    if (chapter.name === 'watch') table.consider()
   }
-  function fallback() {
+  function fallback(initial = false) {
     available = false
-    match.player = 'both'
-    if (!chosen) message = 'Pass the board between turns.'
+    main.player = 'both'
+    if (!primary()) return
+    if (!initial || main.history.length) main.save()
+    if (!chosen)
+      message =
+        initial || !supported()
+          ? 'Take turns on this device.'
+          : 'Marvelous couldn’t reply. Pass the board or retry in Game options.'
     draw()
     updateOptions()
   }
+  function visit(next: Chapter) {
+    cancel()
+    endDrag()
+    clear()
+    if (!layer.hidden) hideDialog(false)
+    chapter = next
+    if (next.name === 'study') match = next.line.board
+    else if (next.name === 'puzzle') match = next.page.board
+    else if (next.name === 'watch') {
+      match = new Match()
+      match.player = 'both'
+      match.pace = main.pace
+    } else match = main
+    table.use(match, next.name === 'study')
+    layout.dataset.chapter = next.name
+    cursor = match.game.turn() === 'b' ? 'e7' : 'e2'
+    draw()
+    rove(cursor, true)
+    sound('turn')
+    void engine()
+  }
+  function study(from: Match, after: number, tips = true) {
+    visit({ name: 'study', line: review(from, after, tips && supported()), choice: 0 })
+  }
+  function invalidate() {
+    cancel()
+    clear()
+    if (chapter.name === 'study') {
+      chapter.choice = 0
+      chapter.choices = undefined
+    }
+  }
   async function engine() {
-    if (
-      !active ||
-      blurred ||
-      document.hidden ||
-      available !== true ||
-      search ||
-      !match.engineTurn ||
-      !layer.hidden
-    )
-      return
+    if (!active || blurred || document.hidden || search || !layer.hidden || match.ended) return
+    const mode = chapter
+    if (mode.name === 'study' && (!mode.line.study || mode.choices)) return
+    if (mode.name === 'puzzle' && !mode.reply) return
+    if (mode.name === 'watch' && mode.paused && !mode.step) return
+    if (mode.name === 'play' && (available !== true || !match.engineTurn)) return
     const job = new AbortController()
     search = job
-    const reply = await ask({ moves: match.history.map((m) => m.lan), level: match.pace }, job)
-    if (search !== job || !active) return
-    search = undefined
-    if (document.hidden || blurred || !layer.hidden) return
-    if (typeof reply === 'string') {
-      let move: Move
-      try {
-        move = match.play(reply)
-      } catch {
-        fallback()
-        return
+    const current = () =>
+      search === job && active && chapter === mode && !document.hidden && !blurred && layer.hidden
+    const progress = (percent: number) => {
+      if (!current() || chosen) return
+      if (mode.name === 'watch' && moves.length) return
+      text(
+        '.wbc-status p',
+        percent < 100
+          ? 'Loading Marvelous · ' + percent + '%'
+          : mode.name === 'study'
+            ? 'Considering alternatives…'
+            : 'Looking for a reply…',
+      )
+    }
+    const moves = match.history.map((m) => m.lan)
+    if (mode.name === 'study') {
+      const suggestions = await web.search(moves, 'study', job.signal, progress)
+      if (!current()) return
+      search = undefined
+      mode.choices = suggestions ? alternatives(match, suggestions.lines) : []
+      if (!mode.choices.length) {
+        mode.line.study = false
+        message = 'No analysis available. You can still try both sides.'
       }
-      completed(move)
-    } else fallback()
+      if (!drag) draw()
+      return
+    }
+    let reply: unknown
+    if (mode.name === 'puzzle') {
+      await delay(options.reduced ? 260 : 720)
+      reply = mode.reply
+    } else if (mode.name === 'play' && native && moves.length <= 384) {
+      reply = await ask({ moves, level: match.pace }, job)
+    } else {
+      const start = performance.now()
+      const answer = await web.search(moves, match.pace, job.signal, progress)
+      if (!current()) return
+      const waitUntil = (ms: number) => delay(Math.max(0, start + ms - performance.now()))
+      if (answer && mode.name === 'watch' && showIdeas) {
+        // Let the last piece land first. A different favourite at a shallower
+        // depth shows the moment Marvelous changed its mind.
+        await waitUntil(435)
+        if (!current()) return
+        const first = answer.ideas.filter((m) => m !== answer.best).at(-1)
+        const legal = match.game.moves({ verbose: true })
+        for (const lan of [first, answer.best]) {
+          if (!current()) return
+          if (!showIdeas) break
+          const idea = legal.find((m) => m.lan === lan)
+          if (!idea) continue
+          table.consider(idea)
+          text('.wbc-status p', side(idea.color) + ' considers ' + idea.san + '.')
+          await delay(585)
+        }
+      }
+      if (!current()) return
+      await waitUntil(mode.name === 'watch' && !mode.step ? 1500 : 430)
+      reply = answer?.best
+    }
+    if (!current()) return
+    search = undefined
+    let move: Move
+    try {
+      move = match.play(reply)
+    } catch {
+      if (mode.name === 'play') return fallback()
+      if (mode.name === 'watch') {
+        mode.paused = true
+        mode.step = false
+        message = 'Marvelous couldn’t reply. Resume to try again.'
+      } else {
+        mode.reply = undefined
+        mode.page.reset()
+        message = 'Try this position again.'
+      }
+      draw()
+      return
+    }
+    if (mode.name === 'puzzle') mode.reply = undefined
+    if (mode.name === 'watch') mode.step = false
+    completed(move)
   }
   function completed(move: Move, dropped = false) {
-    clear()
-    match.save()
+    invalidate()
+    if (chapter.name === 'play') {
+      main.save()
+      if (match.ended) keep(main)
+    } else if (chapter.name === 'watch' && match.ended) keep(match, true)
+    else if (chapter.name === 'study') chapter.line.branch(move)
     draw(move, dropped)
     if (match.ended || match.game.isCheck()) sound(match.ended ? 'success' : 'bell')
     void engine()
+  }
+  function play(candidate: Move, dragged = false) {
+    if (chapter.name !== 'puzzle') {
+      completed(match.play(candidate.lan), dragged)
+      return
+    }
+    const result = chapter.page.play(candidate)
+    if (!result?.move) {
+      clear()
+      message = 'That leaves an escape. Try a different move.'
+      draw()
+      sound('click')
+      return
+    }
+    chapter.reply = result.reply
+    completed(result.move, dragged)
+    if (result.first) options.onPuzzleSolved?.()
   }
   function choose(spot: Square, quiet = false) {
     chosen = spot
@@ -209,7 +483,7 @@ export function mountChess(root: HTMLElement, options: Options) {
     draw()
   }
   function pick(spot: Square, dragged = false) {
-    if (!active || match.engineTurn || match.ended || !layer.hidden) return
+    if (!active || locked() || !layer.hidden) return
     rove(spot, true)
     const piece = match.game.get(spot)
     const candidates = legal.filter((m) => m.to === spot)
@@ -222,7 +496,7 @@ export function mountChess(root: HTMLElement, options: Options) {
           .join('')}</div>`,
       )
     } else if (candidates.length) {
-      completed(match.play(candidates[0].lan), dragged)
+      play(candidates[0], dragged)
     } else if (spot === chosen) {
       clear()
       draw()
@@ -236,20 +510,27 @@ export function mountChess(root: HTMLElement, options: Options) {
     }
   }
 
-  function showDialog(title: string, body: string) {
+  function showDialog(title: string, body: string, kind = 'menu') {
     cancel()
     endDrag()
     if (layer.hidden) previous = document.activeElement as HTMLElement | null
     layout.inert = true
+    table.waiting(false)
     layer.hidden = false
+    layer.dataset.kind = kind
+    layer.scrollTop = 0
     popup.innerHTML = `<h3 id="wbc-popup-name">${title}</h3>${body}<button data-ch="dismiss">Back to board</button>`
-    popup.querySelector<HTMLElement>('button:enabled,select:enabled')?.focus({ preventScroll: true })
+    popup
+      .querySelector<HTMLElement>('button:enabled,select:enabled')
+      ?.focus({ preventScroll: true })
   }
   function hideDialog(resume = true) {
     popup.replaceChildren()
+    delete layer.dataset.kind
     promotion = []
     layout.inert = false
     layer.hidden = true
+    table.waiting(primary() && !locked())
     if (previous?.isConnected) previous.focus({ preventScroll: true })
     previous = null
     if (resume) void engine()
@@ -262,14 +543,17 @@ export function mountChess(root: HTMLElement, options: Options) {
     pace.value = match.pace
     who.disabled = available !== true
     find('.wbc-opponent').hidden = available === false
+    find('[data-ch=online]').hidden = available !== false || !supported()
     find('.wbc-search').hidden = match.player === 'both' || available !== true
     text(
       '.wbc-caption',
       available === false
-        ? 'Two players share this board. Marvelous is unavailable on this device.'
+        ? 'Two players share this board. Marvelous is currently offline.'
         : match.player === 'both'
           ? 'Take turns on this device.'
-          : 'Marvelous is Marvel Harisson’s chess engine.',
+          : native
+            ? 'Marvelous is running on this Mac.'
+            : 'Marvel Harisson’s engine runs here in your browser. About 10 MB on first use.',
     )
   }
   function menu() {
@@ -284,30 +568,97 @@ export function mountChess(root: HTMLElement, options: Options) {
         <select name="pace"><option value="quick">Quick</option><option value="steady">Steady</option><option value="deep">Deep</option></select>
       </label>
       <p class="wbc-caption"></p>
+      <button data-ch="online" ${available === false && supported() ? '' : 'hidden'}>Load Marvelous in this browser</button>
+      <div class="wbc-choices">
+        <button data-ch="record">Scorebook</button>
+        <button data-ch="study">Study this position</button>
+        <button data-ch="paper">Today’s puzzle</button>
+        <button data-ch="watch" ${supported() ? '' : 'hidden'}>Watch Marvelous play</button>
+      </div>
       <button data-ch="flip">Turn the board</button>
-      <button data-ch="record">Scorebook and controls</button>
       <button data-ch="new" ${match.history.length ? '' : 'disabled'}>New game</button>`,
     )
     updateOptions()
     if (available !== true) find('[data-ch=flip]').focus({ preventScroll: true })
   }
-  function book() {
-    const moves = match.history
-    const length = Math.ceil(moves.length / 2)
-    const scores = Array.from(
-      { length },
-      (_, i) =>
-        `<tr><th scope="row">${i + 1}.</th><td>${moves[2 * i].san}</td><td>${moves[2 * i + 1]?.san ?? ''}</td></tr>`,
-    ).join('')
-    showDialog(
-      'Scorebook',
-      `
-      <p>Pick a piece, then a marked square. You can also drag. On a keyboard, use the arrow keys and Enter or Space.</p>
-      <p>Castle by moving your king two squares. When a pawn reaches the far end, choose its new piece.</p>
-      ${length ? `<div class="wbc-scores" tabindex="0" role="region" aria-label="Game moves"><table><thead><tr><th>Move</th><th>White</th><th>Black</th></tr></thead><tbody>${scores}</tbody></table></div>` : '<p>Your moves will appear here.</p>'}`,
-    )
+  function book(index = -1, feedback = '') {
+    const sheet = openPage(main, index)
+    page = sheet.page
+    showDialog('Scorebook', sheet.body, 'book')
+    text('.wbc-note[role="status"]', feedback)
+    const select = popup.querySelector<HTMLSelectElement>('[name=sheet]')
+    if (select) select.value = String(index)
     const scoresheet = view.querySelector<HTMLElement>('.wbc-scores')
-    if (scoresheet) scoresheet.scrollTop = scoresheet.scrollHeight
+    if (scoresheet) {
+      scoresheet.scrollTop = scoresheet.scrollHeight
+      if (!select)
+        popup.querySelector<HTMLElement>('[data-ch=start-line]')?.focus({ preventScroll: true })
+    }
+  }
+  function paper() {
+    newspaper = gazette()
+    showDialog('The Brook Gazette', frontPage(newspaper), 'news')
+  }
+  function act() {
+    if (chapter.name === 'watch') {
+      if (match.ended) {
+        visit({ name: 'watch', paused: false })
+        return
+      }
+      cancel()
+      chapter.paused = !chapter.paused
+      chapter.step = false
+      message = ''
+      draw()
+      void engine()
+    } else if (chapter.name === 'puzzle') {
+      const hint = chapter.page.hint()
+      if (hint) {
+        choose(hint.square)
+        message = hint.text
+        rove(hint.square, true)
+        draw()
+      }
+    } else if (chapter.name === 'study') {
+      chapter.line.study = !chapter.line.study
+      invalidate()
+      draw()
+      void engine()
+    }
+  }
+  function alternate() {
+    if (chapter.name === 'watch') {
+      if (match.ended) study(match, 0, false)
+      else if (chapter.paused) {
+        chapter.step = true
+        draw()
+        void engine()
+      } else {
+        message = keep(match, true) ? 'Saved in the scorebook.' : 'Saved for this visit.'
+        text('.wbc-status p', message)
+      }
+    } else if (chapter.name === 'puzzle') {
+      const page = chapter.page
+      page.reset()
+      visit({ name: 'puzzle', page })
+    } else if (chapter.name === 'study') {
+      showDialog(
+        'Play from here?',
+        '<p>The current game will go into the scorebook. Your new line will take its place.</p>' +
+          '<button data-ch="commit">Use this position</button>',
+      )
+    }
+  }
+  function replay(forward: boolean) {
+    if (chapter.name !== 'study') return
+    const line = chapter.line
+    invalidate()
+    const move = forward ? line.step() : (match.undo(), undefined)
+    draw(move)
+    sound('turn')
+    void engine()
+    const focus = document.activeElement
+    if (!view.contains(focus) || focus?.matches(':disabled')) rove(cursor, true)
   }
   function changed() {
     clear()
@@ -329,7 +680,73 @@ export function mountChess(root: HTMLElement, options: Options) {
     if (!button || button.disabled) return
     switch (button.dataset.ch) {
       case 'close':
-        close()
+        if (primary()) close()
+        else visit({ name: 'play' })
+        break
+      case 'daily':
+      case 'paper':
+        paper()
+        break
+      case 'solve':
+        visit({ name: 'puzzle', page: newspaper ?? gazette() })
+        newspaper = undefined
+        break
+      case 'watch':
+        visit({ name: 'watch', paused: false })
+        break
+      case 'study':
+        study(main, main.history.length)
+        break
+      case 'keep':
+        book(-1, keep(main) ? 'Saved in your scorebook.' : 'Saved for this visit.')
+        break
+      case 'start-line':
+      case 'rewind':
+        study(page, Number(button.dataset.ply ?? 0), false)
+        break
+      case 'commit':
+        if (chapter.name === 'study') {
+          keep(main)
+          main.game = match.game
+          main.history = match.history
+          if (main.player !== 'both' && available !== true) main.player = 'both'
+          main.save()
+          visit({ name: 'play' })
+        }
+        break
+      case 'action':
+        act()
+        break
+      case 'ideas':
+        if (chapter.name === 'watch') {
+          showIdeas = !showIdeas
+          if (!showIdeas) table.consider()
+          chapterView()
+        }
+        break
+      case 'second':
+        alternate()
+        break
+      case 'earlier':
+      case 'later':
+        replay(button.dataset.ch === 'later')
+        break
+      case 'line':
+        if (chapter.name === 'study') {
+          chapter.choice = Number(button.dataset.line)
+          clear()
+          draw()
+        }
+        break
+      case 'try':
+        if (chapter.name === 'study') {
+          const turn = chapter.choices?.[chapter.choice]
+          if (turn) {
+            chapter.line.follow(turn)
+            play(turn.move)
+            rove(turn.move.to, true)
+          }
+        }
         break
       case 'undo':
         cancel()
@@ -338,6 +755,13 @@ export function mountChess(root: HTMLElement, options: Options) {
         if (undo.disabled) rove(cursor, true)
         break
       case 'options':
+        menu()
+        break
+      case 'online':
+        native = false
+        available = true
+        match.player = match.flipped ? 'b' : 'w'
+        changed()
         menu()
         break
       case 'flip':
@@ -353,11 +777,12 @@ export function mountChess(root: HTMLElement, options: Options) {
       case 'new':
         showDialog(
           'Start a new game?',
-          `<p>This clears the moves on this board.</p><button data-ch="reset">Start over</button>`,
+          `<p>Your current game will go into the scorebook.</p><button data-ch="reset">Start over</button>`,
         )
         break
       case 'reset':
         hideDialog(false)
+        keep(main)
         match.reset()
         cursor = match.flipped ? 'e7' : 'e2'
         changed()
@@ -370,20 +795,28 @@ export function mountChess(root: HTMLElement, options: Options) {
         const move = promotion.find((m) => m.promotion === button.dataset.type)
         if (move) {
           hideDialog(false)
-          completed(match.play(move.lan))
+          play(move)
         }
         break
       }
     }
   }
   function keys(e: KeyboardEvent) {
+    if (e.defaultPrevented || e.isComposing) return
+    if (layer.hidden && !primary() && e.key === 'Escape') {
+      e.preventDefault()
+      e.stopPropagation()
+      if (!e.repeat) visit({ name: 'play' })
+      return
+    }
     if (!layer.hidden && e.key === 'Escape') {
       e.preventDefault()
       e.stopPropagation()
       if (!e.repeat) hideDialog()
       return
     }
-    const cell = (e.target as Element).closest<HTMLElement>('[data-square]')
+    if (!(e.target instanceof Element) || !view.contains(e.target)) return
+    const cell = e.target.closest<HTMLElement>('[data-square]')
     if (!cell || e.altKey || e.metaKey) return
     let index = cells.indexOf(cell)
     const col = index % 8
@@ -428,7 +861,7 @@ export function mountChess(root: HTMLElement, options: Options) {
   space.addEventListener(
     'pointerdown',
     (e) => {
-      if (drag || !e.isPrimary || e.button !== 0 || match.engineTurn || match.ended) return
+      if (drag || !e.isPrimary || e.button !== 0 || locked()) return
       const source = table.pick(e.clientX, e.clientY)
       if (!source || match.game.get(source)?.color !== match.game.turn()) return
       drag = { id: e.pointerId, source, x: e.clientX, y: e.clientY, lifted: false }
@@ -475,6 +908,10 @@ export function mountChess(root: HTMLElement, options: Options) {
     'change',
     (e) => {
       const target = e.target as HTMLSelectElement
+      if (target.name === 'sheet') {
+        book(Number(target.value))
+        return
+      }
       if (target.name === 'opponent') {
         match.player = target.value as Player
         if (match.player !== 'both') match.flipped = match.player === 'b'
@@ -489,7 +926,9 @@ export function mountChess(root: HTMLElement, options: Options) {
     },
     { signal },
   )
-  view.addEventListener('keydown', keys, { signal })
+  // A pointer press on a button can leave focus on the document in WebKit.
+  // Escape still belongs to the active puzzle, variation or menu first.
+  document.addEventListener('keydown', keys, { signal, capture: true })
   view.addEventListener('click', click, { signal })
   function pause() {
     if (blurred || document.hidden) {
@@ -518,11 +957,15 @@ export function mountChess(root: HTMLElement, options: Options) {
   rove(cursor, true)
   void ask({ check: true }, probe).then((value) => {
     if (!active) return
-    if (value !== true) {
-      fallback()
+    // The local service can be present without an installed executable.
+    // In that case play the same browser engine as the published site.
+    if (value !== true && !supported()) {
+      fallback(true)
       return
     }
+    native = value === true
     available = true
+    if (!primary()) return
     draw()
     updateOptions()
     void engine()
@@ -530,10 +973,13 @@ export function mountChess(root: HTMLElement, options: Options) {
   return () => {
     active = false
     cancel()
+    web.dispose()
     endDrag()
     probe.abort()
     lifecycle.abort()
-    setLibraryBoard(options.board, match)
+    match = main
+    table.use(main)
+    setLibraryBoard(options.board, main)
     table.dispose(options.departing)
     view.remove()
   }

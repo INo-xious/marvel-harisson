@@ -9,6 +9,7 @@ import {createPlay,type Activity,type Progress} from './play'
 import {controls} from './ui/inputs'
 import {maximum,angles,stops,type Rest} from './world/lenses'
 import {Travel} from './world/travel'
+import {Living} from './living/village'
 import {Binding} from './world/binding'
 import { study } from './world/reading-place'
 import type {Preference} from './world/quality'
@@ -27,22 +28,37 @@ const player=createPlay({
  root:overlay.root,
  views:()=>world?.views,garden:()=>world?.garden,moth:()=>world?.moth,
  casement:()=>world?.structures.casement,
- change:s=>{if(world)world.apply(s);redraw=true},
+ change:s=>{if(world)world.apply(s);syncPacket(s);redraw=true},
  pauseChanged:()=>{suspend();redraw=true},
  aimAtMoonfish:()=>followReflection,
+ nightfall:()=>t.nightfall(),
  carryingSeeds:()=>carryingSeeds,
  takeSeeds(){
-  warp('library')
+  syncPacket(player.state)
   carryingSeeds=true
-  void openPlay('garden')
+  close()
+  t.life?.act('inspect-seeds')
  },
  close:()=>reading.playing?reading.close():close(),
- go:where=>warp(where),
+ go:guide,
  sound:(name,n)=>sound.cue(name,n),
  place:()=>t?.id==='cottage'&&!t.room?'bridge':t?.id||'bridge',
  reduced:()=>reduced,night:()=>!!t&&t.light>.64,setNight:night=>{if(t)t.day=night?1:0;redraw=true},
  switchActivity:(next:Activity)=>openPlay(next)
 })
+// Moth's packet belongs to the same save as the fish, even if a visitor
+// leaves the jetty before the cat has finished untying the ribbon.
+function syncPacket(s:Progress){
+ if(!t?.life)return
+ const {items}=t.life.pocket
+ // A single use item belongs to the fishing save, never to the permanent finds.
+ if(s.supper){
+  const name=s.supper.id?'Brook trout':'Copper dace'
+  items.set('creel',{id:'creel',label:name,detail:'A catch from Hidden Lake, wrapped in a leaf. Offer it to Moth the next time you meet.'})
+ }else items.delete('creel')
+ if(!s.fed)return
+ t.life.pocket.find('moon-seeds','Moonflower seeds','Moth left these after supper. Plant them in the Garden Library greenhouse or in the three pots outside. The flowers open after dusk.')
+}
 function notify(s:string){
  const e=el('notice');clearTimeout(messageTimer)
  e.textContent=s;e.hidden=false
@@ -56,7 +72,7 @@ function soundUI(){
 let roomWait=0
 function suspend(){
  const hidden=document.hidden
- const quiet=overlay.open&&!['play','chess'].includes(overlay.kind)&&!binding?.shot
+ const quiet=overlay.open&&!['play','chess','furnishing'].includes(overlay.kind)&&!binding?.shot
  player.pause(hidden)
  const paused=!ready||hidden||player.suspended
  // Releasing a desk to borrow the next one can take a few frames. Let the
@@ -69,10 +85,14 @@ function suspend(){
  last=0
 }
 reading.runtime={
+ rustle:()=>sound.cue('paper'),
+ here:()=>ready?{place:t.id,room:t.room,upstairs:!!t.upper}:undefined,
+ guide,
  before(){
-  if(player.active||leaveChess)close()
+  if(player.active||leaveChess||overlay.kind==='furnishing'||overlay.kind==='satchel'||overlay.kind==='nearby')close()
   if(ready){
    t.cancelWait()
+   t.life?.gear.lower()
    t.clearTable()
    release()
    t.goal=t.pos
@@ -96,7 +116,7 @@ reading.runtime={
     if(table){
      overlay.show('chess','Library chess table')
      leaveChess=table.mountChess(overlay.root,{
-      scene:world.scene,camera:world.camera,board:prop,art:world.art,
+      scene:world.scene,camera:world.camera,board:prop,art:world.art,onPuzzleSolved:solvedGazette,
       close:leave,sound:(key,pan)=>sound.cue(key,pan),reduced
      })
     }else{
@@ -121,7 +141,7 @@ reading.runtime={
  },
  display(page,view,prop){
   if(!ready)return
-  binding?.display(page,view,prop)
+  binding?.display(page,view,prop,reading.spot)
   suspend()
  },
  touch(e){return binding?.touch(e)},
@@ -138,7 +158,7 @@ async function chess(){
   const {mountChess}=await import('./chess')
   if(overlay.kind!=='chess'||leaveChess)return
   leaveChess=mountChess(overlay.root,{
-   scene:world.scene,camera:world.camera,board,art:world.art,
+   scene:world.scene,camera:world.camera,board,art:world.art,onPuzzleSolved:solvedGazette,
    departing:release=>t.departing(release),
    close:()=>close(),sound:(key,pan)=>sound.cue(key,pan),reduced
   })
@@ -148,6 +168,7 @@ async function chess(){
  }
 }
 function close(restore=true){
+ if(['furnishing','satchel','nearby'].includes(overlay.kind))t?.life?.dismiss()
  if(leaveChess){leaveChess();leaveChess=undefined;world.dirty=true}
  if(player.active){player.close();t.togglePlay()}
  overlay.close(restore)
@@ -155,6 +176,11 @@ function close(restore=true){
 }
 async function openPlay(activity:Activity,entry?:'reflection'|'close'){
  if(!ready||t.busy)return
+ if(activity==='garden'&&t.room){
+  if(t.room==='library'&&!t.upper)t.life?.act('nursery')
+  else guide('library')
+  return
+ }
  release()
  const room=activity==='mill'?'mill':activity==='sky'?'observatory':activity==='paint'?'cottage':undefined
  if((activity==='shrine'||activity==='tea')&&!world.structures.outside.has(activity)){
@@ -169,11 +195,11 @@ async function openPlay(activity:Activity,entry?:'reflection'|'close'){
  const title:Record<Activity,string>={fish:'Fishing',cat:'Moth',journal:'Field journal',garden:'Garden',sky:'Telescope',tree:'The ancient tree',tea:'Tea House',mill:'Waterworks',shrine:'Forest shrine',arm:'Brass star',paint:'Paint the brook'}
  overlay.show('play',title[activity])
  followReflection=entry==='reflection'
- try{player.open(activity,entry==='close'?'close':undefined)}finally{followReflection=false;carryingSeeds=false}
+ try{player.open(activity,entry==='close'?'close':undefined)}finally{followReflection=false;if(activity==='garden')carryingSeeds=false}
  suspend();redraw=true
 }
 function walkingTip(){
- notify(matchMedia('(pointer:coarse)').matches?'Drag to look. Tap the path or use the thumb pad.':'Click the path or use W A S D. Drag to look around.')
+ notify(matchMedia('(pointer:coarse)').matches?'Move with the left thumb pad. Drag on the right to look.':typeof canvas.requestPointerLock==='function'?'W A S D to walk. Drag to look, or press V to lock the mouse.':'W A S D to walk. Drag to look.')
 }
 // Gallery links can offer an action already present at a map stop.
 // They cannot open a locked door, grant a discovery or start a timed cast.
@@ -191,13 +217,23 @@ async function visitActivity(place:Place){
  focus(trigger)
  await openPlay(key,key==='garden'&&query.get('view')==='close'?'close':undefined)
 }
+// A suggestion from a book, a sign or another activity is a direction.
+// Only an explicit pin on the village map moves a visitor between places.
+function guide(id:Place){
+ if(!ready)return
+ if(overlay.open)close(false)
+ el('notice').hidden=true
+ release()
+ if(!t.room&&!t.rest&&!t.boat)t.walk(false)
+ t.life?.directions.set(id)
+ canvas.focus({preventScroll:true})
+ redraw=true
+}
 function warp(id:Place){
  if(!ready)return
- const silver=id==='bridge'&&player.active==='sky'&&player.state.stars>0
  if(overlay.open)close(false)
  el('notice').hidden=true
  release();t.warp(id);sound.cue('arrive')
- if(silver){t.day=1;t.sit('bridge');sound.cue('star',4)}
  canvas.focus({preventScroll:true})
  if(id==='forest')walkingTip()
  redraw=true
@@ -210,15 +246,19 @@ function settings(){
  overlay.paper('settings','Visit settings',`
   <h2>Visit settings</h2>
   ${set('Time of day',choice('auto','Tour',t.day===undefined)+choice('day','Day',t.day===0)+choice('sunset','Dusk',t.day===.5)+choice('night','Night',t.day===1))}
+  ${set('Weather',choice('weather-auto','Changing',world.weather.mode==='auto')+choice('weather-clear','Clear',world.weather.mode==='clear')+choice('weather-rain','Rain',world.weather.mode==='rain'))}
   ${set('Motion',choice('flow','Full',!reduced)+choice('still','Reduced',reduced))}
   ${set('Graphics',choice('gfx-auto','Auto',world.quality.mode==='auto')+choice('gfx-high','High',world.quality.mode==='high')+choice('gfx-balanced','Medium',world.quality.mode==='balanced')+choice('gfx-low','Low',world.quality.mode==='low'))}
   ${set('Sound',choice('sound',glyph(sound.enabled?'on':'off')+(sound.enabled?'On':'Off'),sound.enabled))}
   <details${guide?' open':''}><summary>Getting around</summary>
    <p>One scroll or swipe takes you to the next stop. Reverse the gesture to go back. The arrow keys work too. Reduced motion changes views instantly.</p>
-   <p>In free roam, drag to look around. Tap the ground to walk or use the thumb pad. A white diamond marks an object you can touch.</p>
+   <p>In free roam, drag to look around. Tap the ground to walk. On touchscreens, use the left thumb pad to move and drag on the right to look. A white diamond marks an object you can touch.</p>
    <p>On the forest path or bridge, touch a lantern or press L to watch night fall. Repeat to bring back the morning.</p>
    <p>Walk with W A S D, turn with the arrows, and look up or down with E or Q.</p>
-   <p>Inside, turn to the door. Tap the wood or the path beyond it, or press W to walk out. Escape returns you to your earlier view.</p>
+   ${typeof canvas.requestPointerLock==='function'?'<p>Press V or choose Lock mouse to look without dragging. When the crosshair turns gold, click or press Space or Enter to use the object. Escape releases the mouse.</p>':''}
+   <p>Inside, tap the floor or walk with W A S D. Turn to the door. Tap the wood or the path beyond it, or press W to walk out. Escape returns you to your earlier view.</p>
+   <p>R lists the things you can use in a room. I opens your satchel. B lights or stows your hand lantern.</p>
+   <p>At Hidden Lake, tap the skiff to row. Around Lantern Bridge, look for the sail you painted at the cottage. On the water, steer with W A S D or tap where you want to go.</p>
    <p>Auto lowers graphics detail if the walk starts to stutter. Low keeps the same controls and activities.</p>
    <p>M opens the map, J the journal and H these settings. Press F to switch between free roam and the tour. Escape takes you back.</p>
    <p>Discoveries stay in this browser. If you clear site data, your journal will start over.</p>
@@ -231,7 +271,8 @@ function setMotion(still:boolean){
  redraw=true
 }
 function applySetting(id:string){
- if(id.startsWith('gfx-')){
+ if(id.startsWith('weather-'))world.weather.set(id.slice(8))
+ else if(id.startsWith('gfx-')){
   const mode=id.slice(4) as Preference
   world.setQuality(mode);write('willow.graphics',mode)
  }else if(id==='still'||id==='flow'){
@@ -254,6 +295,7 @@ function action(key:string){
  el('notice').hidden=true
  if(key==='close'){close();return}
  if(!ready)return
+ if(t.life?.act(key))return
  if(key==='lantern'){
   if(t.id==='forest')key=t.world.wheels?.pick(t.world.camera,true,t.world.trees)??'chime-5'
   else if(t.id==='bridge')key='chime-0'
@@ -276,12 +318,15 @@ function action(key:string){
  }
  if(key.startsWith('goto-')){
   const part=key.substring(5)
-  if(validPlace(part))warp(part)
+  if(validPlace(part)){
+   if(overlay.kind==='atlas')warp(part)
+   else guide(part)
+  }
   return
  }
  if(key.startsWith('step-')){t.jump(+key.split('-')[1]);return}
  if(key.startsWith('door-')){const id=key.slice(5);if(validPlace(id)&&isHouse(id))void enter(id);return}
- if(key.startsWith('gfx-')||['day','sunset','night','auto','still','flow'].includes(key)){applySetting(key);return}
+ if(key.startsWith('weather-')||key.startsWith('gfx-')||['day','sunset','night','auto','still','flow'].includes(key)){applySetting(key);return}
  if(key==='arm'&&!world.structures.inside.get('mill')?.getObjectByName('ArmStar')){
   reading.navigate('lab');return
  }
@@ -356,17 +401,21 @@ function action(key:string){
  redraw=true
 }
 let nearPost=false,lastPose=''
+function solvedGazette(){
+ t?.life?.collect('brass-knight','Brass knight','From the chess column of The Brook Gazette. Your first checkmate in the daily column.')
+}
 function render(now:number){
  requestAnimationFrame(render)
  if(!ready||document.hidden)return
  const dt=last?Math.min(.067,(now-last)/1000):1/60
  last=now
+ t.life?.directions.frame(dt,overlay.open||!!t.boat||!!t.rest||t.crossing)
  if(reading.open&&!reading.playing){
   binding?.frame(dt)
   if(binding?.shot&&sound.enabled){
-   const here=study(binding.page)
+   const here=reading.spot?{light:t.light,house:t.room}:study(binding.page)
    const {x,z}=world.camera.position
-   sound.step(dt,{x,z,day:t.day??here.light,moving:0,place:here.house??'river',indoors:!!here.house,mill:player.state.mill,playing:'reading'})
+   sound.step(dt,{x,z,day:t.day??here.light,rain:world.rain,moving:0,place:here.house??reading.spot?.place??'river',indoors:!!here.house,mill:player.state.mill,playing:'reading'})
   }
   return
  }
@@ -377,11 +426,13 @@ function render(now:number){
   redraw=true
   return
  }
- const menu=overlay.open&&!['play','chess'].includes(overlay.kind)
- if(menu&&!redraw&&!world.map.moving)return
+ const menu=overlay.open&&!['play','chess','furnishing'].includes(overlay.kind)
+ if(menu&&!redraw&&!world.map.moving&&!t.life?.gear.moving)return
  if(player.suspended&&!redraw)return
- if(!menu&&!player.suspended)t.update(dt,overlay.kind==='chess')
- const cam=t.cameraView(menu?0:dt,overlay.kind==='chess')
+ if(!menu&&!player.suspended)t.update(dt,overlay.kind==='chess'||overlay.kind==='furnishing')
+ t.life?.tick(menu||player.suspended?0:dt)
+ const cam=t.life?.camera(dt)??t.cameraView(menu?0:dt,overlay.kind==='chess')
+ t.life?.gear.frame(dt,!overlay.open)
  if(!overlay.open&&!t.room){
   const d=Math.hypot(cam.eye[0]-15.6,cam.eye[2]+10.3)
   if(!nearPost&&d<7.6&&cam.eye[2]>-9.55){
@@ -400,7 +451,8 @@ function render(now:number){
  lastPose=pose
  if(world.map.moving)world.map.draw(world.render,dt)
  hud.update()
- sound.step(dt,{x:cam.eye[0],z:cam.eye[2],day:cam.day,moving:t.speed,place:t.id,indoors:world.indoors,mill:player.state.mill,playing:player.active||''})
+ t.aimUpdate?.()
+ sound.step(dt,{x:cam.eye[0],z:cam.eye[2],day:cam.day,rain:world.rain,moving:t.speed,place:t.id,indoors:world.indoors,mill:player.state.mill,playing:player.active||''})
  redraw=false
 }
 function fallback(){
@@ -419,7 +471,7 @@ soundUI()
 document.addEventListener('click',ev=>{
  const target=ev.target as Element
  if(ev.defaultPrevented||reading.open)return
- if(target===overlay.root&&overlay.kind!=='play'){close();return}
+ if(target===overlay.root&&overlay.kind!=='play'&&overlay.kind!=='furnishing'){close();return}
  const a=target.closest<HTMLElement>('[data-do]')
  if(a&&a.getAttribute('aria-disabled')!=='true'){
   // WebKit can leave the body focused after a pointer click. Save the
@@ -430,7 +482,7 @@ document.addEventListener('click',ev=>{
 })
 document.addEventListener('keydown',e=>{
  if(!overlay.open||reading.open||e.defaultPrevented||player.active||e.metaKey||e.altKey||e.ctrlKey)return
- if(!e.repeat&&((overlay.kind==='atlas'&&e.code==='KeyM')||(overlay.kind==='settings'&&e.code==='KeyH'))){e.preventDefault();close();return}
+ if(!e.repeat&&((overlay.kind==='atlas'&&e.code==='KeyM')||(overlay.kind==='settings'&&e.code==='KeyH')||(overlay.kind==='satchel'&&e.code==='KeyI')||(overlay.kind==='nearby'&&e.code==='KeyR'))){e.preventDefault();close();return}
  if(overlay.kind==='atlas'&&!overlay.root.classList.contains('expanded')&&['ArrowDown','ArrowUp','ArrowRight','ArrowLeft'].includes(e.key)){
   e.preventDefault()
   const nodes=Array.from(overlay.root.querySelectorAll<HTMLElement>('.map-index [data-link]'))
@@ -484,6 +536,25 @@ async function init(){
   t.reduced=reduced
   binding=new Binding(t,(name,amount)=>sound.cue(name,amount),suspend)
   hud=new HUD(t);world.apply(player.state)
+  t.life=new Living(t,hud,overlay,{
+   guide,plant(){carryingSeeds=true;void openPlay('garden')},greet(){void openPlay('cat')},
+   open(kind,label){
+    t.cancelWait();release()
+    overlay.show(kind,label)
+    suspend();redraw=true
+    return overlay.root
+   },
+   close:()=>close(),notify,release:()=>release(),
+   sound(value){
+    if(value!==undefined&&sound.enabled!==value){
+     void sound.toggle().then(soundUI);soundUI()
+    }
+    return sound.enabled
+   },
+   audio:()=>sound.context,cue:(key,n)=>sound.cue(key,n),
+   redraw(){redraw=true}
+  })
+  syncPacket(player.state)
   world.resize()
   release=controls(t,action,()=>!ready||overlay.open,()=>{if(ready&&sound.enabled)void sound.unlock()},notify,hud)
   if(validPlace(initial))t.warp(initial)

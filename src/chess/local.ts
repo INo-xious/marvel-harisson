@@ -13,8 +13,8 @@ const pause = (ms: number, signal: AbortSignal) =>
     signal.addEventListener('abort', aborted, { once: true })
   })
 
-// Static copies outside loopback always stay in two-player mode. A Vite
-// preview can opt in to the same local helper as a development visit.
+// Only a loopback preview can opt in to the owner's original native
+// program. Other origins use the dedicated browser engine worker.
 type Request = { check: true } | { moves: string[]; level: Pace }
 export async function ask(data: Request, controller: AbortController) {
   if (

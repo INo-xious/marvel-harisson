@@ -129,6 +129,7 @@ type CatchRecord = { caught: number; best: number; last?: number }
 export type Progress = {
   fish: Partial<Record<Species, CatchRecord>>
   fed: number
+  supper?: {id:0|1; caught:number}
   trust: number
   flowers: number
   blooms: number[]
@@ -181,6 +182,10 @@ export function sanitise(input: unknown): Progress {
   const harvestsByPot = plots.map((_, i) =>
     count(Array.isArray(raw.harvestsByPot) ? raw.harvestsByPot[i] : 0),
   )
+  const meal=isRecord(raw.supper)?raw.supper:null
+  const caught=count(meal?.caught)
+  const supper=meal&&(meal.id===0||meal.id===1)&&caught>0&&caught<=(fish[meal.id]?.caught??0)
+    ? {id:meal.id as 0|1,caught} : undefined
   const fed = count(raw.fed)
   const flowers = count(raw.flowers)
   const mill = raw.mill === true
@@ -190,6 +195,7 @@ export function sanitise(input: unknown): Progress {
   const tea = raw.tea === true
   return {
     fish,
+    ...(supper?{supper}:{}),
     fed,
     flowers,
     plots,
@@ -213,6 +219,8 @@ export type Discovery =
   | { type: 'timing'; gentle: boolean }
   | { type: 'land'; id: Species; length: number }
   | { type: 'share'; id: Species }
+  | { type: 'pack'; id: Species }
+  | { type: 'offer' }
   | { type: 'pet' }
   | { type: 'plant'; slot: number; seed: Seed }
   | { type: 'water'; slot: number; night: boolean }
@@ -242,6 +250,16 @@ export function update(state: Progress, event: Discovery): Progress {
         last: length,
       }
       return { ...state, fish: { ...state.fish, [id]: row } }
+    }
+    case 'pack': {
+      const id=event.id,caught=state.fish[id]?.caught
+      if(state.supper||(id!==0&&id!==1)||!caught)return state
+      return {...state,supper:{id,caught}}
+    }
+    case 'offer': {
+      if(!state.supper)return state
+      const {supper,...rest}=state
+      return update(rest,{type:'share',id:supper.id})
     }
     case 'share':
       if (!state.fish[event.id] || event.id > 1) return state
@@ -313,6 +331,7 @@ export function update(state: Progress, event: Discovery): Progress {
 // under the visitor's finger, never a new planting in that pot.
 type Entry = { seen: Progress; event: Discovery }
 function applyEntry(latest: Progress, { seen, event }: Entry) {
+  if(event.type==='offer'&&(seen.supper?.id!==latest.supper?.id||seen.supper?.caught!==latest.supper?.caught))return latest
   if (event.type === 'water' || event.type === 'harvest') {
     const a = seen.plots[event.slot],
       b = latest.plots[event.slot]
@@ -451,7 +470,7 @@ export function createRecords(change: (state: Progress, remote?: boolean) => voi
   }
   let canShare: Species | undefined
   function record(event: Discovery) {
-    if (event.type === 'share') {
+    if (event.type === 'share' || event.type==='pack') {
       if (canShare !== event.id) return state
       canShare = undefined
     }

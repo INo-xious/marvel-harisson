@@ -69,7 +69,7 @@ export class Supper{
   b.end(view.art.ink('HOUSE'),this.mat,'Paper shadow',false)
   setting(view,g)
   this.rotation.copy(g.quaternion).multiply(new T.Quaternion().setFromEuler(new T.Euler(-.65,.119,.048)))
-  for(const [button,label] of [[this.packetTarget,'Take the moonflower seeds to the garden'],[this.catTarget,'Stroke Moth']] as const){
+  for(const [button,label] of [[this.packetTarget,'Keep the moonflower seeds'],[this.catTarget,'Stroke Moth']] as const){
    button.hidden=true;button.type='button';button.tabIndex=-1
    button.title=label;button.setAttribute('aria-label',label)
    ctx.stage.append(button)

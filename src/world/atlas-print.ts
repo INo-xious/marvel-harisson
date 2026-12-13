@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {edition} from './book-plates'
+import {illustration} from './book-objects'
 import { arm } from './paper-arm'
 import { P } from './mesh'
 
@@ -95,7 +96,7 @@ function printing(c: HTMLCanvasElement, jp: boolean) {
   draw('M103 427H258', red, 1.5)
 }
 
-export function atlas(book: T.Mesh, paper: T.Mesh, ink: T.ShaderMaterial,view:HTMLElement,refresh:()=>void) {
+export function atlas(book: T.Mesh, paper: T.Mesh, ink: T.ShaderMaterial,view:HTMLElement,refresh:()=>void,carried=false) {
   const sheet = document.createElement('canvas')
   let japanese = view.lang === 'ja'
   printing(sheet, japanese)
@@ -128,12 +129,14 @@ export function atlas(book: T.Mesh, paper: T.Mesh, ink: T.ShaderMaterial,view:HT
   pad.position.set(0.182, 0.097, 0)
   page.add(pad)
   const print=edition(atlas,page,ink,view,refresh)
-  const move=print.counts?undefined:arm(page, ink, shade)
+  const model=carried&&!print.counts?illustration(page,ink,shade,view,atlas):undefined
+  const move=print.counts||model?undefined:arm(page, ink, shade)
   if(!move)for(const p of shade)p.set(-900,-900,0)
   paper.material = printed
   return {
     move(f:number,dt:number,still:boolean){
       move?.(f)
+      model?.step(f,dt,still)
       print.counts?.step(f,dt,still)
     },
     inscribe() {
@@ -145,9 +148,10 @@ export function atlas(book: T.Mesh, paper: T.Mesh, ink: T.ShaderMaterial,view:HT
         refresh()
       }
       print.inscribe()
+      model?.renew()
     },
     pick:print.counts?.pick,
-    get moving(){return print.counts?.moving},
+    get moving(){return model?.moving||print.counts?.moving},
     dispose() {
       print.dispose()
       root.removeFromParent()

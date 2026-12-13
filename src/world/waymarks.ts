@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {height,random,type Vec,TAU,pathLights} from '../geo'
+import {height,fork,random,type Vec,TAU,pathLights} from '../geo'
 import type {Painter} from './shade'
 import {Brush,P,rgb} from './mesh'
 import {LampWheels,pedestal} from './lantern-wheel'
@@ -37,7 +37,7 @@ export function waymarks(p:Painter){
  const b=new Brush(),g=new Brush()
  signs.name='The old footpaths'
  const f=new T.Group()
- f.position.set(-1.78,height(-1.78,-7.44),-7.44);f.rotation.y=.52
+ f.position.set(fork.x,height(fork.x,fork.z),fork.z);f.rotation.y=fork.angle
  f.name='Willow fork';signs.add(f)
  b.box('#6c392b',0,1.17,0,.17,2.43,.17,[0,0,.024])
  b.box('#4b3933',0,.229,.01,.205,.57,.207)
@@ -58,7 +58,7 @@ export function waymarks(p:Painter){
   lettering(f,['Garden Library','Cottage','Watermill'][i],[x,H,z+.085],w*.907,.202)
  }
  brassLamp(p,b,g,0,2.575,0,.74,true)
- p.lamp([-1.78,f.position.y+2.575,-7.44],.88)
+ p.lamp([fork.x,f.position.y+2.575,fork.z],.88)
  b.end(p.ink('HOUSE'),f,'Cedar arrows')
  g.end(p.ink('GLOW'),f,'Lamp glass',false)
  const {range:u,pick}=random(973)

@@ -41,10 +41,11 @@ export class Match {
     if (this.game.isStalemate()) return ['Draw', 'Stalemate.']
     if (this.game.isInsufficientMaterial()) return ['Draw', 'Insufficient material.']
     if (this.game.isThreefoldRepetition()) return ['Draw', 'Threefold repetition.']
-    if (this.game.isDrawByFiftyMoves()) return ['Draw', 'Fifty moves without a pawn move or capture.']
+    if (this.game.isDrawByFiftyMoves())
+      return ['Draw', 'Fifty moves without a pawn move or capture.']
   }
 
-  // Both native replies and saved turns must survive exactly the same legal
+  // All engine replies and saved turns must survive exactly the same legal
   // move check. No FEN or persisted state object can replace the board.
   play(lan: unknown) {
     if (typeof lan !== 'string' || !uci.test(lan) || this.ended) throw new Error('Invalid move')
@@ -68,20 +69,20 @@ export class Match {
     this.history.length = 0
   }
 
-  save() {
-    const data = JSON.stringify({
+  snapshot() {
+    return {
       player: this.player,
       pace: this.pace,
       flipped: this.flipped,
       moves: this.history.map((m) => m.lan),
-    })
-    saveGame(data)
+    }
   }
-  static restore() {
+  save() {
+    saveGame(JSON.stringify(this.snapshot()))
+  }
+  static read(raw: unknown) {
     try {
-      const value = storedGame()
-      if (!value || value.length > 12288) return new Match()
-      const data = JSON.parse(value)
+      const data = raw as ReturnType<Match['snapshot']>
       if (
         !data ||
         !players.includes(data.player) ||
@@ -90,7 +91,7 @@ export class Match {
         !Array.isArray(data.moves) ||
         data.moves.length > 1024
       )
-        return new Match()
+        return
       const match = new Match()
       match.player = data.player
       match.pace = data.pace
@@ -98,7 +99,17 @@ export class Match {
       for (const move of data.moves) match.play(move)
       return match
     } catch {
-      return new Match()
+      return
     }
+  }
+
+  static restore() {
+    const value = storedGame()
+    try {
+      if (value && value.length <= 12288) return Match.read(JSON.parse(value)) ?? new Match()
+    } catch {
+      /* Damaged storage starts a fresh board. */
+    }
+    return new Match()
   }
 }

@@ -33,7 +33,7 @@ export function activityView(id:Activity,place:Place,current:Lens,inHouse?:House
   return look([3.48,2.81,.38],[8.35,.46,.25],n?59:49,day)
  }
  if(id==='garden'){
-  // Face the exterior sill even if the visitor came from the reading room.
+  // This view belongs to the three pots on the exterior sill.
   const aspect=innerWidth/innerHeight
   // The swallowtail pulls up just before its legs reach the copper leaf.
   // Reserve that sweep on wide displays even before the first harvest so
@@ -52,7 +52,7 @@ export function activityView(id:Activity,place:Place,current:Lens,inHouse?:House
  if(id==='sky'){
   const target=plans.observatory.inside!.anchors.Telescope
   const first=localLens('observatory',n?[-.86,1.8,-1.88]:[-1.12,1.82,-2.6],target,n?79:54,day)
-  const top=look([1.89,18.72,-33.38],[1.89+sin(azimuth)*6.2,22.82,-33.38-cos(azimuth)*6.2],n?76:64,1)
+  const top=look([1.89,18.72,-33.38],[1.89+sin(azimuth)*6.2,22.82,-33.38-cos(azimuth)*6.2],n?76:64,day)
   if(skyTilt===0)return first
   if(skyTilt>=.59)return {...top,fov:top.fov+14*(1-smooth(.615,.983,skyTilt))}
   // Approach the ocular through the air in front of the brass support. Align
@@ -133,7 +133,7 @@ export function postcard(id:Place):Lens{
  switch(id){
   case 'forest':return look(n?[1.29,2.71,20.95]:[1.18,2.64,21.43],n?[1.06,2.996,6.7]:[-2.04,2.57,6.44],n?65:55,0,.83)
   case 'bridge':return look(n?[2.02,3.12,9.31]:[3.97,3.65,10.22],n?[1.8,.66,-4.6]:[1.13,2.21,-1.95],n?66:51,.043,.065)
-  case 'signpost':return look(n?[.57,2.47,-5.28]:[.53,2.45,-5.38],n?[-2.55,2.47,-8.06]:[-2.73,2.34,-7.79],n?74:58,.12)
+  case 'signpost':return look(n?[.57,2.47,-5.28]:[.53,2.45,-5.38],n?[-2.27,2.47,-8.65]:[-3.67,2.31,-8.63],n?71:58,.12)
   case 'cottage':return look(n?[2.74,2.65,-5.57]:[2.58,2.68,-5.36],n?[6.02,3.79,-10.88]:[4.55,3.98,-10.58],n?82:73,.17)
   case 'library':return look(n?[-5.19,3.16,-4.74]:[-5.41,3.45,-5.05],n?[-7.02,3.28,-12.45]:[-9.32,3.93,-12.68],n?include(78,.417):60,.202)
   case 'river':return look(n?[-15.43,3.06,-6.22]:[-15.56,3.09,-5.63],n?[-19.70,1.85,-4.37]:[-19.97,1.69,-3.48],n?include(72,.336):54,.295)

@@ -1,0 +1,32 @@
+.willow-bearing{
+ position:absolute;z-index:5;top:var(--top);left:50%;transform:translateX(-50%);
+ display:flex;align-items:center;gap:6px;pointer-events:none;width:max-content;max-width:42vw;
+ font:500 clamp(16px,1.26vw,19px)/1.06 var(--body);color:#fff7dc;
+ text-shadow:0 1px 3px #11120d,0 1px 9px #06140fe3,0 0 21px #030a04;
+}
+.willow-bearing b{font:inherit;white-space:nowrap}
+.willow-bearing small{display:block;margin-top:3px;font-size:.91em;color:#ffdb97;white-space:nowrap}
+.willow-bearing small:empty{display:none}
+.willow-bearing>svg{
+ width:28px;height:28px;flex:none;
+ filter:drop-shadow(0 1px 2px #161916e6) drop-shadow(0 0 6px #35241cb8)
+}
+.willow-bearing button{margin-left:-4px}
+.willow-bearing button svg{width:20px;height:20px;filter:drop-shadow(0 1px 3px #081419)}
+#world[data-locked] .willow-bearing button,
+#world:has(#notice:not([hidden])) .willow-bearing,
+#world:not([data-status=ready]) .willow-bearing{visibility:hidden;pointer-events:none}
+@media(max-width:1160px){
+ .willow-bearing{top:calc(var(--top) + 48px);max-width:82vw}
+}
+@media(max-width:640px) and (orientation:portrait){
+ #world[data-room=yes] .willow-bearing{top:calc(var(--top) + 103px)}
+ .willow-bearing{font-size:16px;gap:4px}
+ .willow-bearing>svg{width:24px;height:24px}
+}
+@media(max-width:363px){
+ .willow-bearing{font-size:15px}
+}
+@media(max-width:420px) and (max-height:690px) and (orientation:portrait){
+ #world[data-room=no] .willow-bearing{top:calc(var(--top) + 94px)}
+}

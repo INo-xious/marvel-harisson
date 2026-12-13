@@ -6,9 +6,15 @@ Marvel Harisson’s interactive portfolio, built with TypeScript, Three.js and V
 
 ![Lantern Bridge, the greenhouse and the observatory](public/lantern-bridge.jpg)
 
-Scroll or swipe once to move to the next landmark. Choose **Explore freely** to walk, drag to look around and click the ground to move. In a building, turn toward the open door and tap the path outside or hold **W**. **M** opens the [map](https://marvelharisson.com/guide/atlas.svg), **J** opens the journal and **H** opens settings.
+Scroll or swipe once to move to the next landmark. Choose **Explore freely** to walk. On a phone, move with the left joystick and drag on the right to look. On desktop, walk with **W A S D** and drag to look. Press **V** for mouse lock and a crosshair. Click or press Space to use the object in front of you. Escape releases the pointer.
 
-Try the [cottage easel](https://marvelharisson.com/?place=cottage&play=paint), visit the [greenhouse](https://marvelharisson.com/?place=library&play=garden&view=close) or start at the [post office door](https://marvelharisson.com/?place=post&view=door). Discoveries and drawings stay in the current browser. The text editions in [English](https://marvelharisson.com/folio/index.html) and [Japanese](https://marvelharisson.com/folio/ja.html) work without JavaScript.
+[Play Marvelous](https://marvelharisson.com/#chess) at the library table, [program the robot arm](https://marvelharisson.com/#workbench) or [paint the sail](https://marvelharisson.com/?place=cottage&play=paint) and take the helm at the bridge. The cottage also has a piano upstairs. Look for the ladder between the bookshelves.
+
+- **M** opens the [map](https://marvelharisson.com/guide/atlas.svg). The [route diagram](https://marvelharisson.com/guide/flow.svg) also links straight to the activities. **J** opens the journal. **H** changes the time, weather, motion, graphics and sound.
+- **R** lists nearby objects indoors. To leave, walk through the doorway or tap the wood or path you see beyond it.
+- **I** opens the satchel. **B** lights the hand lantern.
+
+The [visitor guide](docs/LIVING.md) includes controls and optional hints. Discoveries, drawings, recordings and games stay in this browser. The text editions in [English](https://marvelharisson.com/folio/index.html) and [Japanese](https://marvelharisson.com/folio/ja.html) work without JavaScript.
 
 ## Development
 
@@ -19,7 +25,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open [the local village](http://127.0.0.1:4173/). To check the production build, stop the development server and run:
+Open [the local village](http://127.0.0.1:4173/). Stop the development server before running the production preview.
 
 ```sh
 pnpm build
@@ -27,13 +33,20 @@ pnpm test
 pnpm preview
 ```
 
-With the preview running, use `pnpm test:browser` in a second terminal. The tests use Playwright and the installed Google Chrome browser to exercise the tour, doors, painting and interactive reader. They save results under `.cache/`.
+With the preview running, use a second terminal for the browser checks. These use Playwright and the installed Chrome browser. Set `WILLOW_URL` to use another local port. Results go under `.cache/`.
+
+| Command | Coverage |
+| --- | --- |
+| `pnpm test:browser` | Tour, doorways, painting and interactive reader |
+| `pnpm test:world` | Movement, pointer lock, simultaneous touch, interiors, weather, boats, discoveries, cat, piano and robot arm |
+| `pnpm test:chess` | A simulated HTTPS origin serving the built `dist/`, including engine replies and download recovery |
 
 ## Project files
 
-- [src/world](src/world) contains the landscape, cameras, lighting, characters and animated models. The building exports are in [public/houses](public/houses).
-- [src/play](src/play) handles activities and saved progress. [src/ui](src/ui) contains the village controls and navigation.
-- [src/folio](src/folio) contains the English and Japanese chapters. The build regenerates the text editions and checks that the model list matches the exports.
-- [src/chess](src/chess) runs the board and two-player game in the browser. For local play on an Apple silicon Mac, `WILLOW_CHESS_ENGINE` can point to the matching Marvelous executable. The native engine is optional and stays outside the web build.
+- [src/world](src/world) contains the landscape, cameras, lighting, animals and animated models. The building exports live in [public/houses](public/houses).
+- [src/living](src/living) and [src/rooms](src/rooms) handle movement indoors, weather, sailing, inventory and [interactive furniture](docs/FURNISHINGS.md). After changing a house mesh, use `node tools/walk-floors.mjs` to rebuild the walkable floor data.
+- [src/play](src/play) handles activities and saved progress, including [Moth, the painted sail and the mill arm](docs/COMPANIONS.md). [src/ui](src/ui) contains the village controls and navigation.
+- [src/folio](src/folio) contains the English and Japanese chapters. The build regenerates the text editions and checks the model exports.
+- [src/chess](src/chess) runs the 3D board. [Marvelous 1.0](docs/CHESS.md) runs in a dedicated browser worker. The first search fetches about 10 MB. The [engine license](public/chess/Marvelous-LICENSE.txt) and [runtime notices](public/chess/Runtime-LICENSE.txt) accompany the browser assets.
 
-Vercel serves `dist/` at the domain root. [vercel.json](vercel.json) maps the earlier portfolio links to the corresponding village chapters. The previous website is preserved on [pre-willow-brook](https://github.com/INo-xious/marvel-harisson/tree/pre-willow-brook).
+Vercel serves `dist/` at the domain root. [vercel.json](vercel.json) maps earlier portfolio links to the corresponding village chapters. The previous website is preserved on [pre-willow-brook](https://github.com/INo-xious/marvel-harisson/tree/pre-willow-brook).

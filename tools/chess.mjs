@@ -5,7 +5,7 @@ import { lstat, realpath } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { Chess } from 'chess.js'
 
-// The existing local build is an optional extra. No engine or network goes into dist.
+// The native executable stays on loopback. The static site uses its own browser worker.
 const digest = 'ab7f6b2ee7483efb6c4e9d4a9791b38614b3478fd9d67b84e5980f9edc1d9909'
 const endpoint = '/__willow/chess'
 const commands = new Map([

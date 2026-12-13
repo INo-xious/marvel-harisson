@@ -1,3 +1,4 @@
+import {Weather} from '../living/weather'
 import {Quality,type Preference} from './quality'
 import {Fold} from './fold'
 import {Trail,MoonPool} from './wildlife'
@@ -26,6 +27,7 @@ import {locateTrees,wood,meadows} from './grove'
 import {Brook} from './water'
 import {Skipping} from './skipping'
 import {Rise} from './rise'
+import {BrookSail} from './brook-sail'
 import {P} from './mesh'
 import {type Vec,type House,smooth} from '../geo'
 import available from '../installed.json'
@@ -63,6 +65,9 @@ export class Valley{
  views=new PlayViews(this.scene,this.camera,this.art)
  trees=locateTrees()
  structures=new Structures(this.art,()=>this.dirty=true,()=>this.room)
+ sail=new BrookSail(this.art)
+ rain=0
+ weather=new Weather(this)
  brook=new Brook(this.art)
  stones=new Skipping(this.art,this.brook)
  rise=new Rise(this.art,this.brook)
@@ -152,6 +157,7 @@ export class Valley{
   const dt=still?0:realTime
   const {day,mist}=lens
   this.time+=dt
+  this.weather.frame(realTime,still)
   this.render.info.reset()
   const cam=this.camera
   this.pose(lens)
@@ -159,6 +165,7 @@ export class Valley{
   this.mill.update(dt,this.structures,this.room)
   this.garden.update(this.time)
   this.stones.step(this.time,still,day)
+  this.sail.step(this.time,still,this.structures.casement)
   this.lamps.step(this.time,day,still)
   this.wheels?.step(this.time,still)
   this.magic.update(this.time,cam.position,this.room,still)
@@ -187,7 +194,11 @@ export class Valley{
   const sill=this.garden.guide.active&&this.level!=='low'
   if(sill)this.sill??=new SillLight()
   this.sill?.draw(this.render,this.art,this.trail.flock,sill?(this.level==='high'?1280:832):0,lens.focus?.[1])
-  if(this.brook.needsReflection(cam,this.indoors,still||this.n%q.stride===0))this.brook.reflect(this.render,cam,q.detail)
+  if(this.brook.needsReflection(cam,this.indoors,still||this.n%q.stride===0)){
+   this.weather.beforeMirror()
+   this.brook.reflect(this.render,cam,q.detail)
+   this.weather.afterMirror(still)
+  }
   this.art.regions.select(cam,false,q.detail)
   this.n++
   this.finish.draw(this.render,this.scene,cam,this.level==='low'?undefined:lens.focus)

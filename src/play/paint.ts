@@ -155,7 +155,7 @@ export function paint(ctx:PlayContext):Session{
     easel.wash(aim,duration)
     update()
     message.textContent=titles[part]+' in '+pigments[chosen][0].toLowerCase()+'.'
-    status(keyboard()?titles[part]+'. D to draw on it.':short()?'Drag to draw a line.':'Drag on a piece to draw a line.')
+    status(part==='boat'?'Take the helm at Lantern Bridge.':keyboard()?titles[part]+'. D to draw on it.':short()?'Drag to draw a line.':'Drag on a piece to draw a line.')
   }
   function mark(aim:Aim,points:number[]){
     const start=points.length
@@ -303,7 +303,7 @@ export function paint(ctx:PlayContext):Session{
       else if(easel.aim(location(e),start)){
         save(start,points)
         tray.lift(ctx.reduced())
-        status(book.saved?'Your painting stays on the easel.':'')
+        status(start.part==='boat'?'Take the helm at Lantern Bridge.':book.saved?'Your painting stays on the easel.':'')
       }else{cancel();return}
     }else if(moved){
       const on=sample(e,false)
@@ -351,7 +351,7 @@ export function paint(ctx:PlayContext):Session{
       save(start,points)
       pen=undefined
       tray.lift(ctx.reduced())
-      status()
+      status(start.part==='boat'&&book.read('boat').marks.length?'Take the helm at Lantern Bridge.':undefined)
     }else if(e.code==='Space'){
       if(!e.repeat){
         if(!pen.down){
