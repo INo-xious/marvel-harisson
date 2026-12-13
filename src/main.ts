@@ -133,8 +133,8 @@ reading.runtime={
    }
   }
  },
- change(){
-  binding?.end()
+ change(turn){
+  binding?.end(turn)
   suspend()
   if(!reading.open&&sound.enabled)void sound.unlock()
   redraw=true
@@ -226,6 +226,7 @@ function guide(id:Place){
  release()
  if(!t.room&&!t.rest&&!t.boat)t.walk(false)
  t.life?.directions.set(id)
+ if(t.rest||t.boat)notify((t.boat?'Return to shore':'Stand up')+' to follow the trail to '+places[id].title+'.')
  canvas.focus({preventScroll:true})
  redraw=true
 }

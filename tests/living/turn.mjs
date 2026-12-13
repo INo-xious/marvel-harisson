@@ -30,6 +30,78 @@ async function visit(width,height,place,reduced=false){
 }
 
 const timings=[]
+// Observe the real WebGL mesh. The binding, desk and camera stay where
+// they were even as the free edge crosses from one side to the other.
+async function atlas(where,width,height){
+ const {p,tap,shot,enter}=await visit(width,height,where==='reader'?'forest':where)
+ const settle=()=>p.waitForFunction(()=>{
+  const s=window.brook?.binding?.shot
+  return s?.leaf&&s.f>=s.until&&!document.querySelector('[data-paper-turn]')
+ })
+ try{
+  if(where==='reader')await p.goto(url+'/?review#projects')
+  else{
+   await enter()
+   await tap('.mast a[href="#projects"]')
+  }
+  await settle()
+  const pose=await p.evaluate(()=>brook.travel.current)
+  await p.evaluate(()=>{
+   const b=brook.binding
+   window.folds=[]
+   const start=Array.from(b.shot.leaf.mesh.parent.matrixWorld.elements)
+   const step=()=>{
+    const sheet=b.shot?.leaf?.mesh
+    if(!sheet){if(brook.overlay.open)requestAnimationFrame(step);return}
+    const {leafTurn,pageInk,oldInk}=sheet.material.uniforms
+    const t=leafTurn.value
+    if(t.x){
+     const pos=sheet.geometry.attributes.position
+     let length=0
+     for(let i=32*23;i<32*23+22;i++)
+      length+=Math.hypot(...['getX','getY','getZ'].map(k=>pos[k](i+1)-pos[k](i)))
+     const jitter=Math.max(...start.map((v,i)=>Math.abs(sheet.parent.matrixWorld.elements[i]-v)))
+     window.folds.push({sign:t.x,x:pos.getX(32*23+22),height:pos.getY(32*23+22),jitter,
+      length,separate:oldInk.value!==pageInk.value})
+    }
+    requestAnimationFrame(step)
+   }
+   step()
+  })
+  const inspect=async sign=>{
+   await p.waitForFunction(sign=>{
+    const u=brook.binding.shot?.leaf?.mesh.material.uniforms.leafTurn?.value
+    return u?.x===sign&&(sign===1?u.y>.26:u.y<.75)
+   },sign)
+   await shot(where+(sign===1?'-right-to-left':'-left-to-right'))
+   await settle()
+   const {frames,inkFreed,under,gl}=await p.evaluate(()=>{
+    const m=brook.binding.shot.leaf.mesh,u=m.material.uniforms
+    return {frames:window.folds.splice(0),inkFreed:u.oldInk.value===u.pageInk.value,
+     under:!!m.parent.getObjectByName('Page under the fold'),gl:brook.world.render.getContext().getError()}
+   })
+   assert.deepEqual(errors,[])
+   assert(inkFreed&&!under&&!gl)
+   assert(frames.length>2&&frames.every(f=>f.separate&&f.jitter<1e-6&&f.sign===sign&&Math.abs(f.length-.359)<.00001),JSON.stringify(frames))
+   assert(sign*frames[0].x>.27&&sign*frames.at(-1).x<-.27,'Sheet did not cross the spine')
+   assert(Math.max(...frames.map(f=>f.height))>.38,'Sheet remained flat')
+   assert.deepEqual(await p.evaluate(()=>brook.travel.current),pose)
+   timings.push({where,width,height,sign,samples:frames.length,travel:frames.at(-1).x-frames[0].x,
+    lift:Math.max(...frames.map(f=>f.height)),drift:Math.max(...frames.map(f=>f.jitter))})
+  }
+  await tap('[data-project=robotics-soda-task]')
+  await inspect(1)
+  await p.goBack()
+  await inspect(-1)
+  // Leave mid-fold. No old paper or controls can survive it.
+  await tap('[data-project=marveious-style-engine]')
+  await p.waitForFunction(()=>brook.binding.shot?.leaf?.mesh.material.uniforms.leafTurn.value.x===1)
+  await p.keyboard.press('Escape')
+  await p.waitForFunction(()=>!brook.overlay.open)
+  assert(await p.evaluate(()=>!brook.binding.shot&&!brook.binding.previous&&!document.querySelector('[data-paper-turn]')&&!brook.world.scene.getObjectByName('Page under the fold')))
+  console.log('PASS',where,'physical leaf, fixed pose, reverse and interrupt')
+ }catch(e){await shot('failed-'+where);throw e}finally{await p.close()}
+}
 async function exercise(width,height,still=false){
  const {p,tap,shot,enter}=await visit(width,height,'cottage',still)
  const single=width<=780
@@ -112,6 +184,9 @@ async function exercise(width,height,still=false){
  }catch(e){await shot('failed');throw e}finally{await p.close()}
 }
 try{
+ await atlas('cottage',1366,768)
+ await atlas('library',1180,780)
+ await atlas('reader',390,844)
  await exercise(1366,768)
  await exercise(390,844)
  await exercise(844,390)

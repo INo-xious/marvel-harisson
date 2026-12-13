@@ -3,6 +3,7 @@ import {edition} from './book-plates'
 import {illustration} from './book-objects'
 import { arm } from './paper-arm'
 import { P } from './mesh'
+import { clamp, smooth } from '../geo'
 
 // Reprint the two faces and the base of the arm in the same language as
 // the current article. Texture space stays on the paper as the page turns.
@@ -96,7 +97,27 @@ function printing(c: HTMLCanvasElement, jp: boolean) {
   draw('M103 427H258', red, 1.5)
 }
 
-export function atlas(book: T.Mesh, paper: T.Mesh, ink: T.ShaderMaterial,view:HTMLElement,refresh:()=>void,carried=false) {
+// Lend the print and the little objects on its right-hand page to the
+// next chapter. They stay in the renderer only until the sheet turns.
+export type Spread = {
+  back: boolean
+  texture: T.CanvasTexture
+  figures: T.Group
+  release: () => void
+}
+
+function tuck(figures: T.Group, open: number) {
+  // Fold the stand flat against the paper, then slide it into the binding.
+  const width = smooth(0, 0.66, open)
+  figures.visible = width > 0.002
+  figures.scale.set(width, Math.max(0.001, smooth(0.21, 1, open)), 0.34 + 0.66 * width)
+  figures.position.y = 0.097 * (1 - figures.scale.y)
+}
+
+export function atlas(
+  book: T.Mesh, paper: T.Mesh, ink: T.ShaderMaterial, view: HTMLElement,
+  refresh: () => void, miniatures = false, previous?: Spread,
+) {
   const sheet = document.createElement('canvas')
   let japanese = view.lang === 'ja'
   printing(sheet, japanese)
@@ -104,11 +125,16 @@ export function atlas(book: T.Mesh, paper: T.Mesh, ink: T.ShaderMaterial,view:HT
   atlas.colorSpace = T.SRGBColorSpace
   atlas.anisotropy = 4
   const shade = Array.from({ length: 5 }, () => P())
+  const turn = new T.Vector2()
+  const oldInk = { value: previous?.texture ?? atlas }
   const printed = new T.ShaderMaterial({
     name: 'Both sides of a page',
     side: T.DoubleSide,
     defines: { ...ink.defines, BOOK: 1 },
-    uniforms: { ...ink.uniforms, pageInk: { value: atlas }, pins: { value: shade } },
+    uniforms: {
+      ...ink.uniforms, pageInk: { value: atlas }, pins: { value: shade },
+      oldInk, leafTurn: { value: turn },
+    },
     vertexShader: ink.vertexShader,
     fragmentShader: ink.fragmentShader
   })
@@ -128,16 +154,74 @@ export function atlas(book: T.Mesh, paper: T.Mesh, ink: T.ShaderMaterial,view:HT
   pad.rotation.x = -Math.PI / 2
   pad.position.set(0.182, 0.097, 0)
   page.add(pad)
-  const print=edition(atlas,page,ink,view,refresh)
-  const model=carried&&!print.counts?illustration(page,ink,shade,view,atlas):undefined
-  const move=print.counts||model?undefined:arm(page, ink, shade)
+  const figures = new T.Group()
+  page.add(figures)
+  const print = edition(atlas, figures, ink, view, refresh)
+  const model = miniatures && !print.counts ? illustration(figures, ink, shade, view, atlas) : undefined
+  const move = print.counts || model ? undefined : arm(figures, ink, shade)
   if(!move)for(const p of shade)p.set(-900,-900,0)
   paper.material = printed
+
+  // The uncovered left page is only needed while a sheet is in flight.
+  // Match the two slopes and the spine height used by Leaf.at.
+  let under: T.Mesh | undefined
+  if (previous) {
+    const left = plane.clone()
+    const uv = left.getAttribute('uv')
+    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) + 1)
+    left.rotateX(-Math.PI / 2)
+    left.translate(-0.1795, 0, 0)
+    left.rotateZ(-0.108)
+    under = new T.Mesh(left, printed)
+    under.name = 'Page under the fold'
+    under.position.y = 0.109
+    root.add(under)
+    page.add(previous.figures)
+  }
+  function settle() {
+    if (!previous) return
+    turn.set(0, 0)
+    oldInk.value = atlas
+    under?.removeFromParent()
+    under?.geometry.dispose()
+    under = undefined
+    previous.release()
+    previous = undefined
+    tuck(figures, 1)
+  }
+  let lent = false
+  function release() {
+    print.dispose()
+    figures.removeFromParent()
+    figures.traverse((g) => {
+      if (g instanceof T.Mesh) g.geometry.dispose()
+    })
+    atlas.dispose()
+  }
   return {
-    move(f:number,dt:number,still:boolean){
+    lift(back: boolean): Spread {
+      lent = true
+      figures.removeFromParent()
+      return { back, figures, texture: atlas, release }
+    },
+    move(f: number, dt: number, still: boolean) {
+      let bend = f
+      if (previous && (f >= 0.75 || still)) {
+        settle()
+        bend = 1
+      } else if (previous) {
+        const back = previous.back
+        const p = clamp((f - 0.052) / 0.697)
+        const fold = back ? 1 - p : p
+        bend = 0.066 + fold * 0.685
+        turn.set(back ? -1 : 1, fold)
+        tuck(previous.figures, 1 - smooth(back ? 0.18 : 0, back ? 0.46 : 0.167, f))
+        tuck(figures, smooth(back ? 0.63 : 0.285, back ? 0.75 : 0.555, f))
+      }
       move?.(f)
-      model?.step(f,dt,still)
-      print.counts?.step(f,dt,still)
+      model?.step(f, dt, still)
+      print.counts?.step(f, dt, still)
+      return bend
     },
     inscribe() {
       const jp = view.lang === 'ja'
@@ -153,13 +237,11 @@ export function atlas(book: T.Mesh, paper: T.Mesh, ink: T.ShaderMaterial,view:HT
     pick:print.counts?.pick,
     get moving(){return model?.moving||print.counts?.moving},
     dispose() {
-      print.dispose()
+      settle()
+      if (!lent) release()
       root.removeFromParent()
-      root.traverse((g) => {
-        if (g instanceof T.Mesh) g.geometry.dispose()
-      })
+      plane.dispose()
       printed.dispose()
-      atlas.dispose()
     }
   }
 }

@@ -115,7 +115,8 @@ float localShade(vec3 w,vec3 N,float facing){
 ${archLight}
 #endif
 #ifdef BOOK
-uniform sampler2D pageInk;
+uniform sampler2D pageInk,oldInk;
+uniform vec2 leafTurn;
 uniform vec3 pins[5];
 float stripShadow(vec2 p,vec3 a,vec3 b,float w){
  vec2 delta=b.xy-a.xy;
@@ -163,8 +164,23 @@ void main(){
   #endif
   #ifdef BOOK
     float panel=gl_FrontFacing?vUv.x:2.-vUv.x;
-    albedo=texture2D(pageInk,vec2(panel/3.,vUv.y)).rgb;
-    if(panel>=2.){
+    // Both faces of the loose sheet, the right pad and the exposed left
+    // page are four adjacent intervals. Back exchanges the two prints.
+    bool forward=leafTurn.x>0.;
+    bool back=leafTurn.x<0.;
+    bool old=(forward&&(panel<1.||panel>=3.))||(back&&panel>=1.&&panel<3.);
+    float inkU=panel;
+    if(panel>=3.) inkU-=2.;
+    else if(panel<1.&&(forward||back)) inkU+=2.;
+    vec2 printUV=vec2(inkU/3.,vUv.y);
+    albedo=old?texture2D(oldInk,printUV).rgb:texture2D(pageInk,printUV).rgb;
+    if(panel>=2.&&(forward||back)){
+      float outer=panel<3.?panel-2.:4.-panel;
+      float along=panel<3.?leafTurn.y:1.-leafTurn.y;
+      float pageShadow=1.-smoothstep(0.,.28+.56*abs(cos(along*3.14159)),outer);
+      albedo*=1.-.26*sin(along*3.14159)*pageShadow;
+    }
+    if(panel>=2.&&panel<3.&&!old){
       vec2 p=vec2(3.+(panel-2.)*358.,240.5-vUv.y*481.);
       float a=max(stripShadow(p,pins[0],pins[1],17.),stripShadow(p,pins[1],pins[2],16.));
       float b=max(stripShadow(p,pins[2],pins[3],17.),stripShadow(p,pins[3],pins[4],19.));

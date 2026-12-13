@@ -11,8 +11,10 @@ Scroll or swipe once to move to the next landmark. Choose **Explore freely** to 
 [Play Marvelous](https://marvelharisson.com/#chess) at the library table, [program the robot arm](https://marvelharisson.com/#workbench) or [paint the sail](https://marvelharisson.com/?place=cottage&play=paint) and take the helm at the bridge. The cottage also has a piano upstairs. Look for the ladder between the bookshelves.
 
 - **M** opens the [map](https://marvelharisson.com/guide/atlas.svg). The [route diagram](https://marvelharisson.com/guide/flow.svg) also links straight to the activities. **J** opens the journal. **H** changes the time, weather, motion, graphics and sound.
+- **Find the workshop** or **Find the library** shows the way on foot. The map lets you skip the walk.
+- Open **Projects** to read where you are. Select a case study to turn the atlas page. Back turns it in reverse. In the journal you can also use the arrow keys.
 - **R** lists nearby objects indoors. To leave, walk through the doorway or tap the wood or path you see beyond it.
-- **I** opens the satchel. **B** lights the hand lantern.
+- **I** opens the satchel. **B** lights the hand lantern. Take Moth’s seeds to the window pots inside the library or plant them outside.
 
 The [visitor guide](docs/LIVING.md) includes controls and optional hints. Discoveries, drawings, recordings and games stay in this browser. The text editions in [English](https://marvelharisson.com/folio/index.html) and [Japanese](https://marvelharisson.com/folio/ja.html) work without JavaScript.
 
@@ -38,7 +40,7 @@ With the preview running, use a second terminal for the browser checks. These us
 | Command | Coverage |
 | --- | --- |
 | `pnpm test:browser` | Tour, doorways, painting and interactive reader |
-| `pnpm test:world` | Movement, pointer lock, simultaneous touch, interiors, weather, boats, discoveries, cat, piano and robot arm |
+| `pnpm test:world` | Indoor and outdoor walks, mouse lock, touch controls, nightfall, page turns, the nursery, Moth, weather, boats, piano and robot arm |
 | `pnpm test:chess` | A simulated HTTPS origin serving the built `dist/`, including engine replies and download recovery |
 
 ## Project files

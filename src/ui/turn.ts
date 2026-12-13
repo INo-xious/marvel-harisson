@@ -35,11 +35,12 @@ function surface(width:number,height:number){
 // Print the already laid-out lines onto the moving leaf. Binary search
 // for line breaks respects both Japanese and Latin typesetting, even
 // at a zoomed font size. Only ink inside the visible window is needed.
-function impression(root:HTMLElement,box:DOMRect,left=false):Face{
+function impression(root:HTMLElement,box:DOMRect,left=false):Face|undefined{
  const {width:w,height:h}=box
  const scale=min(1.6,devicePixelRatio,Math.sqrt(1_050_000/(w*h)))
  const canvas=surface(w*scale,h*scale)
- const ctx=canvas.getContext('2d',{alpha:false})!
+ const ctx=canvas.getContext('2d',{alpha:false})
+ if(!ctx)return
  ctx.scale(canvas.width/w,canvas.height/h)
  ctx.translate(-box.x,-box.y)
  const x=left?box.right:box.left,d=left?-1:1
@@ -132,7 +133,9 @@ export function takePage(host:HTMLElement,window:HTMLElement,back:boolean,spread
  const side=(left:boolean)=>new DOMRect(rect.left+(spread&&!left?page:0),rect.top,page,rect.height)
  const print=window.closest<HTMLElement>('.folio-open .folio-sheet')??window
  const face=impression(print,side(spread&&back),spread&&back)
+ if(!face)return
  const under=spread?impression(window,side(!back),!back):undefined
+ if(spread&&!under)return
  return {face,under,back,spread}
 }
 
@@ -151,6 +154,7 @@ export function turnPage(host:HTMLElement,old:Pages|undefined,next:HTMLElement){
  const x=spread&&back?face.box.right:face.box.left
  const other=spread?impression(next,new DOMRect(x+(back?0:-w),y,w,h),!back):
   back?impression(next,new DOMRect(x,y,w,h)):undefined
+ if((back||spread)&&!other)return
  const front=back?other!:face
  const reverse=back?face:other
  const held=under??(back?face:undefined)
@@ -182,7 +186,8 @@ export function turnPage(host:HTMLElement,old:Pages|undefined,next:HTMLElement){
   const cw=map.width/count
   const bleed=map.width/w*1.32
   const part=surface(cw+bleed,map.height)
-  const ctx=part.getContext('2d',{alpha:false})!
+  const ctx=part.getContext('2d',{alpha:false})
+  if(!ctx)return null
   if(flipped){ctx.translate(part.width,0);ctx.scale(-1,1)}
   const start=cw*(flipped?count-1-i:i)-(flipped?bleed:0)
   ctx.fillStyle='#f6e8cc';ctx.fillRect(0,0,part.width,part.height)
@@ -190,23 +195,29 @@ export function turnPage(host:HTMLElement,old:Pages|undefined,next:HTMLElement){
   part.style.cssText=at+'height:100%;width:100%;'
   return part
  }
- const panels=Array.from({length:count},(_,i)=>{
+ const panels:{side:HTMLDivElement,recto:HTMLCanvasElement,verso:HTMLCanvasElement|null,shade:HTMLDivElement}[]=[]
+ for(let i=0;i<count;i++){
   const side=document.createElement('div')
   side.style.cssText=at+'transform-origin:0 0;width:'+(step+1.32)+'px;height:100%;background:#f4e6c9;'
   const recto=strip(front.canvas,i,false),verso=reverse?strip(reverse.canvas,i,true):null
+  if(!recto||(reverse&&!verso))return
   side.append(recto)
   if(verso)side.append(verso)
   const shade=document.createElement('div')
   shade.style.cssText=at+'width:100%;height:100%;background:#442105;'
   side.append(shade)
   leaf.append(side)
-  return {side,recto,verso,shade}
- })
+  panels.push({side,recto,verso,shade})
+ }
+ // The narrow facets have their own pixels. Release the full-sized
+ // impressions before the next turn, even on a memory-limited browser.
+ for(const print of [face,other])if(print&&print!==held)print.canvas.width=1
  host.append(root)
  let raf=0,started=0
  const remove=()=>{
   cancelAnimationFrame(raf)
   root.remove()
+  for(const c of root.querySelectorAll('canvas'))c.width=1
   active.delete(host)
   window.removeEventListener('resize',remove)
   document.removeEventListener('visibilitychange',remove)

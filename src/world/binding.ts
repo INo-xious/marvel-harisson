@@ -6,7 +6,7 @@ import { study, frameStudy, type Study } from './reading-place'
 import type { ReadingSpot } from '../folio'
 import type { PocketBook } from './pocket-book'
 import type { Travel } from './travel'
-import type { atlas } from './atlas-print'
+import type { atlas, Spread } from './atlas-print'
 
 /** One paper leaf laid against the binding in the modelling file. The
  * long edge follows the fold. Each strip keeps its length as the leading
@@ -18,6 +18,9 @@ class Leaf {
   private v = new T.Vector3()
   private lastFold = -1
   private model?: ReturnType<typeof atlas>
+  lift(back: boolean) {
+    return this.model?.lift(back)
+  }
   get modelled() {
     return !!this.model
   }
@@ -37,7 +40,9 @@ class Leaf {
     front: typeof atlas | undefined,
     view: HTMLElement,
     refresh: () => void,
-    carried = false,
+    portable = false,
+    previous?: Spread,
+    miniatures = portable,
   ) {
     const color = [],
       cream = new T.Color('#fff1d3'),
@@ -58,11 +63,11 @@ class Leaf {
     parent.add(this.mesh)
     this.rose = parent.parent?.getObjectByName('PressedRose')
     if (this.rose) this.rose.visible = false
-    if (front && (carried || this.rose) && parent instanceof T.Mesh)
-      this.model = front(parent, this.mesh, mat, view, refresh, carried)
+    if (front && (portable || this.rose) && parent instanceof T.Mesh)
+      this.model = front(parent, this.mesh, mat, view, refresh, miniatures, previous)
   }
   at(f: number, dt: number, still: boolean) {
-    this.model?.move(f, dt, still)
+    f = this.model?.move(f, dt, still) ?? f
     if (this.lastFold === f) return
     this.lastFold = f
     const pos = this.sheet.getAttribute('position')
@@ -100,6 +105,7 @@ type Shot = {
   draw: (f: number, dt?: number) => void
   finish: () => void
   touch: (event?: MouseEvent) => string | undefined
+  leaf?: Leaf
   moving?: () => boolean
   point?: () => void
 }
@@ -117,12 +123,15 @@ export class Binding {
   private surface?: DOMRect
   private paper?: LetterPaper
   private local = false
+  private previous?: Spread
   constructor(
     private t: Travel,
     private cue: (name: string, amount?: number) => void,
     private soundChanged: () => void,
   ) {}
-  end() {
+  end(turn?: 'back' | 'forward') {
+    this.previous?.release()
+    this.previous = turn && !this.t.reduced ? this.shot?.leaf?.lift(turn === 'back') : undefined
     this.revision++
     this.watch?.disconnect()
     this.watch = undefined
@@ -149,13 +158,15 @@ export class Binding {
   }
   display(page: string, view: HTMLElement, prop: boolean, spot?:ReadingSpot) {
     if (this.view === view) return
-    this.end()
+    if (this.view || this.shot) this.end()
     const serial = this.revision
     this.page = page
     this.view = view
     const t = this.t,
       w = t.world,
-      detail = study(page)
+      chapter = page === 'projects' || page.startsWith('projects/') || page === 'contributions' || page === 'lab',
+      desk = (spot?.room === 'library' && !spot.upstairs && chapter) || view.hasAttribute('data-from-book'),
+      detail = study(desk ? 'projects' : page)
     this.local=!!spot
     const here=spot&&!spot.upstairs&&(spot.room?spot.room===detail.house:!detail.house&&spot.place==='river')
     const handheld=!!spot&&!here
@@ -165,6 +176,8 @@ export class Binding {
       w.finish.clearCut()
       if(!spot)t.showSurfaces(detail.house,true)
       this.shot = handheld ? this.atHand(pocket,prop) : this.arrange(detail, room, prop)
+      if (!this.shot.leaf?.modelled) this.previous?.release()
+      this.previous = undefined
       delete view.dataset.still
       view.dataset.live = spot?.room ?? spot?.place ?? detail.house ?? 'river'
       this.watch = new ResizeObserver(() => {
@@ -181,7 +194,7 @@ export class Binding {
     // A chapter opened while exploring never reveals another building,
     // even briefly. Only inspect furniture on the same floor of this room.
     if(handheld){
-      if(page==='contributions'||page==='projects'||page.startsWith('projects/')||page==='lab'){
+      if(chapter){
         void Promise.all([import('./pocket-book'),import('./atlas-print')]).then(
           ([p,print])=>{
             if(serial!==this.revision||!view.isConnected)return
@@ -218,6 +231,8 @@ export class Binding {
       () => {
         // Keep the village and the useful chapter even if one building fails.
         if (serial !== this.revision) return
+        this.previous?.release()
+        this.previous = undefined
         view.dataset.still = ''
         w.draw(t.current, 0, t.reduced)
       },
@@ -258,11 +273,11 @@ export class Binding {
   private atHand(Book:typeof PocketBook|undefined,prop:boolean):Shot{
     const t=this.t,w=t.world,ink=w.art.ink('HOUSE INSIDE')
     const book=Book?new Book(ink):undefined
-    const leaf=book?new Leaf(book.book,ink,w.structures.book,this.view!,()=>{this.dirty=true},true):undefined
+    const leaf=book?new Leaf(book.book,ink,w.structures.book,this.view!,()=>{this.dirty=true},true,this.previous):undefined
     const paper=this.paper=new LetterPaper(w.art)
     let previous=0
     return {
-      f:0,seconds:1.17,until:leaf?1.29:0,paper:!!leaf,
+      leaf,f:0,seconds:this.previous ? .87 : 1.17,until:leaf?1.29:0,paper:!!leaf,
       draw:(f,dt=0)=>{
         if(prop&&leaf&&!t.reduced&&previous<.124&&f>=.124)this.cue('paper')
         previous=f
@@ -271,7 +286,7 @@ export class Binding {
         if(book){
           w.pose(lens)
           book.place(w.camera,this.surface!,this.view?.hasAttribute('data-continued')?1:f)
-          leaf!.at(this.view?.hasAttribute('data-continued')?1.29:f,dt,t.reduced)
+          leaf!.at(f,dt,t.reduced)
           w.finish.foreground=book
         }
         try{w.draw(lens,dt,t.reduced)}finally{w.finish.foreground=old}
@@ -316,13 +331,14 @@ export class Binding {
       turn && obj
         ? new Leaf(obj, w.art.ink('HOUSE INSIDE'), w.structures.book, this.view!, () => {
             this.dirty = true
-          })
+          }, false, this.previous, article.startsWith('projects/') || article === 'lab')
         : undefined
     const handle = post && room?.getObjectByName('Handstamp')
     const stamp = handle && obj ? w.structures.press?.(obj, handle) : undefined
     this.paper = new LetterPaper(w.art, stamp?.watch)
     const until = leaf ? 1.29 : stamp ? 1.31 : 1
-    const seconds = leaf ? 1.46 : stamp ? 1.26 : 0.816
+    const turning = !!this.previous && !!leaf
+    const seconds = turning ? 0.87 : leaf ? 1.46 : stamp ? 1.26 : 0.816
     let previous = 0,
       repeat = false
     // A link from a room sounds like paper. A link opened directly from
@@ -334,7 +350,7 @@ export class Binding {
       if (stamp && crossed(0.611)) this.cue('postmark')
       if (leaf && article !== 'contributions' && crossed(0.728)) this.cue('rivet')
       previous = f
-      const lift = repeat ? 1 : smooth(0.083, leaf ? 0.655 : 0.519, f)
+      const lift = repeat || turning ? 1 : smooth(0.083, leaf ? 0.655 : 0.519, f)
       const curve = Math.sin(lift * Math.PI)
       if (obj && start) {
         obj.position.copy(start)
@@ -389,6 +405,7 @@ export class Binding {
       f: 0,
       seconds,
       until,
+      leaf,
       paper: !!leaf || !!stamp,
       draw,
       finish,

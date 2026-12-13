@@ -22,7 +22,7 @@ type Runtime={
  guide:(id:Place)=>void
  rustle:()=>void
  before:()=>void
- change:()=>void
+ change:(turn?:'back'|'forward')=>void
  display:(page:string,view:HTMLElement,prop:boolean)=>void
  touch:(e?:MouseEvent)=>string|undefined
  point:()=>void
@@ -277,7 +277,7 @@ class Reading {
     host.dataset.reading=page
     return
    }
-   this.runtime?.change()
+   this.runtime?.change(turn?(backwards?'back':'forward'):undefined)
    // A second dynamic import still yields to the browser. Once the book
    // is open, replace its text before an empty sheet can be painted.
    const mod=this.folio??=await import('../folio')
@@ -300,6 +300,10 @@ class Reading {
    // visitor can start on a printed page while the village is being built.
    const view=host.querySelector<HTMLElement>('.folio')!
    if(changing)view.dataset.continued=''
+   // Articles chosen from an open atlas stay on its desk. A fresh
+   // standalone article link still has its own 3D opening scene.
+   if(!this.anchor&&page.startsWith('projects/')&&this.scroll.get(this.depth-1)?.page==='projects')
+    view.dataset.fromBook=''
    const place=()=>{
     if(this.id!==rev||!view.isConnected)return
     if(el('world').dataset.status==='unavailable')view.dataset.still=''
