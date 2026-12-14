@@ -5,7 +5,7 @@ import {createServer} from 'vite'
 const server=await createServer({configFile:false,logLevel:'error',cacheDir:'.cache/check/channel-vite',
  optimizeDeps:{noDiscovery:true},server:{middlewareMode:true,watch:null,hmr:false},appType:'custom'})
 const load=name=>server.ssrLoadModule('/src/hollow/'+name+'.ts')
-const [{confineSwimmer,course,pillars,lilies,lost,nursery,hatch,range,floor},{Keeper},{Causeway,path,landing,stoneTime},{Trail},{shore},{Garden},{Lake}]=
+const [{confineSwimmer,course,pillars,lilies,lost,nursery,hatch,range,floor,waterline},{Keeper},{Causeway,path,landing,stoneTime},{Trail},{shore},{Garden},{Lake}]=
  await Promise.all(['channels','keeper','causeway','trail','path','garden','lake'].map(load))
 await server.close()
 
@@ -167,5 +167,77 @@ if(diagnose){
  console.log('Lines of sight before clipping',blocked,cases,clips)
  assert(!Object.keys(clips).some(v=>v.includes('Under the roots')))
 }
+// One deliberate stroke clears the surface once, whatever the refresh rate.
+// Let go to re-arm, then ask for a route *during* the next jump.
+for(const fps of [15,30,60,120]){
+ const step=1/fps
+ let peak=0,sound=0
+ host.io.cue=kind=>{if(kind==='splash')sound++}
+ garden.start();garden.arrive(1)
+ assert(!garden.player.mesh.visible)
+ const look=()=>assert(Math.abs(garden.cam.position.y-garden.pos.y-.051)<.002)
+ const swim=(fwd,up)=>garden.frame(step,0,fwd,0,up)
+ for(let i=0;i<fps*4;i++){
+  swim(i<fps*2?1:0,-1)
+  look()
+  peak=Math.max(peak,garden.pos.y)
+  assert(clearance(garden.pos)>=.531)
+ }
+ assert(peak>waterline+1.583&&peak<waterline+1.893,String(peak))
+ assert.equal(sound,2)
+ assert(garden.pos.y<waterline-.45)
+ for(let i=0;i<fps;i++)swim(0,1)
+ assert(garden.pos.y<4.2)
+ for(let i=0;i<fps*3&&garden.pos.y<waterline+.329;i++)swim(0,-1)
+ assert(garden.pos.y>waterline)
+ garden.act('back')
+ for(let i=0;i<fps*14&&!garden.ashore;i++){
+  const y=garden.pos.y
+  swim(0,0)
+  look()
+  assert(Math.abs(garden.pos.y-y)<step*7.4+.18)
+ }
+ assert.equal(sound,4)
+ assert(garden.ashore)
+ close(garden.pos,hatch)
+ garden.rise(.64,.03)
+ assert(garden.player.mesh.visible)
+ console.log(fps+' Hz, peak',peak.toFixed(3),'m, two complete jumps, first-person swimming')
+}
+garden.start();garden.arrive(1)
+garden.act('follow')
+assert(garden.waiting)
+const waiting=garden.buddy.clone()
+for(let j=0;j<237;j++)garden.frame(.027,.15,1,.131,.048)
+close(garden.buddy,waiting)
+assert(garden.buddy.distanceTo(garden.pos)>7)
+garden.act('follow')
+for(let j=0;j<421;j++){
+ garden.frame(.027,0,0,0,0)
+ assert(clearance(garden.buddy)>.348)
+}
+assert(!garden.waiting&&!garden.separated)
+assert(garden.buddy.distanceTo(garden.pos)<1.69)
+let earned=''
+host.collect=id=>{earned=id}
+host.io.timing=()=>false
+for(let i=0;i<3;i++){
+ garden.act('seek')
+ for(let j=0;j<972&&garden.guided.length;j++)garden.frame(.041,0,0,0,0)
+ assert(garden.choir.listening)
+ if(!garden.choir.ready){
+  garden.act('sing-back')
+  assert(!garden.choir.answering)
+ }
+ for(let j=0;j<217&&!garden.choir.ready;j++)garden.frame(.041,0,0,0,0)
+ assert(garden.choir.ready)
+ garden.act('sing-back')
+ assert(garden.choir.answering)
+ for(let j=0;j<91;j++)garden.frame(.041,0,0,0,0)
+ assert.equal(garden.choir.complete,i===2)
+}
+assert.equal(earned,'jelly-bell')
+garden.act('chorus');assert(garden.choir.answering)
+console.log('Hatchling waited, found a clear route back and heard all three reef calls')
 garden.dispose()
 assert.equal(garden.scene.children.length,0)

@@ -7,6 +7,9 @@ const common=/* glsl */`
  uniform float seconds,ring,mirror;
  uniform vec3 origin;
  uniform sampler2D fiber;
+ #ifdef GARDEN
+  uniform vec3 swimmer;
+ #endif
  varying vec3 pos,tint,facet;
  varying vec2 local;
  float pulse(vec3 p){
@@ -46,6 +49,20 @@ const colour=common+/* glsl */`
   // Zero means the eye pass. Otherwise keep only the geometry above
   // the selected pool (1.0 for the lake, 2.703 for the warm spring).
   if(mirror>.5&&pos.y<mirror-1.012)discard;
+  #ifdef GARDEN
+   if(pos.y<7.197)discard;
+   // Keep the swimmer in view when surfacing beside a root.
+   if(mirror<.5){
+    vec3 line=swimmer-cameraPosition;
+    vec3 d=pos-cameraPosition;
+    float u=dot(d,line)/max(dot(line,line),.0001);
+    if(u<.992){
+     float gap=.968-.419*max(u,0.);
+     float alpha=smoothstep(gap,gap+.384,length(d-u*line))*smoothstep(.293,.92,length(d));
+     if(alpha<fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))))discard;
+    }
+   }
+  #endif
   vec3 N=normalize(facet);
   vec3 V=normalize(cameraPosition-pos);
   float rim=pow(clamp(1.-abs(dot(N,V)),0.,1.),2.);

@@ -9,10 +9,21 @@ const surface=/* glsl */`
  varying vec4 rp;
  varying vec3 p;
  uniform float seconds,hot;
+ uniform vec3 wake,ripple;
  uniform mat4 reflected;
  void main(){
   vec3 a=(modelMatrix*vec4(position,1.)).xyz;
   a.y+=.007*sin(a.x*1.71+a.z*.91+seconds*.93)+.004*sin(a.z*1.61-a.x*.73-seconds*.88);
+  // Displace the water itself where the keeper pushes through. Let the
+  // swell travel past the banks and die away before it reaches the spring.
+  if(hot<.5&&wake.z>.01){
+   vec2 q=a.xz-wake.xy;
+   float d=length(q)+.164*sin(q.x*1.83+q.y*.518)+.093*sin(q.y*2.3-q.x*.393);
+   float push=.086*exp(-.279*d)*sin(d*2.72-seconds*3.96);
+   float front=d-ripple.z;
+   float lift=ripple.z<0.?0.:.053*exp(-front*front*1.15-.062*d);
+   a.y+=wake.z*(push+lift);
+  }
   p=a;rp=reflected*vec4(p,1.);
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
  }`
@@ -41,9 +52,10 @@ const depth=/* glsl */`
   vec3 swell=sin(vec3(1.39*x.x+.67*x.y+t,1.37*x.y-x.x*.739-t*.914,.68*r-1.2*t)+vec3(a,b.y)*3.4);
   float wave=dot(swell,vec3(.41,.29,.3));
   vec2 obs=x-wake.xy;
-  float front=length(obs);
-  float wakeWave=sin(9.*front-t*4.+2.6*a.y)*exp(-front*.352)*wake.z;
-  float surge=ripple.z<0.?0.:exp(-pow(abs(front-ripple.z)*1.457,2.))*sin(13.*front-13.*ripple.z);
+  float front=length(obs)+.164*sin(obs.x*1.83+obs.y*.518)+.093*sin(obs.y*2.3-obs.x*.393);
+  float wakeWave=sin(7.27*front-t*4.+3.72*a.y)*exp(-front*.352)*wake.z;
+  float surf=front-ripple.z+.23*b.x;
+  float surge=ripple.z<0.?0.:exp(-2.75*surf*surf-.065*front)*sin(6.4*surf+1.43*b.x);
   float bathDistance=length(x-bather.xy);
   float soak=hot*bather.z*exp(-bathDistance*1.27)*sin(bathDistance*23.-t*3.84+1.9*b.x);
   float moving=wakeWave+.581*surge;
@@ -66,6 +78,8 @@ const depth=/* glsl */`
   float silver=exp(-.48*abs(p.x-1.63+a.y*.36))*(.188+.213*wave+.39*b.x);
   color+=max(silver,0.)*vec3(.018,.218,.363);
   color+=vec3(.087,.28,.38)*abs(moving)+vec3(.011,.092,.095)*soak;
+  float froth=smoothstep(.403,1.06,abs(moving)*.8+abs(surge)*.391+.51*b.y+.96*c.x);
+  color+=vec3(.239,.541,.617)*froth*(1.-hot);
   float distance=length(x-origin.xz);
   color+=vec3(.175,.581,.73)*exp(-abs(distance-ring+a.x*.19)*6.)*.57;
   vec2 q=p.xz-hook.xy+a*.046;
@@ -99,7 +113,15 @@ export class Lake{
  private mirror=new T.Matrix4()
  private readonly surfaceGroup=new T.Group()
  private readonly look=P()
+ // The tide pool and the upper chamber are mutually exclusive. Their
+ // reflections can reuse the same texture, even on the first frame back.
+ glimpse(canopy:T.Scene,eye:T.PerspectiveCamera,height:number){
+  this.inGarden=true
+  this.drawMirror(canopy,eye,height)
+  return {texture:this.image.texture,transform:this.mirror}
+ }
  private frame=0
+ private inGarden=false
  constructor(private paint:CavernPaint){
   const {scene,uniforms}=paint
   this.image=new T.WebGLRenderTarget(16,16,{type:paint.w.finish.a.texture.type})
@@ -109,7 +131,7 @@ export class Lake{
     uniforms:{...uniforms,hot:{value:hot},reflected:{value:this.mirror},lakeView:{value:this.image.texture}},
     side:T.DoubleSide,transparent:true,forceSinglePass:true,depthWrite:false,vertexShader:surface,fragmentShader:depth
    })
-   const g=hot?new T.CircleGeometry(1,96):new T.PlaneGeometry(68,64,paint.simple?37:81,paint.simple?38:81)
+   const g=hot?new T.CircleGeometry(1,96):new T.PlaneGeometry(68,64,paint.simple?62:134,paint.simple?64:128)
    const mesh=new T.Mesh(g,mat)
    mesh.rotation.x=-PI*.5
    if(hot){
@@ -122,35 +144,35 @@ export class Lake{
   this.cascade()
  }
  reflect(force=false){
-  const {w,uniforms,scene,camera:eye}=this.paint
+  const {w,scene,camera:eye}=this.paint
+  const hot=eye.position.x< -17.31
+  if(!force&&!this.inGarden&&this.surfaceGroup.children[1].visible===hot&&this.frame++%(w.level==='low'?3:2))return
+  this.inGarden=false
+  this.surfaceGroup.children[0].visible=!hot
+  this.surfaceGroup.children[1].visible=hot
+  this.surfaceGroup.visible=false
+  try{this.drawMirror(scene,eye,hot?bath.y:0)}
+  finally{this.surfaceGroup.visible=true}
+ }
+ private drawMirror(scene:T.Scene,eye:T.PerspectiveCamera,y:number){
+  const {w,uniforms}=this.paint
   const renderer=w.render
   const width=w.level==='low'?288:w.level==='high'?544:432
   const h=Math.round(width/Math.max(.641,Math.min(1.93,eye.aspect)))
-  // The lake and the raised bath share a reflection target. A cut
-  // between them must bind the new surface on the very same frame,
-  // including when the visitor skips the keeper's first appearance.
-  const hot=eye.position.x< -17.31
-  const changed=width!==this.image.width||h!==this.image.height||
-   this.surfaceGroup.children[1].visible!==hot
-  if(!changed&&!force&&this.frame++%(w.level==='low'?3:2))return
   this.image.setSize(width,h)
   const cam=this.camera.copy(eye)
   const dir=eye.getWorldDirection(this.look)
-  this.surfaceGroup.children[0].visible=!hot
-  this.surfaceGroup.children[1].visible=hot
-  cam.position.y=(hot?bath.y*2:0)-eye.position.y
+  cam.position.y=y*2-eye.position.y
   cam.up.set(0,-1,0)
   dir.y=-dir.y
   cam.lookAt(dir.add(cam.position));cam.updateMatrixWorld()
   this.mirror.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
   const previous=renderer.getRenderTarget()
-  this.surfaceGroup.visible=false
-  uniforms.mirror.value=hot?1+bath.y:1
+  uniforms.mirror.value=1+y
   try{
    renderer.setRenderTarget(this.image)
    renderer.render(scene,cam)
   }finally{
-   this.surfaceGroup.visible=true
    uniforms.mirror.value=0
    renderer.setRenderTarget(previous)
   }

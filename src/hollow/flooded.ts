@@ -1,8 +1,11 @@
 import * as T from 'three'
 import {P,Brush,rgb,pack} from '../world/mesh'
-import {clamp,mix,random,TAU} from '../geo'
+import {clamp,random,TAU} from '../geo'
 import {floor,nursery,lost,lilies,pillars} from './channels'
 import type {CavernPaint} from './pigment'
+import {Waterline} from './waterline'
+import {Breach} from './breach'
+import {coral} from './jellies'
 
 const {sin,cos,PI}=Math
 const reed=['#348a8b','#4e7dad','#3f9581','#43748a','#247683','#2d96ae']
@@ -25,9 +28,6 @@ const vertex=/* glsl */`
    q.xz*=.35+.65*heat;
    q.y+=a*a*(.551-.641*heat)+.032*sin(t+3.16*position.x)*a;
   #endif
-  #ifdef ROOF
-   q.y+=.061*sin(1.41*q.x+q.z*.71+t)+.039*cos(1.27*q.z-q.x*.81-t);
-  #endif
   tint=color;surface=normalize(mat3(modelMatrix)*normal);
   p=(modelMatrix*vec4(q,1.)).xyz;
   local=uv;
@@ -40,6 +40,9 @@ const dye=/* glsl */`
  varying vec3 tint,surface,p;
  varying vec2 local;
  void main(){
+  #ifdef BED
+   if(p.y>7.298)discard;
+  #endif
   vec3 d=cameraPosition-p;
   vec3 v=normalize(d),n=normalize(surface);
   float dist=length(d);
@@ -66,7 +69,6 @@ const dye=/* glsl */`
   float b=sin(4.71*q.y-q.x*2.975-t*.59+1.93*ripple.x+2.1*cur.r);
   float caustic=smoothstep(.696,1.049,.573*a+.458*b+.32*ripple.x);
   float shaft=.75+.61*cos(p.x*.593+.428*p.y+1.54*cos(.602*p.z)+t*.276+cur.r*.217);
-  vec3 turquoise=vec3(.077,.371,.408);
   vec3 deep=vec3(.0054,.029,.081);
   vec3 sky=mix(deep,vec3(.027,.266,.315),smoothstep(-.57,.946,-v.y+.068*p.y));
   float near=1.-smoothstep(.7,3.731,length(p-swimmer));
@@ -82,17 +84,16 @@ const dye=/* glsl */`
    color+=vec3(.15,.39,.52)*pow(max(0.,dot(reflect(-v,n),normalize(vec3(.23,.89,.374)))),21.);
   #endif
   #ifdef LILY
-   color=(.472+.257*rim+.163*cur.y+heat*1.16)*tint;
-   color+=vec3(.07,.26,.32)*heat*pow(local.y,5.);
-  #endif
-  #ifdef ROOF
-   float day=.15+.45*cur.r+.42*cur.b+.14*shaft+.344*caustic;
-   color=mix(turquoise*day,vec3(.387,.859,.926),smoothstep(.56,.91,abs(v.y))*(.36+.526*day));
-   sky+=vec3(.071,.16,.17)*max(0.,-v.y);
+   color=(.378+.161*rim+.138*cur.y+heat*.657)*tint;
+   color+=vec3(.07,.19,.26)*heat*pow(local.y,5.);
+   color/=1.+.413*color;
   #endif
   float mist=1.-exp(-.0048*dist*dist);
   color=mix(color,sky,mist);
   color+=vec3(.048,.17,.19)*(.56+.43*shaft)*smoothstep(-.71,.79,-v.y)*min(1.,dist*.057);
+  float dry=smoothstep(7.19,7.796,p.y);
+  vec3 stone=tint*vec3(.481,.472,.864)*(.489+.879*fresnel);
+  color=mix(color,mix(stone,vec3(.021,.047,.139),1.-exp(-.00174*dist*dist)),dry);
   gl_FragColor=vec4(color,1.);
  }`
 
@@ -145,6 +146,8 @@ function flower(b:Brush,index:number){
 
 export class Flooded{
  readonly scene=new T.Scene()
+ readonly lake:Waterline
+ readonly breach:Breach
  private t={value:0}
  private opening:{value:number}[]=[]
  private seed={value:P()}
@@ -155,7 +158,7 @@ export class Flooded{
  private destination={value:P()}
  private glint={value:0}
  private origin={value:P()}
- constructor(art:CavernPaint){
+ constructor(art:CavernPaint,splash:()=>void){
   this.scene.background=new T.Color('#063451')
   this.uniforms={t:this.t,water:art.uniforms.fiber,swimmer:this.seed}
   const r=random(7615),u=r.range
@@ -169,11 +172,11 @@ export class Flooded{
    cliff.face(px(x,z),px(x,z+1),px(x+1,z+1),px(x+1,z),r.pick(['#6d6e85','#677788','#57748a','#4d7690']))
   }
   for(let i=0;i<(art.simple?421:733);i++)stone()
-  // Great columns braid together into archways at the roof of the nursery.
+  // Sink the tops of the fluted roots into the matching cap stems.
   for(const [i,[x,z,w]] of pillars.entries()){
    const base=P(x,-1,z)
-   const trunk=Array.from({length:14},(_,j)=>offset(base,w*(.083+.092*cos(j*.486)),.813*j,i*.729+j*.592))
-   const radius=trunk.map((_,j)=>w*(.823+.106*sin(j*1.413+i)+.44*Math.exp(-j)))
+   const trunk=Array.from({length:12},(_,j)=>offset(base,w*(.083+.092*cos(j*.486)),.814*j,i*.729+j*.592))
+   const radius=trunk.map((_,j)=>w*(.823+.106*sin(j*1.413+i)+.44*Math.exp(-j))*(j===11?.346:j===10?.887:1))
    branches.limb('#483850',trunk,radius,15,.09,.083,.11)
    for(let j=0;j<9;j++){
     const a=j*TAU/9
@@ -185,20 +188,6 @@ export class Flooded{
     branches.limb(tint,feet,[.336*w,.25*w,.152*w,.047*w])
     const l=twist[5+j%3]
     seed(l,u(.254,.816),.132,r.pick(gem),jewels)
-   }
-   if(i%2===0){
-    const [tx,tz]=pillars[i+1]
-    const arc=Array.from({length:16},(_,j)=>{
-     const s=j/15
-     return P(mix(x,tx,s),5.881+1.953*Math.pow(Math.max(.00001,sin(s*PI)),.601),mix(z,tz,s)+.827*sin(s*PI))
-    })
-    branches.limb('#523d59',arc,arc.map((_,k)=>.492+.086*sin(1.261*k)),11)
-    for(let k=4;k<12;k++){
-     const start=arc[k]
-     const at=offset(start,.12,-u(.531,1.09),k)
-     reeds.limb('#3e9589',[start,at],[.059,.012],5)
-     jewels.rock('#87fdd3',at.x,at.y,at.z,.036,.082,.036)
-    }
    }
   }
   for(let i=0;i<118;i++){
@@ -248,6 +237,7 @@ export class Flooded{
    cliff.face(p(i,-6),p(i+1,-6),p(i+1,9),p(i,9),'#284d65')
   }
   this.nest(cliff,reeds,jewels)
+  coral(cliff,reeds,jewels,art.simple)
   const shoot=new Brush()
   flower(shoot,0)
   this.shoot=shoot.end(this.material('LILY',this.growth),this.scene,'A new lily',false)!
@@ -257,13 +247,11 @@ export class Flooded{
   branches.end(this.material('WALL'),this.scene,'Under the roots',false)
   reeds.end(this.material('LEAF'),this.scene,'Waterweed',false)
   jewels.end(this.material('PRISM'),this.scene,'The crystal garden',false)
-  const roof=new T.Mesh(new T.PlaneGeometry(75,72,37,36),this.material('ROOF'))
-  roof.position.set(0,7.27,-9.4);roof.rotation.x=PI*.5
-  roof.name='Daylight on the water'
   for(const child of this.scene.children){
    if(child instanceof T.Mesh)pack(child.geometry)
   }
-  this.scene.add(roof)
+  this.breach=new Breach(this.scene,art.simple,splash)
+  this.lake=new Waterline(art,this.scene,this.t,this.seed,this.breach)
   this.shafts(art.simple)
   this.life(art.simple)
  }
@@ -419,6 +407,7 @@ export class Flooded{
   const geometry=new Set<T.BufferGeometry>()
   this.scene.traverse(p=>{
    if(p instanceof T.Mesh||p instanceof T.Points){
+    if(p instanceof T.InstancedMesh)p.dispose()
     geometry.add(p.geometry)
     for(const material of [p.material].flat())materials.add(material)
    }

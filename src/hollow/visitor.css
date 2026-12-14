@@ -87,20 +87,40 @@
 .cave-depth button:active{background:#21687a91}
 .hollow-play[data-aim] .cave-depth{display:none}
 .hollow-play[data-view=swim] .cave-stop{right:calc(var(--margin) + 70px)}
+@media(prefers-reduced-motion:no-preference){
+ .hollow-play[data-view=swim] .cave-stop{transition:opacity .22s}
+ .hollow-play[data-above] .cave-stop:not(:focus-within){opacity:.24}
+}
 .hollow-play[data-view=watch] .cave-veil{background:linear-gradient(#020c2078,transparent 21%)}
 @media (min-width:761px) and (pointer:fine){
  .cave-depth{bottom:max(var(--bottom),7dvh)}
 }
 @media(max-width:580px) and (min-height:475px){
  .hollow-play[data-view=swim]:has(.cave-depth) .cave-stop{left:var(--margin);top:calc(var(--top) + 49px);bottom:max(var(--bottom),31px);right:var(--margin)}
- .hollow-play[data-view=swim] .cave-stop>div{position:absolute;bottom:20px;left:114px;right:51px;justify-content:center}
+ .hollow-play[data-view=swim] .cave-stop>div{position:absolute;bottom:0;left:106px;right:44px;gap:0 12px;justify-content:center}
  .hollow-play[data-view=swim] .cave-stop button:first-child:before{display:none}
  .hollow-play[data-view=swim] .cave-veil{background:linear-gradient(#061228c7,transparent 34%),linear-gradient(0deg,#03091ce9,transparent 21%)}
  .hollow-play[data-view=swim] .cave-stop p{margin:.1em 0;font-size:16px}
- .hollow-play[data-view=swim] .cave-stop button{display:block;text-align:center;text-wrap:balance;font-size:19px}
+ .hollow-play[data-view=swim] .cave-stop button{display:block;text-align:center;text-wrap:balance;font-size:18px;padding-block:4px}
  .hollow-play[data-view=lake] .cave-stop button{font-size:18px}
 }
 @media(max-height:474px){
  .cave-depth{bottom:max(15px,env(safe-area-inset-bottom))}
  .hollow-play[data-view=swim] .cave-stop{left:calc(var(--margin) + 127px);right:calc(var(--margin) + 51px);bottom:13px}
 }
+.cave-dive-tip{position:absolute;right:calc(var(--margin) + 61px);bottom:calc(max(var(--bottom),7dvh) + 37px);font-size:17px;pointer-events:none}
+@media(max-width:960px),(pointer:coarse){
+ .cave-dive-tip{bottom:calc(max(31px,var(--bottom)) + 107px);right:var(--margin);font-size:16px}
+}
+@media(max-width:580px) and (min-height:475px){
+ .hollow-play[data-view=swim] .cave-stop>div:has(button+button){display:grid;justify-items:center}
+ .hollow-play[data-view=swim] .cave-stop>div:not(:has(button+button)){bottom:19px}
+ .hollow-play[data-view=swim] nav{gap:13px;font-size:16px}
+ .cave-dive-tip{max-width:8ch;text-align:right}
+}
+@media(max-height:474px){
+ .cave-dive-tip{bottom:calc(max(15px,env(safe-area-inset-bottom)) + 111px)}
+ .hollow-play[data-view=swim] .cave-stop button{font-size:18px}
+}
+.hollow-play[data-view=swim] [data-hollow=sing-back]{min-width:76px}
+.hollow-play[data-view=swim] [data-hollow=follow]{white-space:nowrap}

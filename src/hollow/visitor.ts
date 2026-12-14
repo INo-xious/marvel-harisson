@@ -18,6 +18,7 @@ export class Visitor{
  private depth?:{id:number,direction:number}
  private depthPress=0
  private depthPad:HTMLElement
+ private friend:HTMLButtonElement
  private lastPhase=''
  get below(){return this.keeper.below}
  private line:Line
@@ -35,6 +36,7 @@ export class Visitor{
  private stick?:number
  private horizontal=0
  private forward=0
+ private tip=0
  private wheel=0
  private when=0
  private unlock=-600
@@ -51,6 +53,7 @@ export class Visitor{
   mount.innerHTML=`<div class="cave-veil"></div><i class="cave-cut" aria-hidden="true"></i>
    <nav aria-label="Mooncap Hollow">
    <button data-hollow="back">${glyph('return')}<span>Echo pool</span></button>
+   <button data-hollow="follow" title="Ask the hatchling to wait or follow (F)" hidden></button>
    <button data-hollow="lock" title="Lock mouse (V)">${glyph('aim')}<span>Lock mouse</span></button>
    <button data-hollow="gentle" data-gentle aria-label="Gentle timing" title="No time limit. Tap once for each short pull." hidden>Gentle</button>
    <button data-hollow="sound"></button>
@@ -58,12 +61,14 @@ export class Visitor{
    <div class="cave-stop" aria-live="polite" aria-atomic="true"></div>
    <div class="cave-stick" aria-hidden="true"><i></i></div>
    <div class="cave-depth" hidden>
-    <button aria-label="Swim up (E)" data-depth="-1" title="Swim up (E)"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M5 19 16 8 27 19M5 25q5-4 11 0t11 0"/></svg></button>
-    <button aria-label="Swim down (Q)" data-depth="1" title="Swim down (Q)"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M5 13 16 24 27 13M5 7q5-4 11 0t11 0"/></svg></button>
+    <button aria-label="Swim up and jump (Space or E)" data-depth="-1" title="Hold to jump (Space or E)"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M5 19 16 8 27 19M5 25q5-4 11 0t11 0"/></svg></button>
+    <button aria-label="Swim down (Shift or Q)" data-depth="1" title="Swim down (Shift or Q)"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M5 13 16 24 27 13M5 7q5-4 11 0t11 0"/></svg></button>
    </div>
+   <span class="cave-dive-tip" hidden></span>
    <i class="cave-aim" aria-hidden="true"></i>
    <span class="cave-alert" role="status"></span>`
   this.depthPad=mount.querySelector('.cave-depth')!
+  this.friend=mount.querySelector('[data-hollow=follow]')!
   this.keeper=new Keeper(art,host,this.trail,this.fish,mount)
   this.line=new Line(this.fish,mount,signal)
   this.text=mount.querySelector('.cave-stop')!
@@ -137,10 +142,17 @@ export class Visitor{
   const special=k.active&&!k.swimming
   if(this.lastPhase!==phase){
    this.lastPhase=phase
+   this.tip=phase==='swim'?7:0
+   const cue=this.root.querySelector<HTMLElement>('.cave-dive-tip')!
+   cue.hidden=!this.tip
+   cue.textContent=matchMedia('(pointer:coarse)').matches?'Hold ↑ to leap':'Hold Space to leap · Shift to dive'
    if(special||phase==='swim')this.reset()
    if(special&&this.locked)document.exitPointerLock()
   }
   this.depthPad.hidden=!k.swimming
+  const call=k.swimming?k.below?.friend:''
+  this.friend.hidden=!call
+  this.friend.textContent=call??''
   this.pad.hidden=special||this.fish.playing||this.trail.seated
   this.toggle.hidden=special||this.fish.playing||typeof this.root.requestPointerLock!=='function'
   const label=k.active?k.exit:this.fish.playing?'Put the rod away':this.trail.seated?'Stand up':'Echo pool'
@@ -150,6 +162,12 @@ export class Visitor{
   this.mute.setAttribute('aria-pressed',String(on))
   this.mute.innerHTML=glyph(on?'on':'off')
   this.line.update()
+  if(k.swimming&&k.below?.choir.listening&&!this.visit.host.still){
+   const button=this.root.querySelector<HTMLButtonElement>('[data-gentle]')!
+   button.hidden=false
+   button.setAttribute('aria-pressed',String(k.below.choir.gentle))
+   button.title='The shoal will wait for your song.'
+  }else this.root.querySelector<HTMLButtonElement>('[data-gentle]')!.title='No time limit. Tap once for each short pull.'
   const [heading,actions,hint]=this.panel
   const focused=this.text.contains(document.activeElement)
   this.text.innerHTML=(heading?'<h2>'+heading+'</h2>':'')+(hint?'<p>'+hint+'</p>':'')+'<div>'+actions+'</div>'
@@ -254,6 +272,18 @@ export class Visitor{
   }
   if(this.locked&&e.key==='Tab'){document.exitPointerLock();e.preventDefault();return}
   if(e.code==='KeyV'){e.preventDefault();if(!e.repeat)this.lock();return}
+  if(this.keeper.swimming){
+   if(e.code==='Space'){
+    e.preventDefault()
+    if(!e.repeat)this.keys.add(e.code)
+    return
+   }
+   if(e.code==='KeyF'){
+    e.preventDefault()
+    if(!e.repeat)this.act('follow')
+    return
+   }
+  }
   if(e.code==='Space'||e.key==='Enter'){
    if((e.target as HTMLElement)?.closest('button')&&!this.locked)return
    e.preventDefault()
@@ -366,7 +396,14 @@ export class Visitor{
   }
   this.art.camera.updateMatrixWorld()
   this.fish.frame(dt)
-  this.keeper.frame(dt,d,f,a,this.depth?.direction??(Math.sign(this.depthPress)||tilt))
+  const dive=this.keeper.swimming?
+   Number(!!(k('KeyQ')||k('ShiftLeft')||k('ShiftRight')))-Number(!!(k('KeyE')||k('Space'))):tilt
+  if(this.tip>0){
+   this.tip=this.depth||this.depthPress||dive||this.keeper.below?.choir.engaged?0:Math.max(0,this.tip-dt)
+   if(!this.tip)this.root.querySelector<HTMLElement>('.cave-dive-tip')!.hidden=true
+  }
+  this.keeper.frame(dt,d,f,a,this.depth?.direction??(Math.sign(this.depthPress)||dive))
+  this.root.toggleAttribute('data-above',!!(this.keeper.swimming&&this.keeper.below?.aboveWater))
   this.depthPress=Math.sign(this.depthPress)*Math.max(0,abs(this.depthPress)-dt)
   this.art.camera.updateMatrixWorld()
   if(this.trail.seated&&!this.keeper.active&&!this.visit.host.still&&this.visit.host.sound()){

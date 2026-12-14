@@ -7,6 +7,7 @@ import type {Living} from './village'
 import {pack,keepsake,lampHandle} from './keepsakes'
 import type {Token} from './pocket'
 import {pitches,readSong} from '../play/bell-song'
+import {tap} from '../rooms/fittings'
 import './gear.css'
 
 const {PI,sin,cos,min,max,abs}=Math
@@ -181,6 +182,11 @@ export class Gear {
      afford('Tend these pots',()=>{host.close();host.io.plant()},'plant')
     else afford('Find the library',()=>host.io.guide('library'),'guide')
    }
+   if(id==='jelly-bell')afford('Play the chorus',()=>{
+    host.sound(true)
+    const audio=host.audio()
+    if(audio)for(const [i,hz] of [392,493.88,587.33,784,987.77,784,587.33,392].entries())tap(audio,hz,1.673,.025,.166*i)
+   },'chorus')
    if(id==='blue-bell')afford('Ring the bell',()=>{host.sound(true);host.io.cue('chime',4)},'ring')
    if(id==='mill-song')afford('Play my tune',()=>{
     host.sound(true)

@@ -15,8 +15,9 @@ const colors=[
 // Height above the rim. Even a tilted crown keeps all its spots, folds and
 // hanging threads on the same irregular profile.
 const crown=[[0,.525],[.132,.52],[.326,.477],[.548,.381],[.776,.241],[.939,.117],[1,.051],[1.008,.014],[.983,-.021],[.823,-.027],[.591,-.013],[.357,-.046],[.21,-.106],[.1,-.177]]
-export function mooncaps(paint:CavernPaint){
- const dice=random(241223),u=dice.range,low=paint.simple
+// Both sides of the tide pool grow from the same family of profiles.
+export function capBrushes(low:boolean,submerged=false){
+ const dice=random(submerged?55166:241223),u=dice.range
  const shell=new Brush(),gill=new Brush(),wood=new Brush()
  const large=(x:number,y:number,z:number,h:number,R:number,style:number,ax=.1,az=.04)=>{
   const [dark,coat,belt,glow,stalk]=colors[style]
@@ -94,14 +95,14 @@ export function mooncaps(paint:CavernPaint){
   }
   // Sink the foot through the shoreline. A stem in the lake continues
   // all the way down past the submerged rock, even in a low reflection.
-  const root=P(x,Math.min(y-.273*R,y<.15?-2.94:y-.36),z)
+  const root=P(x,submerged?y-.968:Math.min(y-.273*R,y<.15?-2.94:y-.36),z)
   const trunk=[root,P(x-.089*sx,y+h*.212,z-.61*sz),P(x+sx*.19,y+h*.525,z+sz*.26),P(X,Y-.284*R,Z),P(X,Y+.044*R,Z)]
-  wood.limb(stalk,trunk,[.382,.241,.118,.134,.222].map(q=>q*R),big?15:8,.109,.21,.072)
+  wood.limb(stalk,trunk,(submerged?[.201,.192,.147,.156,.227]:[.382,.241,.118,.134,.222]).map(q=>q*R),big?15:8,.109,.21,.072)
   if(big){
    for(let i=0;i<12;i++){
     const a=i*TAU/12,t=R*u(.39,.896)
-    wood.limb(stalk,[P(x,y+h*.286,z),P(x+cos(a)*.221*R,y+.133*R,z+sin(a)*.221*R),P(x+cos(a)*t,y-.235*R,z+sin(a)*t)],[.078*R,.136*R,.016*R],low?4:7,.117,.176)
-    if(!low&&i%2===0){
+    if(!submerged)wood.limb(stalk,[P(x,y+h*.286,z),P(x+cos(a)*.221*R,y+.133*R,z+sin(a)*.221*R),P(x+cos(a)*t,y-.235*R,z+sin(a)*t)],[.078*R,.136*R,.016*R],low?4:7,.117,.176)
+    if(!submerged&&!low&&i%2===0){
      const rig=(j:number,r:number)=>trunk[j].clone().add(P(R*r*cos(a+.036*j),0,R*r*sin(a+.036*j)))
      const threads=[rig(1,.219),rig(2,.123),rig(3,.147),rig(4,.182)]
      gill.limb(rgb(belt,.52),threads,[.001,.004,.009,.003].map(v=>R*v),4)
@@ -141,6 +142,11 @@ export function mooncaps(paint:CavernPaint){
   const gem=point(1,.403,.604)
   if(!low)gill.rock(glow,gem.x,gem.y,gem.z,.113*radius,.059*radius,.097*radius)
  }
+ return {shell,gill,wood,dice,u,large,small}
+}
+export function mooncaps(paint:CavernPaint){
+ const low=paint.simple
+ const {shell,gill,wood,dice,u,large,small}=capBrushes(low)
  const family:[number,number,number,number,number,number,number,number][]=[
   [-7.31,-.23,-5.849,8.563,5.159,0,-.064,.097],
   [-14.28,-.31,-3.82,12.58,6.393,2,.091,-.128],

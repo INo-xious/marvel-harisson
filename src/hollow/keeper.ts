@@ -13,6 +13,7 @@ import {cup,basinSpot} from './offer'
 import {Causeway,edge,landing,path,post,stoneTime} from './causeway'
 import {bloom,pearls,risingLights} from './rise'
 import {Garden} from './garden'
+import {Splash} from './splash'
 
 const {sin,cos,PI,abs,min,max}=Math
 const seat=P(-2.156,.6,-.587),bend=P(-3.265,.693,-.112)
@@ -60,6 +61,8 @@ export class Keeper{
  private bowl
  private lamps
  private spray
+ private collar:Splash
+ private wash:Splash
  private rocks:Causeway
  private guardian?:Axolotl
  private young?:Axolotl
@@ -88,6 +91,8 @@ export class Keeper{
   this.bowl=cup(art)
   this.lamps=risingLights(art)
   this.spray=pearls(art)
+  this.collar=new Splash(art.scene,art.simple)
+  this.wash=new Splash(art.scene,art.simple)
   this.rocks=new Causeway(art,host)
   this.veil=root.querySelector('.cave-cut')!
   if(this.stage>=2){this.wake();this.tide=1}
@@ -131,6 +136,7 @@ export class Keeper{
  private prepare(){
   this.wake()
   this.capture()
+  if(this.young)this.young.mesh.visible=false
   this.go('watch')
   this.score([196,293.67,392],.356)
  }
@@ -139,6 +145,8 @@ export class Keeper{
   this.save(2)
   this.art.uniforms.ripple.value.z=-1
   this.spray(0,this.guardian!.mesh)
+  this.collar.hide();this.wash.hide()
+  this.guardian!.gesture()
   this.art.camera.position.copy(this.pose)
   this.art.camera.quaternion.copy(this.turn)
   this.veilAt(0)
@@ -163,33 +171,54 @@ export class Keeper{
    return
   }
   this.lamps(0)
-  const reveal=smooth(1.411,4.764,a),approach=smooth(1.31,8.366,a)
+  const reveal=smooth(1.662,4.112,a),approach=smooth(2.686,8.398,a)
   const cam=art.camera
-  const eye=wide.clone().add(P(-1.081*(1-approach),.573*(1-approach),.649*(1-approach)))
+  const eye=wide.clone().add(P(-.927*(1-approach),2.719*(1-approach),1.027*(1-approach)))
   const target=look.clone()
   target.y-=.873*(1-smooth(1.509,4.016,a))
   target.y-=.409*smooth(5.,8.866,a)
+  target.x+=.936*(1-approach)
   cam.position.copy(eye)
   cam.lookAt(target)
   const size=2.944*this.fit
   body.visible=true
   body.scale.setScalar(size)
-  const wave=sin(PI*smooth(2.589,6.5,a))
-  const reply=sin(PI*smooth(6.17,9.461,a))
+  // The back breaks the surface in profile. The tail follows through
+  // after the head turns towards the bather, then a forefoot waves.
+  const crest=sin(PI*smooth(2.826,5.321,a))
+  const sweep=sin(PI*smooth(3.214,6.394,a))
+  const wave=smooth(5.615,6.664,a)*(1-smooth(7.732,8.492,a))
+  const dip=sin(PI*smooth(7.935,9.366,a))
+  const toss=sin(PI*smooth(4.106,5.896,a))
+  const wakeAt=smooth(2.01,3.311,a)
+  const roll=.123*crest-.091*toss+.078*wave-.054*dip
   body.position.copy(bloom)
-  body.position.y=size*(-1.781+2.004*reveal+.124*wave-.066*reply+.018*sin(a*2.64))
-  body.position.z+=.603*smooth(5.738,9.75,a)
-  body.rotation.set(0,-.213-.313*smooth(2.947,6.31,a),-.043*reply,'YXZ')
-  actor.animate(this.time,.712-.595*reveal,.04*wave-.096*reply,reply,1-smooth(3.683,4.39,a)+.98*sin(PI*smooth(6.896,7.962,a)))
+  body.position.x+=1.372*(1-smooth(2.259,6.814,a))-.43*wave
+  body.position.y=size*(-1.634+1.855*reveal+.142*crest-.079*toss-.096*dip+.043*wave+.018*sin(a*2.64))
+  body.position.z+=.63*smooth(5.37,9.78,a)-1.08*(1-reveal)
+  body.rotation.set(.131*crest-.084*sweep,-1.821+1.295*smooth(3.076,6.426,a)-.297*wave,roll,'YXZ')
+  actor.gesture(0,wave*(.975+.073*sin(7.12*a)),1.109*sweep-.372*toss,crest+toss+wave)
+  actor.animate(this.time,.769-.594*reveal+.37*toss,.089*crest-.078*toss-.119*dip,.743*wave+.428*dip,
+   1-smooth(3.197,3.86,a)+.949*sin(PI*smooth(7.741,8.352,a)))
   this.spray(host.still?0:a,body)
+  if(!host.still){
+   // Hold the footprint of each splash still after take-off.
+   const k=size/2.944
+   if(a<6.71)this.collar.show(a-2.849,.961-1.196*k,.016,-2.06,2.258,1.812,k,-.367)
+   else this.collar.show(a-8.109,-.412+1.895*k,.016,-1.447+3.17*k,.507,.784,k)
+   if(a<4.512)this.wash.show(a-2.372,.287,.02,-2.132,1.029,1.13,k)
+   else this.wash.show(a-4.597,.086+5.462*k,.02,-2.426-2.649*k,1.104,1.564,k)
+  }
   const {wake,ripple}=art.uniforms
-  wake.value.set(body.position.x,body.position.z,host.still?0:.186+.89*wave)
+  wake.value.set(body.position.x,body.position.z,host.still?0:.193*wakeAt+1.49*crest+.879*sweep+.587*wave+.513*dip)
   ripple.value.z=host.still?-1:max(.034,(a-1.219)*2.432)
   if(host.still)return
   if(a>1.311&&this.note<1){this.note++;this.score([110,164.814,220],.221,.036)}
   if(a>2.536&&this.note<2){this.note++;host.io.cue('splash');art.wave(bloom)}
   if(a>3.423&&this.note<3){this.note++;host.io.cue('splash');this.score([293.67,392,493.883,587.33,784],.264)}
-  if(a>6.652&&this.note<4){this.note++;this.score([587.33,739.989,587.33,392],.158)}
+  if(a>4.68&&this.note<4){this.note++;host.io.cue('splash');art.wave(P(5.51*this.fit,0,-2.426-2.649*this.fit))}
+  if(a>6.652&&this.note<5){this.note++;this.score([587.33,739.989,587.33,392],.158)}
+  if(a>8.123&&this.note<6){this.note++;host.io.cue('splash');art.wave(P(-.412+1.895*this.fit,0,-1.447+3.17*this.fit))}
  }
  private get fit(){return clamp(this.art.camera.aspect*1.32,.462,1)}
  private near(){
@@ -268,7 +297,7 @@ export class Keeper{
   eye.y+=1.491
   const to=this.rocks.stride(clamp(this.distance+direction*2.99,0,landing))
   to.y+=.114
-  const target=companion.clone().add(P(-.29,.061,2.113))
+  const target=companion.clone().add(P(-.42,.143,1.768))
   if(direction>0){
    // Bring the nose into view as the feet reach the little pool.
    // Never look straight down when standing on the last stone.
@@ -320,29 +349,36 @@ export class Keeper{
   const touch=state==='dive'||state==='return'?sin(PI*smooth(0,slip,state==='dive'?age:slip*2-age)):0
   const greeted=state==='pool'||this.stage>=4&&tide===1
   const bendIn=this.leaning*(1-crossing)
-  const nod=.092*sin(2.186*t)*reply-.089*touch+.017*cos(t*2.49)
-  const size=2.683*mix(1,.927,crossing)*this.fit
+  const listen=this.response==='chime'?reply:0
+  const sway=host.still?0:sin(t*.829)*sin(t*.34)
+  const flick=host.still?0:sin(PI*smooth(.13,2.72,(t+.59)%8.21))
+  const quiet=1-.79*bendIn-.21*crossing
+  const nod=.087*sin(2.186*t)*reply-.089*touch+.027*cos(t*2.49)+.052*sway-.068*flick*quiet
+  const size=2.683*mix(1,.848,crossing)*this.fit
   body.visible=true
   body.scale.setScalar(size)
   body.position.copy(bloom).lerp(seat,tide).lerp(bend,bendIn).lerp(companion,crossing)
-  body.position.y=(.243+.022*sin(t*2.381)+.031*reply+.009*sin(t*.814))*size
-  const yaw=mix(-.52,-1.118,tide)+.027*sin(t*.57)
-  body.rotation.set(0,mix(yaw,-.15,crossing),-.054*reply+.018*sin(t*.91),'YXZ')
-  body.position.x-=(.455*reply+.096*bendIn+.72*crossing*(this.stage>=4?1:0))
-  body.position.z+=.151*reply-.289*touch
+  body.position.y=(.246+.031*sin(t*2.381)+.044*reply+.021*sin(t*.814)+.043*flick*quiet)*size
+  const yaw=mix(-.52,-1.118,tide)+.069*sin(t*.57)
+  body.rotation.set(.018*sway,mix(yaw,-.15,crossing)+.087*sway*quiet+.094*listen,
+   -.074*reply+.037*sin(t*.91)+.164*listen+.099*flick,'YXZ')
+  body.position.x-=(.455*reply+.096*bendIn+.542*crossing*(this.stage>=4?this.fit:0)+.243*sway*quiet)
+  body.position.z+=.121*reply-.289*touch-.179*flick*quiet+.074*sway
   const glow=reply+touch
   const blink=this.response==='touch'&&state==='answer'?smooth(.18,.774,age)*(1-smooth(1.592,2.4,age)):touch
-  actor.animate(t,1-tide+.117+.31*glow,nod,glow+(greeted?.23:0),blink)
+  actor.gesture(.17*flick,.91*listen+.26*flick,.382*flick+.173*sway,glow*.691+.29*flick)
+  actor.animate(t,1-tide+.174+.31*glow+.296*flick,nod,glow+(greeted?.192:0),blink)
   const {wake,ripple}=art.uniforms
   wake.value.set(body.position.x,body.position.z,host.still?0:.227+.734*glow+.42*(1-tide))
   ripple.value.z=!host.still&&state==='answer'&&age>.646?(age-.644)*3.312:-1
   if(this.young){
    const baby=this.young.mesh
-   const side=.781*size
+   baby.visible=true
+   const side=(.931+.057*sin(1.381*t))*size
    baby.position.set(body.position.x+side*cos(body.rotation.y)+size*1.16*sin(body.rotation.y),
-    .133+.039*sin(t*2.1),body.position.z-side*sin(body.rotation.y)+size*1.16*cos(body.rotation.y))
+    .144+.054*sin(t*2.1)+.051*flick,body.position.z-side*sin(body.rotation.y)+size*1.16*cos(body.rotation.y))
    baby.scale.setScalar(.534*this.fit)
-   baby.rotation.y=body.rotation.y-.61+.13*sin(t*2)
+   baby.rotation.set(0,body.rotation.y-.598+.191*sin(t*2),-.12*sin(t*1.053)-.22*flick)
    this.young.animate(t+.69,.412,reply*.17,.521,blink)
   }
  }
@@ -355,21 +391,34 @@ export class Keeper{
   this.score([587.33,493.88,392,293.665],.22)
   this.go('dive')
  }
- private plunge(){
+ private plunge(dt=0){
   const {age,state,deep,host,art}=this
   const a=host.still?slip*2:age
   const f=state==='dive'?a:slip*2-a
   const fade=smooth(slip-.654,slip-.073,f)*(1-smooth(slip+.133,slip+1.192,f))
   this.veilAt(fade)
-  if(!host.still)deep!.reflection(post,f*.794,this.time)
-  if(f<=slip){
+  if(!host.still)deep!.reflection(post,state==='dive'?f*.794:0,this.time)
+  if(state==='return'&&f<=slip){
+   // Break the surface at eye level. Lift the view with the visitor's
+   // head, stepping onto the last stone at full standing height.
+   const rise=smooth(.016,slip-.032,a-slip)
+   const step=smooth(.423,slip,a-slip)
+   const eye=post.clone().add(P(-.193,.084,.247))
+   eye.x=mix(eye.x,this.pose.x,step)
+   eye.z=mix(eye.z,this.pose.z,step)
+   eye.y=mix(eye.y,this.pose.y,rise)+.096*sin(PI*rise)
+   art.camera.position.copy(eye)
+   art.camera.quaternion.copy(face(eye,edge.clone().add(P(.728,.461,-4.241)))).slerp(this.turn,rise)
+   art.uniforms.hook.value.set(post.x,post.z,a-slip)
+   if(!host.still)this.collar.show(a-slip,post.x,.019,post.z,.537,1.286,.291)
+  }else if(f<=slip){
    const ease=smooth(.046,1.423,f),dip=smooth(1.648,slip,f)
    const eye=post.clone().add(P(-.31*(1-dip),1.193-1.127*dip,.487-.353*dip))
    this.reach(ease,eye,post.clone().add(P(.031,-.143-.43*dip,.008-.207*dip)))
    const ring=art.uniforms.hook.value
    ring.set(post.x,post.z,.152+1.334*ease)
-  }else if(state==='dive')deep!.arrive(smooth(slip,slip*2,f))
-  else deep!.rise(smooth(0,slip,a))
+  }else if(state==='dive')deep!.arrive(smooth(slip,slip*2,f),dt)
+  else deep!.rise(smooth(0,slip,a),dt)
   if(!this.note&&a>slip-.329){host.io.cue('splash');this.note++}
   if(a>=slip*2){
    this.veilAt(0)
@@ -378,6 +427,7 @@ export class Keeper{
     deep!.arrive(1)
     this.go('swim')
    }else{
+    this.collar.hide()
     this.reach(0,post,edge)
     if(deep!.reunited){
      this.save(4);this.wake()
@@ -517,7 +567,7 @@ export class Keeper{
    case 'pool':
     if(forward<-.38)this.towards(0)
     break
-   case 'dive':case 'return':this.plunge();break
+   case 'dive':case 'return':this.plunge(dt);break
    case 'swim':
     this.deep!.frame(dt,side,forward,turn,tilt)
     if(this.deep!.ashore){this.go('return');this.score([392,493.88,587.33],.199)}

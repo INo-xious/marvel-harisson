@@ -59,7 +59,7 @@ export async function openHollow(visit:Admission):Promise<Journey>{
     cam.updateMatrixWorld()
    }else visitor!.step(dt)
    if(signal.aborted)return
-   const phase=visit.mount.dataset.view??''
+   const phase=(visit.mount.dataset.view??'')+(visitor!.below?.stamp??'')
    const still=host.still||dt<=0
    const deep=!walk?visitor!.below:undefined
    const lens=deep?.cam??cam
@@ -73,7 +73,8 @@ export async function openHollow(visit:Admission):Promise<Journey>{
    w.render.info.reset()
    w.art.time(art.uniforms.seconds.value,{day:1,mist:0,inside:true},lens.position,lens.getWorldDirection(forward))
    w.finish.u.throughGlass.value=0
-   if(!deep)lake!.reflect(resize||still)
+   if(deep)deep.reflect(lake!)
+   else lake!.reflect(resize||still)
    w.finish.draw(w.render,deep?.scene??art.scene,lens)
    if(w.expose){const expose=w.expose;w.expose=undefined;expose(w.render.domElement)}
    first=false

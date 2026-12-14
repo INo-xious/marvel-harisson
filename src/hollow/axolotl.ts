@@ -6,7 +6,8 @@ const {sin,cos,pow,abs}=Math
 const vertex=/* glsl */`
  attribute vec3 color;
  attribute vec2 joint;
- uniform float time,stroke,fold,nod,glad,blink,breath;
+ uniform float time,stroke,fold,nod,glad,blink,breath,beat;
+ uniform vec4 gesture;
  varying vec3 vNormal,vColor,vPoint,local;
  varying float lit;
  void main(){
@@ -17,10 +18,11 @@ const vertex=/* glsl */`
   float phase=time*1.97;
   if(kind==1.){
    // Flexible external gills. The fern blades flutter faster at the ends.
-   float sway=.048*cos(phase*1.7+p.y*3.03+p.x*1.5)+.038*sin(phase*1.478+side);
+   float flare=gesture.w*sin(phase*4.2+side*1.37+3.2*w);
+   float sway=.058*cos(phase*1.7+p.y*3.03+p.x*1.5)+.049*sin(phase*1.478+side)+.068*flare;
    p.z+=w*(sway-.233*stroke-.22*fold);
-   p.x+=side*w*(.065*glad-.107*fold+.029*sin(phase+2.69*p.y));
-   p.y+=w*(.051*sin(phase+.87*p.x)+.147*glad-.16*fold);
+   p.x+=side*w*(.088*glad-.107*fold+.031*flare+.042*sin(phase+2.69*p.y));
+   p.y+=w*(.051*sin(phase+.87*p.x)+.147*glad-.16*fold+.229*(side>0.?gesture.y:gesture.x));
   }else if(kind==2.){
    p.y=.11+(p.y-.11)*(1.-.971*blink);
   }else if(kind==3.){
@@ -30,17 +32,33 @@ const vertex=/* glsl */`
    p.z+=w*(.1+.193*stroke)*cos(kick);
    p.x+=w*side*(.062+.16*stroke)*sin(kick);
    p.y+=w*(.073+.16*stroke)*sin(kick+.571);
+   // Lift a forepaw from the shoulder. The front toes turn out together.
+   float wave=local.z>-.76?(side<0.?gesture.x:gesture.y):0.;
+   float reach=side*.842*wave;
+   vec2 hinge=vec2(.529*side,-.117);
+   mat2 elbow=mat2(cos(reach),sin(reach),-sin(reach),cos(reach));
+   p.xy=hinge+elbow*(p.xy-hinge);
+   n.xy=elbow*n.xy;
+   // A sweep of the elbow brings the webbed toes forward and
+   // beyond the cheek. Keep the shoulder pinned to the torso.
+   p.x+=w*side*.263*wave;
+   p.y+=w*wave*(.087+.113*sin(phase*4.1));
+   p.z+=w*wave*(.649+.087*cos(phase*4.1));
   }
   // A travelling bend passes from the hips into the paddle. Rotate the
   // whole cross-section with the tangent to preserve the tail's width.
   float s=max(0.,-p.z-.116);
   float size=.081+.112*stroke;
-  float arg=phase*(.94+.343*stroke)-s*1.55;
+  float arg=beat-s*1.55;
   float delta=size*s*(.49+.366*s);
   float slope=atan(delta*1.55*cos(arg)-size*(.49+.732*s)*sin(arg));
   mat2 turn=mat2(cos(slope),-sin(slope),sin(slope),cos(slope));
   p.xz=vec2(delta*sin(arg),p.z)+turn*vec2(p.x,0.);
   n.xz=turn*n.xz;
+  // Curl the back and whip the fin up last as the animal surfaces.
+  float lift=smoothstep(.841,3.197,s)*gesture.z;
+  p.y+=lift*(.323+.133*s);
+  n.yz=mat2(cos(.46*lift),-sin(.46*lift),sin(.46*lift),cos(.46*lift))*n.yz;
   float head=smoothstep(-.85,.041,p.z);
   float angle=(nod+.021*sin(time*1.72))*head;
   mat2 tilt=mat2(cos(angle),-sin(angle),sin(angle),cos(angle));
@@ -77,11 +95,12 @@ const fragment=/* glsl */`
   // the pale dorsal markings are strong enough to glow through the mist.
   tone/=1.+.266*max(vec3(0.),tone-.314)*(1.-lit);
   float glint=sin(local.x*10.2+time+sin(local.z*9.7+time*1.4)*2.1);
-  tone+=vec3(.094,.212,.227)*wet*smoothstep(.86,1.,glint)*max(n.y,.04);
+  float submerged=wet*(1.-smoothstep(7.104,7.388,vPoint.y));
+  tone+=vec3(.094,.212,.227)*submerged*smoothstep(.86,1.,glint)*max(n.y,.04);
   float below=1.-smoothstep(-.459,.073,vPoint.y);
-  tone*=mix(vec3(1.),vec3(.537,.798,.999),max(below,wet));
+  tone*=mix(vec3(1.),vec3(.537,.798,.999),max(below,submerged));
   if(mirror<.5&&wet<.5)tone=mix(tone,vec3(.021,.097,.163),.88*(1.-smoothstep(-.871,-.106,vPoint.y)));
-  gl_FragColor=vec4(mix(tone*shade,vec3(.018,.113,.161),smoothstep(3.,19.,distance(vPoint,cameraPosition))*wet*.819),1.);
+  gl_FragColor=vec4(mix(tone*shade,vec3(.018,.113,.161),smoothstep(3.,19.,distance(vPoint,cameraPosition))*submerged*.819),1.);
  }`
 
 type Point=T.Vector3
@@ -282,18 +301,27 @@ function skin(tiny:boolean,coral:boolean){
 export class Axolotl{
  readonly mesh:T.Mesh<T.BufferGeometry,T.ShaderMaterial>
  private uniforms
+ private last?:number
  constructor(parent:T.Object3D,mirror:{value:number},small=false,coral=false,wet=false,template?:Axolotl){
   this.uniforms={
    time:{value:0},stroke:{value:0},fold:{value:0},glad:{value:0},nod:{value:0},mirror,
-   blink:{value:0},breath:{value:0},shade:{value:1},wet:{value:wet?1:0}
+   beat:{value:0},gesture:{value:new T.Vector4(0,0,0,0)},blink:{value:0},breath:{value:0},shade:{value:1},wet:{value:wet?1:0}
   }
   const material=new T.ShaderMaterial({side:T.DoubleSide,vertexShader:vertex,fragmentShader:fragment,uniforms:this.uniforms})
   const mesh=this.mesh=new T.Mesh(template?.mesh.geometry??skin(small,coral),material)
   mesh.name=coral?'The little lantern':'The keeper of the lake'
   parent.add(mesh)
  }
+ gesture(left=0,right=0,tail=0,flutter=0){
+  this.uniforms.gesture.value.set(left,right,tail,flutter)
+ }
  animate(t:number,stroke=0,nod=0,glad=0,closed=0,shade=1){
   const u=this.uniforms,phase=(t+.23)%5.183
+  // Integrate the stroke rate. Multiplying the global clock by the
+  // current speed makes the tail snap when a swimmer starts or stops.
+  if(this.last===undefined||t<this.last)u.beat.value=t*1.8518
+  else u.beat.value+=(t-this.last)*(1.8518+.676*stroke)
+  this.last=t
   u.time.value=t
   u.breath.value=sin(t*2.51)
   u.stroke.value=stroke;u.nod.value=nod;u.glad.value=glad

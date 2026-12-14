@@ -16,7 +16,8 @@ const {sin,cos,hypot}=Math
 export function floor(x:number,z:number){
  return -.39+.186*sin(x*.698-z*.493)+.141*cos(z*.976+x*.29)+.041*cos(2.724*x+.91*z)
 }
-export function confineSwimmer(p:Vector3,pad=.54){
+export const waterline=7.27
+export function confineSwimmer(p:Vector3,pad=.54,ceiling=5.928){
  p.x=clamp(p.x,range.left,range.right)
  p.z=clamp(p.z,range.far,range.near)
  for(const [x,z,r] of pillars){
@@ -25,7 +26,7 @@ export function confineSwimmer(p:Vector3,pad=.54){
   p.x=x+(d?dx/d:1)*(r+pad)
   p.z=z+(d?dz/d:0)*(r+pad)
  }
- p.y=clamp(p.y,floor(p.x,p.z)+1,5.928)
+ p.y=clamp(p.y,floor(p.x,p.z)+1,ceiling)
  return p
 }
 const clear=(a:Vector3,b:Vector3)=>{

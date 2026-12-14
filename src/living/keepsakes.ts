@@ -238,6 +238,27 @@ export function keepsake(id:string,material:T.Material,mint=false){
    b.ring(gold,0,.387,0,.044)
    break
   }
+  case 'jelly-bell':{
+   b.ring(gold,0,.355,0,.044)
+   const profile=[[.03,.313],[.137,.277],[.224,.187],[.263,.066],[.246,.028]]
+   const rim=(j:number,k:number)=>P(profile[k][0]*sin(j*TAU/30),profile[k][1],profile[k][0]*cos(j*TAU/30))
+   for(let j=0;j<30;j++){
+    for(let k=0;k<4;k++){
+     const enamel=['#d8fff1','#65eee1','#309bbe','#725391','#ffb8b1']
+     b.face(rim(j,k),rim(j+1,k),rim(j+1,k+1),rim(j,k+1),enamel[k],enamel[k+1])
+     if(j%3===0)b.bar(gold,rim(j,k),rim(j,k+1),.008,.008,5)
+    }
+    b.bar(brass,rim(j,4),rim(j+1,4),.026,.026,6)
+    if(j%3===0){
+     const p=rim(j,4),q=p.clone().add(P(.021,-.241+.079*cos(j*4),.011))
+     b.limb(gold,[p,p.clone().lerp(q,.52).add(P(.043,0,.032)),q],[.008,.01,.008],4)
+     b.rock(['#a0fff9','#ff9883','#ffa9fe'][j/3%3],q.x,q.y,q.z,.023,.051,.023)
+    }
+   }
+   b.bar(brass,P(0,.17,0),P(0,-.137,0),.032)
+   b.rock(gold,0,-.156,0,.071)
+   break
+  }
   case 'rain-chime':{
    b.ring(brass,0,.249,0,.075)
    b.pole(gold,0,.173,0,.097,.032,10)
