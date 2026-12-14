@@ -129,7 +129,13 @@ async function visit(width,height,reduced){
    }
    const gl=w.render.getContext()
    const [x,,z]=t.current.eye
-   return {f:landingProbe.frame(),gl:gl.getError(),lost:gl.isContextLost(),valid:t.paths.open(x,z),
+   const {building,model}=t.life.sluice
+   const falls=w.scene.children.filter(o=>o.name==='A hollow in the slate')
+   const cascade={
+    started:!!(building||model),attached:falls.length,
+    complete:falls.length===1&&['Whitewater','Rising footway','The dark passage'].every(n=>falls[0].getObjectByName(n))
+   }
+   return {f:landingProbe.frame(),cascade,gl:gl.getError(),lost:gl.isContextLost(),valid:t.paths.open(x,z),
     controls:['welcome','route','stop','travelMode'].map(k=>visible(el(k))),
     action:reachable(el(mode).querySelector('[data-do="'+action+'"]'))&&
      (t.id!=='mill'||reachable(el(mode).querySelector('[data-do="enter"]'))),
@@ -144,7 +150,11 @@ async function visit(width,height,reduced){
   assert(state.action&&(!i||state.arrows),'Unreachable button at '+stops[i])
   if(!i)assert.equal(state.title,1)
   assert.equal(state.f.at,i)
+  // The first pass should do no work on the title, begin off scene on
+  // approach, then show one complete waterfall even with motion off.
   if(!shots[i]){
+   if(i===0)assert.equal(state.cascade.started,false)
+   if(i===3)assert.deepEqual(state.cascade,{started:true,attached:0,complete:false})
    shots[i]=state.f
    if([1,4,8].includes(i))assert(state.f.surfaces&1,'Missing river')
    if([3,5,6].includes(i))assert.equal(state.f.surfaces,0)
@@ -155,6 +165,7 @@ async function visit(width,height,reduced){
     await shot(stops[i])
    }
   }
+  if(i===4)assert.deepEqual(state.cascade,{started:true,attached:1,complete:true})
   verify(state.f)
  }
  const record=async(from,to,perform,label,via)=>{

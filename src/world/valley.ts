@@ -78,7 +78,21 @@ export class Valley{
  sail=new BrookSail(this.art)
  rain=0
  weather=new Weather(this)
- buildFalls(){return falls(this)}
+ private bank?:T.Group
+ *buildFalls(){
+  yield this.bird.root
+  yield this.bank
+  return yield* falls(this)
+ }
+ // The first river view also brings the kingfisher and wet stones
+ // on screen. Submit each group while the next is still being built.
+ primeRiver(group:T.Group){
+  const previous=this.render.getRenderTarget()
+  try{
+   this.render.setRenderTarget(this.finish.frame)
+   this.render.compile(group,this.camera,this.scene)
+  }finally{this.render.setRenderTarget(previous)}
+ }
  brook=new Brook(this.art)
  stones=new Skipping(this.art,this.brook)
  rise=new Rise(this.art,this.brook)
@@ -119,7 +133,7 @@ export class Valley{
   const ground=valleyFloor(this.art,this.trees).then(()=>complete?.('terrain'))
   await yieldToPage()
   headwaters(this.art)
-  this.wheels=waymarks(this.art);riverside(this.art);shoreline(this.art)
+  this.wheels=waymarks(this.art);this.bank=riverside(this.art);shoreline(this.art)
   complete?.('brook')
   await yieldToPage()
   wood(this.art,this.trees)

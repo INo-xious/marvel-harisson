@@ -2,7 +2,7 @@ import {type Pair,clamp,ledgePath,distance,fallPortal,inFalls,onLedge,smooth,und
 import {btn} from '../ui/destinations'
 import {tap} from '../rooms/fittings'
 import {chimes,chimeAt} from './cavern'
-import type {falls} from './falls'
+import type {Valley} from '../world/valley'
 import {MoonPass} from './moonpass'
 import type {Living} from './village'
 
@@ -16,7 +16,8 @@ const end=inFalls(0,1.48,-2.67)
 /** Only the brass wheel is reachable from shore. Both directions use
  * the outdoor pathfinder. The workshop has no connection to this walk. */
 export class Sluice{
- private model?:ReturnType<typeof falls>
+ private building?:ReturnType<Valley['buildFalls']>
+ private model?:ReturnType<Sluice['prepare']>
  private fraction=0
  private opening=false
  private score=0
@@ -188,11 +189,30 @@ export class Sluice{
    this.host.redraw()
   }
  }
+ // Prepare on approach, off scene. A direct visit to the river still
+ // needs the complete cascade, gates and path on the very first frame.
+ private prepare(immediate:boolean){
+  const work=this.building??=this.host.world.buildFalls()
+  const until=performance.now()+2.35
+  do{
+   const step=work.next()
+   if(step.done){
+    this.building=undefined
+    return step.value
+   }
+   if(step.value&&!immediate)this.host.world.primeRiver(step.value)
+  }while(immediate||performance.now()<until)
+ }
  tick(dt:number){
-  const t=this.t
-  if(!this.model&&t.current.eye[0]<-7.5)this.model=this.host.world.buildFalls()
-  if(!this.model)return
+  const t=this.t,x=t.current.eye[0]
+  const approaching=x < -3.6,atRiver=x < -7.5
+  if(!this.model&&approaching&&!t.room)this.model=this.prepare(atRiver)
   const m=this.model
+  if(!m)return
+  if(!m.group.parent){
+   if(!atRiver)return
+   this.host.world.scene.add(m.group)
+  }
   if(this.lifted&&this.gap<1){
    this.gap=this.host.still?1:clamp(this.gap+dt*.38)
    if(this.gap===1){this.host.io.cue('bell',3);this.host.redraw()}
@@ -210,7 +230,7 @@ export class Sluice{
    this.t.reset()
    this.visit=new MoonPass(this.host)
   }
-  m.group.visible=!t.room&&t.current.eye[0]<-3.6
+  m.group.visible=!t.room&&approaching
   if(!m.group.visible||!this.near&&distance(t.current.eye[0],t.current.eye[2],fallPortal.x,fallPortal.z)>12){
    if(this.opening&&!t.route.length)this.opening=false
   }

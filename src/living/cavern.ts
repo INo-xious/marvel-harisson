@@ -58,7 +58,7 @@ function prism(b:Brush,at:T.Vector3,h:number,r:number,ink:string,yaw:number){
 export const chimes=['Amethyst','Aquamarine','Amber']
 export const crystalHue=['#b585ff','#48f5d9','#ffb63f']
 export const chimeAt=(i:number):Vec=>[(i-1)*.61,2.693,-4.61]
-export function grotto(root:T.Group,w:Valley){
+export function* grotto(root:T.Group,w:Valley){
  const b=new Brush(),crystals=new Brush(),lanterns=new Brush(),r=random(439005),u=r.range
  const stone=['#3d314b','#354255','#3d4652','#423954','#2d4a51','#293d4f']
  const vault=new T.Group()
@@ -67,7 +67,8 @@ export function grotto(root:T.Group,w:Valley){
  mineralStream(vault,w)
  // Vertical faces, narrow footings and overhanging rock surround the
  // whole cove. The channel beneath the path stays at the river's level.
- const gate=rootGate(vault,w)
+ const gate=yield* rootGate(vault,w)
+ yield
  for(const k of [-1,1])b.box('#0c1a2b',k*1.621,2.29,-5.21,1.143,3.51,.274)
  b.box('#192639',0,3.962,-2.79,4.38,.285,4.56)
  for(const k of [-1,1]){
@@ -92,6 +93,7 @@ export function grotto(root:T.Group,w:Valley){
   const cord=[P(k*.743,1.959,-1.653),P(k*.743,1.783,-2.32),P(k*.743,1.959,-2.96),P(k*.743,1.778,-3.61),P(k*.743,1.959,-4.031)]
   b.limb('#b89a6d',cord,cord.map(()=>.019),7,.08,.08,.03)
   b.bar(iron,P(k*.485,1.345,-1.389),P(k*.485,1.345,-4.17),.144,.151)
+  yield
  }
  for(let j=0;j<16;j++){
   const z=-1.347-j*.18
@@ -105,6 +107,7 @@ export function grotto(root:T.Group,w:Valley){
   const h=u(.29,.82)
   b.limb(r.pick(stone),[P(x,3.6,z),P(x+.043,3.6-h*.43,z),P(x-.07,3.6-h,z+.109)],[h*.24,h*.148,.007],6,.04,.3)
  }
+ yield
  // Three crystal pendulums. Hollow sockets over the arch catch each
  // successful note. The drop at the centre is the final keepsake.
  const brasswork=new Brush()
@@ -138,6 +141,7 @@ export function grotto(root:T.Group,w:Valley){
   return {g,flash,notch,x,y:y+.743}
  })
  brasswork.bar(brass,P(-.93,3.465,-4.61),P(.93,3.465,-4.61),.058,.058,8)
+ yield
  const rack=brasswork.end(w.art.ink('HOUSE UNDER'),vault,'The chime rail',false)!
  // Overlapping crowns meet the broken root faces when the rail retracts.
  for(let j=0;j<10;j++){

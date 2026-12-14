@@ -4,9 +4,18 @@ import {Brush,P,rgb} from '../world/mesh'
 
 const {abs,sin,cos,pow,exp,max,sqrt}=Math
 
+// Mooncap assembles the return passage behind its loading screen. On
+// the walk to the river, the same work can span several visible frames.
+export function passageRock(parent:T.Object3D,deep=false){
+ const work=shapePassage(parent,deep)
+ let step=work.next()
+ while(!step.done)step=work.next()
+ return step.value
+}
+
 // Build in metres from the sill. The first few metres let the visitor
 // keep walking straight. A spur of rock hides the turn beyond the pools.
-export function passageRock(parent:T.Object3D,deep=false){
+export function* shapePassage(parent:T.Object3D,deep=false){
  const r=random(deep?272943:492739),u=r.range
  const stone=new Brush(),spar=new Brush()
  const slate=['#667296','#565b85','#5d5b77','#474965','#525073','#536983']
@@ -38,6 +47,7 @@ export function passageRock(parent:T.Object3D,deep=false){
    if(j===rings.length-1)stone.face(b[i],b[k],p(0,1.1,stations[j]),null,'#111022')
   }
  }
+ yield
  // Broken bedding planes, jutting lintels and a splintered underside.
  for(const side of [-1,1]){
   for(let j=0;j<11;j++){
@@ -56,6 +66,7 @@ export function passageRock(parent:T.Object3D,deep=false){
    const a=p(side*t*u(.723,.942),.091,d)
    stone.rock(r.pick(slate),a.x,a.y,a.z,u(.193,.394),u(.153,.454),.521,[.137,d,tilt],-1,.39)
   }
+  yield
  }
  for(const [x,d,length,span] of [[.33,.314,.29,.571],[-.463,.124,.403,.542],[-.342,1.729,.57,.653],[.701,2.724,.517,.547],[-.148,3.213,.287,.842],[-.51,4.23,.668,.943],[.447,4.82,.493,.674]]){
   const q=p(x,roof(d),d)
@@ -93,6 +104,7 @@ export function passageRock(parent:T.Object3D,deep=false){
   const d=u(.029,5.379),w=u(.014,.134),a=p((j%2?1:-1)*u(.371,.842)*wide(d),.034,d)
   stone.rock(r.pick(slate),a.x,a.y,a.z,w,w*u(.25,.725),w*u(.53,1.347),[0,d,.089],0,.36)
  }
+ yield
  // Crystals emerge in seams. The small lamps of light mark different
  // distances along the wall, with the brightest pool just past the bend.
  const lights:{q:T.Vector3,hue:T.Color,f:number}[]=[]
@@ -138,10 +150,11 @@ export function passageRock(parent:T.Object3D,deep=false){
  }
  // Bake diffuse bounce and contact shading on the actual facets. No
  // per-frame lights or extra passes are required at either threshold.
- const bake=(b:Brush,glowing=false)=>{
+ function* bake(b:Brush,glowing=false){
   const {pos,nor,col}=b
   const normal=P(),v=P(),towards=P()
   for(let i=0;i<pos.length;i+=3){
+   if(i%3072===0)yield // shade a thousand vertices at a time
    const q=v.fromArray(pos,i),n=normal.fromArray(nor,i)
    const {x,y,z}=q
    const y0=y-bed(z),side=(x-axis(z))/wide(z)
@@ -169,7 +182,9 @@ export function passageRock(parent:T.Object3D,deep=false){
    nor[i]*=s;nor[i+2]*=-s
   }
  }
- bake(stone);bake(spar,true)
+ yield* bake(stone)
+ yield* bake(spar,true)
+ yield
  // One opaque batch per scene. Keep the same vertex layout as the shore.
  for(const v of spar.idx)stone.idx.push(stone.size+v)
  for(const a of ['pos','col','nor','uv'] as const)for(const v of spar[a])stone[a].push(v)

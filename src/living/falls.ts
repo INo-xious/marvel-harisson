@@ -12,18 +12,23 @@ const brass='#e2a145',green='#165350',oak='#884327',iron='#343340',gold='#ffce75
 const lip=4.29
 // A single surface runs down the high brook, rolls over the uneven lip
 // and fans out below. Two banks share a centre seam until the wheel turns.
-function water(w:Valley,parent:T.Group){
+function* water(w:Valley,parent:T.Group){
  const split={value:0}
  const uniform={...w.art.uniforms,split}
  const geometry=new Brush(),spray=new Brush(),rng=random(6283)
  const bend=new T.CatmullRomCurve3([P(0,lip,.086),P(0,lip+.034,-1.09),P(.965,lip+.083,-2.96),P(2.83,lip+.17,-4.98),P(4.93,lip+.284,-7.83)])
+ // All the vertices across a row share one section of the stream.
+ const inlet=Array.from({length:26},(_,i)=>{
+  const u=(i+1)/26,dir=bend.getTangent(u)
+  const width=1.54+.94*smooth(.23,.94,u)+.09*sin(11*u)
+  return {pos:bend.getPoint(u),right:P(-dir.z,0,dir.x).normalize(),width}
+ })
  // t measures time in free fall. Negative t follows the incoming current.
  function point(side:number,s:number,t:number){
   const a=s*side
   if(t<0){
-   const u=-t*.5,pos=bend.getPoint(u),dir=bend.getTangent(u)
-   const width=1.54+.94*smooth(.23,.94,u)+.09*sin(11*u)
-   return pos.addScaledVector(P(-dir.z,0,dir.x).normalize(),a*width)
+   const {pos,right,width}=inlet[Math.round(-t*13)-1]
+   return pos.clone().addScaledVector(right,a*width)
   }
   const edge=smooth(.53,1,s)
   const fan=t*(.25+.169*sin(6*a)+.053*sin(23*a))
@@ -35,12 +40,14 @@ function water(w:Valley,parent:T.Group){
   const side=P(0,0,k)
   const channel=(x:number,t:number)=>point(k,x,t)
   for(let i=0;i<34;i++){
+   if(i%10===0)yield
    const x=i/34,X=(i+1)/34
    for(let j=-26;j<30;j++){
     const a=j<0?j/13:j/30,b=j<0?(j+1)/13:(j+1)/30
     geometry.face(channel(x,a),channel(X,a),channel(X,b),channel(x,b),'#f5faff',undefined,side,[x,a,X,b])
    }
   }
+  yield
   // Broken veils spring off individual catches in the slate. Vary their
   // reach and curvature so they leave clear slits along the silhouette.
   for(let i=0;i<28;i++){
@@ -53,6 +60,7 @@ function water(w:Valley,parent:T.Group){
    }
   }
  }
+ yield
  const vertexShader=`
    uniform float clock,split;
    varying vec2 st;
@@ -178,13 +186,12 @@ function wheel(w:Valley,parent:T.Group){
  return wheel
 }
 
-export function falls(w:Valley){
+export function* falls(w:Valley){
  const group=new T.Group(),b=new Brush(),plants=new Brush()
  const rng=random(3689),{pick,range:r}=rng
  const {x,z,y,angle}=fallPortal
  group.position.set(x,y,z);group.rotation.y=angle
  group.name='A hollow in the slate'
- w.scene.add(group)
  const stones=['#57626a','#6e6570','#564c55','#59636b','#617472','#615763']
  function layer(x:number,y:number,z:number,W:number,H:number,D:number,grass=true){
   const a=r(-.29,.29),c=pick(stones)
@@ -205,10 +212,12 @@ export function falls(w:Valley){
    layer(k*r(2.113,2.25),1.31,z,r(.721,.982),r(1.42,2.16),r(.89,1.29),false)
    if(j>0)layer(k*1.746,r(3.31,3.49),z,.897,r(.65,1.041),1.13)
   }
+  yield
   layer(k*1.718,1.56,-.523,.578,1.91,.687)
   layer(k*1.81,3.59,-.581,.95,.78,.779)
   for(let j=0;j<5;j++)layer(k*r(2.138,2.9),.731,-1.59-j*.78,.842,r(.675,1.45),1.31)
  }
+ yield
  // Taper the cavern roof into the high bank. The stream starts in the
  // existing river upstream, then winds between these uneven shoulders.
  for(const [x,y,z,u,v,d] of [
@@ -229,6 +238,7 @@ export function falls(w:Valley){
  b.box('#45545a',0,4.103,-.162,3.337,.269,.638)
  for(let j=0;j<14;j++)b.rock(pick(stones),(j-6.5)*.228,4.058,.052,r(.19,.251),r(.114,.19),r(.121,.244),[0,r(-.22,.22),.11],-1)
 
+ yield
  for(const [x,y,z,u,v,d] of [
   [-1.89,3.95,-.128,.783,.651,.902],[-2.21,3.081,.34,.672,.976,.948],
   [-2.04,1.573,.846,1.044,.852,.946],[-1.79,.684,1.093,.772,.649,.952],
@@ -246,9 +256,13 @@ export function falls(w:Valley){
   [3.692,1.17,-1.722,.794,.909,1.532],
   [-2.748,2.59,-2.51,.948,.837,1.255],[-2.585,3.652,-3.876,.924,1.141,1.382],
   [-1.97,3.671,-5.26,1.052,.98,1.564],[-2.048,3.23,-7.15,1.133,1.164,1.093]
- ])layer(x,y,z,u,v,d)
+ ]){
+  layer(x,y,z,u,v,d)
+  yield
+ }
  // Split ledges and roots cut across the seams where the rock meets water.
  for(const [x,y,z,s] of [[-1.78,4.47,.455,.81],[1.79,4.379,.25,.76],[-2.196,3.895,1.014,.93],[-1.829,2.31,1.39,.55],[1.846,3.265,.684,.5],[3.309,4.871,-.966,.86],[4.73,4.917,-1.938,1.179],[5.334,3.806,-2.645,.9],[-2.817,3.49,-2.91,.914]]){
+  yield
   for(let i=0;i<7;i++){
    const shift=r(-.53,.51)*s,length=r(.47,1.843)*s
    const at=(q:number)=>P(x+shift+.082*sin(q*8+shift*7),y-q*length,z+.167*sin(q*PI)+.148*sin(i+.7))
@@ -265,9 +279,12 @@ export function falls(w:Valley){
   const a=PI*j/41
   b.rock(pick(stones),1.184*cos(a),2.45+sin(a)*1.113,-.441,r(.072,.208),r(.133,.268),.314,[0,a,0])
  }
+ yield
  b.end(w.art.ink('HOUSE'),group,'Shelves of moss and slate',false)
  plants.end(w.art.ink('MEADOW'),group,'Ferns of the upper brook',false)
- const split=water(w,group),handle=wheel(w,group)
+ const split=yield* water(w,group)
+ yield group
+ const handle=wheel(w,group)
  const gates=[-1,1].map(k=>{
   const arm=new T.Group()
   group.add(arm)
@@ -287,7 +304,8 @@ export function falls(w:Valley){
   for(const k of [-1,1])b.pole(brass,x+k*.483*cos(a),y+.006,z-k*.483*sin(a),.018,.013,8)
  }
  b.end(w.art.ink('HOUSE'),path,'Oak sleepers',false)
- const vault=grotto(group,w)
+ yield
+ const vault=yield* grotto(group,w)
  return {group,handle,split,vault,set(q:number){
   handle.rotation.z=-q*TAU*1.35
   gates.forEach((g,i)=>g.rotation.y=(i===1?1:-1)*(1-smooth(0,.85,q))*1.456)

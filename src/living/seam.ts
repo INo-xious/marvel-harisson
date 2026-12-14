@@ -1,12 +1,12 @@
 import * as T from 'three'
-import {passageRock} from './passage-rock'
+import {shapePassage} from './passage-rock'
 import {random,smooth} from '../geo'
 import type {Valley} from '../world/valley'
 import {Brush,P,rgb} from '../world/mesh'
 
 // Two matching edges are sampled once. The roots and mineral threads sit
 // on the moving stones, so the seam can widen without stretching the bark.
-export function rootGate(room:T.Group,w:Valley){
+export function* rootGate(room:T.Group,w:Valley){
  const randomize=random(43271),u=randomize.range
  const wall=['#514768','#494568','#424163','#415062','#505975']
  const edge=[.026,-.094,-.031,.048,.018,-.109,-.031,.092,-.018,.034]
@@ -15,7 +15,8 @@ export function rootGate(room:T.Group,w:Valley){
   step.rock(j%2?'#37465f':'#514c69',0,1.361,-4.25-.231*j,1.112,.14,.264,[0,u(-.018,.018),.007*Math.sin(j)],-1)
   for(const k of [-1,1])buds.rock('#79d9e3',.618*k,1.477,-4.25-.231*j,.029,.014,.051)
  }
- passageRock(room)
+ yield* shapePassage(room)
+ yield
  step.box('#0b1621',0,3.888,-5.791,2.789,.465,1.62)
  const gates=[-1,1].map(sign=>{
   const leaf=new T.Group(),stone=new Brush(),light=new Brush()
