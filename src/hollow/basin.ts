@@ -1,6 +1,6 @@
 import {Brush,P,rgb} from '../world/mesh'
 import {passageRock} from '../living/passage-rock'
-import {random,TAU} from '../geo'
+import {random,TAU,smooth} from '../geo'
 import {path,footing,bath,at,shore,closest} from './path'
 import type {CavernPaint} from './pigment'
 const {sin,cos}=Math
@@ -108,19 +108,23 @@ export function basin(paint:CavernPaint){
  const budget=paint.simple
  const r=random(8714),u=r.range
  const cliff=new Brush(),crag=['#393c69','#413d68','#494675','#2d365e','#333459','#364771']
- const outer=(a:number,f:number,k:number)=>{
+ const outer=(a:number,f:number,k:number,wall=false)=>{
   const h=1+.083*sin(a*5)+.137*cos(a*7+1.2)+.035*sin(a*19+1.5)
   const x=(39+3.6*cos(a*9+k*.271))*h*f,z=(35+1.23*sin(a*11+k*.438))*h*f
-  return P(-2+x*cos(a),k+.813*sin(a*6+k*.12),-6+z*sin(a))
+  const dx=-2+x*cos(a),dz=-6+z*sin(a)
+  // Draw the distant wall behind the curved return passage.
+  const gap=wall?1-smooth(5.53,12.34,Math.abs(dx-3.7)):0
+  return P(dx,k+.813*sin(a*6+k*.12),dz+gap*Math.max(0,27.61-dz)*smooth(5,15,dz))
  }
  const tiers=[[1.21,-4],[1,3],[1.09,7],[1.14,13],[1.053,22],[.882,25],[.641,27],[.533,30],[.24,32],[.148,35],[0,44]]
  for(let i=0;i<89;i++){
   const a=i*TAU/89,d=a+TAU/89
   for(let j=1;j<tiers.length;j++){
    const l=tiers[j-1],h=tiers[j]
-   cliff.face(outer(a,l[0],l[1]),outer(d,l[0],l[1]),outer(d,h[0],h[1]),outer(a,h[0],h[1]),r.pick(crag),r.pick(crag))
+   cliff.face(outer(a,l[0],l[1],true),outer(d,l[0],l[1],true),outer(d,h[0],h[1],true),outer(a,h[0],h[1],true),r.pick(crag),r.pick(crag))
   }
  }
+ const outerDepth=(x:number,z:number)=>z>=18&&x> -5.66&&x<13.21?Math.max(z,31.307):z
  for(let i=0;i<137;i++){
   const a=TAU*i/137
   const k=outer(a,u(.788,1),0)
@@ -129,13 +133,13 @@ export function basin(paint:CavernPaint){
   if(k.z>10&&k.z<19&&k.x<5&&k.x> -12)continue
   const h=u(3,16)
   const p=r.pick(crag)
-  cliff.rock(p,k.x,h-3,k.z,u(2.3,6.1),h+3,u(2.3,5.91),[u(-.15,.15),a,u(-.12,.12)],-1)
+  cliff.rock(p,k.x,h-3,outerDepth(k.x,k.z),u(2.3,6.1),h+3,u(2.3,5.91),[u(-.15,.15),a,u(-.12,.12)],-1)
   const s=u(.691,1.184)
   const x=k.x*s,z=k.z*s
   const color=r.pick(crag),w=u(1.52,3.57),height=u(.94,6.38),depth=u(2,4)
   const near=closest(x,z)
   if(near.d>near.a.width+Math.max(w,depth)+.4)
-   cliff.rock(color,x,.3,z,w,height,depth,[.09,a,.17],-1)
+   cliff.rock(color,x,.3,outerDepth(x,z),w,height,depth,[.09,a,.17],-1)
  }
  for(let j=0;j<208;j++){
   const a=u(0,TAU),f=u(.118,.91)
@@ -161,7 +165,7 @@ export function basin(paint:CavernPaint){
   [-18.761,1.961,5.126,5.107,4.56,4.393],[-16.841,3.771,9.356,3.249,4.417,5.566],
   [-21.57,8.566,-3.371,10.188,3.128,11.56],[-23.1,13.719,-8.376,8.166,5.163,8.941],
   [-15.121,7.953,-.684,3.932,3.549,5.634],[-25.36,-.691,-6.38,9.693,2.291,8.76],
-  [2.212,6.19,24.523,7.27,9.112,2.893],[6.234,4.08,15.437,2.291,6.844,4.373],
+  [2.212,6.19,27.35,7.27,9.112,2.893],[6.234,4.08,15.437,2.291,6.844,4.373],
   [-2.538,.419,15.926,5.146,6.166,2.856],[10.176,2.01,13.91,3.173,5.19,4.16],
   [-9.56,.616,15.13,5.863,3.968,3.691]
  ])cliff.rock(r.pick(crag),x,y,z,w,h,d,[0,u(-.169,.169),u(-.051,.051)],-1)
@@ -239,7 +243,7 @@ export function basin(paint:CavernPaint){
  for(const s of [-1,1]){
   for(let j=1;j<17;j++){
    const a=j/16
-   const x=far.x+s*(1.473+.215*sin(7*a))
+   const x=far.x+s*(1.596+.215*sin(7*a))+(s>0?3.26*smooth(.28,1,a):0)
    const z=far.z+.37+4.82*a
    const y=far.y+1.72+.24*sin(a*11)
    // A collar of stone around the bore keeps light out at the join.

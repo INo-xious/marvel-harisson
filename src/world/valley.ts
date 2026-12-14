@@ -1,4 +1,5 @@
 import type {Scenery} from '../ui/loading'
+import {falls} from '../living/falls'
 import {Weather} from '../living/weather'
 import {Quality,type Preference} from './quality'
 import {Fold} from './fold'
@@ -71,6 +72,7 @@ export class Valley{
  sail=new BrookSail(this.art)
  rain=0
  weather=new Weather(this)
+ buildFalls(){return falls(this)}
  brook=new Brook(this.art)
  stones=new Skipping(this.art,this.brook)
  rise=new Rise(this.art,this.brook)

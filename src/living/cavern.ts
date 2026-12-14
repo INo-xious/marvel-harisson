@@ -107,6 +107,7 @@ export function grotto(root:T.Group,w:Valley){
  }
  // Three crystal pendulums. Hollow sockets over the arch catch each
  // successful note. The drop at the centre is the final keepsake.
+ const brasswork=new Brush()
  const chimes=crystalHue.map((ink,i)=>{
   const [x,y,z]=chimeAt(i),angle=(i-1)*.64
   const g=new T.Group()
@@ -133,16 +134,28 @@ export function grotto(root:T.Group,w:Valley){
   jewel.rock(ink,.49*sin(angle),3.274+.144*cos(angle),-4.371,.061,.061,.054)
   const notch=jewel.end(w.art.ink('GLOW'),vault,'Held note',false)!
   notch.visible=false
-  b.pole(brass,x,3.427,z,.074,.118,10)
+  brasswork.pole(brass,x,3.427,z,.074,.118,10)
   return {g,flash,notch,x,y:y+.743}
  })
- b.bar(brass,P(-.93,3.465,-4.61),P(.93,3.465,-4.61),.058,.058,8)
+ brasswork.bar(brass,P(-.93,3.465,-4.61),P(.93,3.465,-4.61),.058,.058,8)
+ const rack=brasswork.end(w.art.ink('HOUSE UNDER'),vault,'The chime rail',false)!
+ // Overlapping crowns meet the broken root faces when the rail retracts.
+ for(let j=0;j<10;j++){
+  const x=(j-4.5)*.226
+  b.rock(stone[j%stone.length],x,3.723-.196*x*x,-4.887+.081*sin(j),.35,.319+.058*cos(j*3.7),.409,[.291,j,.317*x],-1,.49)
+  if(j===1||j===8)for(let i=0;i<4;i++){
+   const side=Math.sign(x),y=3.571+.013*i,dx=x+.076*(i-1.5),h=[.32,.57,.73,.41][i]
+   const base=P(dx,y,-4.685+.042*cos(i)),tip=P(dx+.066*side,y-h,-4.714)
+   b.limb('#375058',[base,P(dx+.056*side,y-h*.613,-4.673),tip],[.018,.012,.004],5)
+   crystals.rock(i===1?'#509aab':'#69baba',tip.x,tip.y,tip.z,.015,.034,.015)
+  }
+ }
  for(const k of [-1,1])for(let j=0;j<14;j++)b.rock(r.pick(stone),k*u(1.247,1.79),u(1.09,3.91),-5.13,.479,.39,.238,[.12,.2,j],-1)
  b.end(w.art.ink('HOUSE UNDER'),vault,'Basalt ceiling and rope walk',false)
  crystals.end(w.art.ink('GEODE'),vault,'Prisms above the spring',false)
  lanterns.end(w.art.ink('GLOW'),vault,'Footlights',false)
  const light=w.art.lamp(inFalls(0,2.689,-2.612),0),mouth=w.art.lamp(inFalls(0,2.329,-.948),0)
- return {gate,chimes,lights:(q:number)=>{
+ return {gate,chimes,rack,lights:(q:number)=>{
   light.power=.82*smooth(.32,.9,q);mouth.power=.568*smooth(.42,.99,q)
   vault.visible=q>.14
  }}

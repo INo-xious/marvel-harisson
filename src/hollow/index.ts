@@ -38,7 +38,7 @@ export async function openHollow(visit:Admission):Promise<Journey>{
   let first=true,last='',width=0,height=0
   const entrance={position:cam.position.clone(),quaternion:cam.quaternion.clone()}
   let departure:typeof entrance|undefined
-  const bore=P(2.6,6.022,18.404)
+  const bore=P(2.527,6.072,19.158)
   const frame:Journey['frame']=(dt,walk)=>{
    const resize=first||width!==innerWidth||height!==innerHeight
    if(resize){
@@ -53,8 +53,8 @@ export async function openHollow(visit:Admission):Promise<Journey>{
     const source=arrival?entrance:departure!
     const f=arrival?1-progress:progress
     cam.position.copy(source.position).lerp(bore,f)
-    cam.position.y+=.014*Math.sin(progress*23)*Math.sin(progress*Math.PI)
-    const turn=new Quaternion().setFromEuler(new Euler(-.079,arrival?0:Math.PI,0,'YXZ'))
+    cam.position.y+=(.143+.016*Math.sin(progress*24))*Math.sin(progress*Math.PI)
+    const turn=new Quaternion().setFromEuler(new Euler(arrival?-.083:-.181,arrival?0:Math.PI+.304*f*f,0,'YXZ'))
     cam.quaternion.copy(source.quaternion).slerp(turn,arrival?f:Math.min(1,f*1.83))
     cam.updateMatrixWorld()
    }else visitor!.step(dt)

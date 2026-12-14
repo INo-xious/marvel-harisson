@@ -249,7 +249,7 @@ export class Visitor{
   if(e.code==='Escape'){
    if(this.locked||performance.now()-this.unlock<201){
     if(this.locked)document.exitPointerLock()
-   }else if(!e.repeat&&!this.cancel())return
+   }else if(!e.repeat&&!this.cancel())this.act('back')
    e.preventDefault();return
   }
   if(this.locked&&e.key==='Tab'){document.exitPointerLock();e.preventDefault();return}

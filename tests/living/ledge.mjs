@@ -10,6 +10,7 @@ const service=await createServer({
  optimizeDeps:{noDiscovery:true},server:{middlewareMode:true,watch:null,hmr:false},appType:'custom'
 })
 const modules=await Promise.all(['path','basin','mooncaps','trail','onsen'].map(n=>service.ssrLoadModule('/src/hollow/'+n+'.ts')))
+const {passageRock}=await service.ssrLoadModule('/src/living/passage-rock.ts')
 await service.close()
 const [{confine,at,footing,span,shore,spring},{basin},{mooncaps,outcrops},{Trail},{onsen}]=modules
 const material=new T.MeshBasicMaterial({side:T.DoubleSide})
@@ -74,6 +75,25 @@ for(const to of [shore,spring,0]){
  }
 }
 assert.ok(left)
+// Check the headroom to the transition point on both sides of the pass.
+// There must be several metres of real rock in view beyond the threshold.
+const entrance=new T.Scene(),outer=passageRock(entrance)
+const inner=art.scene.getObjectByName('The dark passage')
+for(const mesh of [outer,inner]){
+ mesh.geometry.computeBoundingBox()
+ assert(mesh.geometry.boundingBox.getSize(new T.Vector3()).z>7)
+}
+for(let j=0;j<=60;j++){
+ const t=j/60,rise=Math.sin(t*Math.PI)*.158
+ add(-1,new T.Vector3(2.6-.073*t,6.064+rise,16.72+2.438*t),0,true)
+ add(-2,new T.Vector3(2.365+.162*t,6.064+rise,14.136+5.022*t),0,true)
+ const eye=new T.Vector3(-.089*t,3.119+rise-.072*t,-4.246-3.335*t)
+ const aim=new T.Vector3(.53*t,2.62,-9.45).sub(eye).normalize()
+ const ray=new T.Raycaster(eye,aim,0,12)
+ const hit=ray.intersectObject(outer)[0]
+ assert(hit&&hit.distance>1.32,'Blocked tunnel at '+eye.z+' by '+hit?.distance)
+ if(!j)assert(hit.distance>3.7)
+}
 const tri=new T.Triangle(),box=new T.Box3(),p=new T.Vector3()
 let triangles=0
 for(const obj of art.scene.children){

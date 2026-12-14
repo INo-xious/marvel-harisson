@@ -112,30 +112,32 @@ export class MoonPass{
    this.end+=dt
    // The two scenes meet in the unlit part of the tunnel. Keep the
    // direction of travel and focal length continuous across that cut.
-   const shade=smooth(.55,1.231,this.end)*(1-smooth(1.297,2.033,this.end))
+   const shade=smooth(1.114,1.934,this.end)*(1-smooth(2.016,2.859,this.end))
    this.veil.style.opacity=String(shade)
    this.ui.style.opacity=String(1-smooth(0,.27,this.end))
-   if(this.end<1.26)this.visit?.frame(dt,{arrival:false,progress:smooth(0,1.34,this.end)})
+   if(this.end<1.972)this.visit?.frame(dt,{arrival:false,progress:smooth(0,2.05,this.end)})
    else{
     if(this.visit){this.visit.dispose();this.visit=undefined;this.outside()}
-    const p=smooth(1.26,2.894,this.end)
-    const eye=between(inFalls(0,3.029,-5.436),t.current.eye,p)
-    const target=between(inFalls(0,2.843,-2.379),t.current.target,p)
-    eye[1]+=.017*Math.sin(p*13)*Math.sin(p*Math.PI)
+    const p=smooth(1.972,4.692,this.end)
+    const eye=between(inFalls(-.097,3.117,-7.288),t.current.eye,p)
+    const target=between(inFalls(.056,2.683,-3.726),t.current.target,p)
+    eye[1]+=(.106+.017*Math.sin(p*24))*Math.sin(p*Math.PI)
     world.draw({...t.current,eye,target},dt,this.still)
     if(p>=1)this.host.close()
    }
    return
   }
   if(this.done){this.visit?.frame(dt);return}
-  const f=this.still?1:smooth(.55,1.23,this.start)
+  const f=this.still?1:smooth(1.274,2.038,this.start)
   if(f<1){
    this.veil.style.opacity=String(f)
-   const lens=t.current,p=smooth(0,1.372,this.start)
-   const eye=between(lens.eye,inFalls(0,2.973,-5.43),p)
-   eye[1]+=.016*Math.sin(p*9.42)*Math.sin(p*Math.PI)
-   const target=between(lens.target,inFalls(0,2.722,-7.416),smooth(0,.86,this.start))
-   world.draw({...lens,eye,target},dt)
+   const lens=t.current,p=smooth(0,2.171,this.start)
+   const eye=between(lens.eye,inFalls(-.089,3.047,-7.581),p)
+   eye[1]+=(.123+.018*Math.sin(p*21.122))*Math.sin(p*Math.PI)
+   const target=between(lens.target,inFalls(.01,2.59,-9.129),smooth(0,1.37,this.start))
+   const turn=smooth(.237,.994,p)
+   const bend=inFalls(.532,2.615,-9.452)
+   world.draw({...lens,eye,target:between(target,bend,turn)},dt)
   }
   if(!this.loaded&&(this.still||this.start>.417))void this.load()
   if(f<1)return
@@ -143,7 +145,7 @@ export class MoonPass{
   if(this.end===0)this.report(1)
   this.end+=dt
   const reveal=this.still?1:smooth(.373,1.309,this.end)
-  const arrival=this.still?1:smooth(.896,3.382,this.end)
+  const arrival=this.still?1:smooth(.583,3.641,this.end)
   this.visit.frame(0,{arrival:true,progress:arrival})
   this.veil.style.opacity=String(1-reveal)
   this.ui.style.opacity=String(smooth(.74,1,arrival))

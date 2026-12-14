@@ -1,4 +1,4 @@
-import {clamp,smooth,path,noise,height,stream,halfWidth,houseEdge,foundations,distance,pond,shore} from '../geo'
+import {clamp,smooth,path,noise,crossesBore,height,stream,halfWidth,houseEdge,foundations,distance,pond,shore} from '../geo'
 const {sin,min,max,abs}=Math
 export type Trunk={x:number;z:number;r:number}
 type Pigment={r:number;g:number;b:number}
@@ -97,12 +97,12 @@ export function sampleGround({roots,palette}:GroundInput){
    const ax=ys[k-1]-ys[k+1],ay=2*delta,az=ys[k-L]-ys[k+L]
    const inv=1/Math.sqrt(ax*ax+ay*ay+az*az)
    normals[t]=ax*inv;normals[t+1]=ay*inv;normals[t+2]=az*inv
-   if(i<count&&j<rows){
+   if(i<count&&j<rows&&!crossesBore(x+delta*.5,z+delta*.5)){
     indices[offset++]=m;indices[offset++]=m+count+1;indices[offset++]=m+1
     indices[offset++]=m+1;indices[offset++]=m+count+1;indices[offset++]=m+count+2
    }
   }
-  out.push({verts,colors,normals,indices})
+  out.push({verts,colors,normals,indices:indices.subarray(0,offset)})
  }
  return out
 }

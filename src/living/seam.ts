@@ -12,7 +12,7 @@ export function rootGate(room:T.Group,w:Valley){
  const edge=[.026,-.094,-.031,.048,.018,-.109,-.031,.092,-.018,.034]
  const step=new Brush(),buds=new Brush()
  for(let j=0;j<4;j++){
-  step.box(j%2?'#30445d':'#453f60',0,1.386,-4.25-.231*j,1.62,.18,.226,[0,u(-.018,.018),0])
+  step.rock(j%2?'#37465f':'#514c69',0,1.361,-4.25-.231*j,1.112,.14,.264,[0,u(-.018,.018),.007*Math.sin(j)],-1)
   for(const k of [-1,1])buds.rock('#79d9e3',.618*k,1.477,-4.25-.231*j,.029,.014,.051)
  }
  passageRock(room)

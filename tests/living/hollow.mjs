@@ -60,8 +60,12 @@ async function test(width,height,still=false){
   await stop('into-hollow')
   if(!still){
    await p.waitForSelector('[data-passage=entering]')
-   await p.waitForTimeout(1361)
+   await p.waitForFunction(()=>brook.travel.life.sluice.visit?.start>1.03)
+   await shot('threshold')
+   await p.waitForFunction(()=>Number(document.querySelector('.blue-hour')?.style.opacity)>.99)
    await shot('loading')
+   await p.waitForFunction(()=>brook.travel.life.sluice.visit?.end>1.37)
+   await shot('coming-out')
   }
   await p.waitForSelector('[data-passage=inside]')
   await p.waitForTimeout(583)
@@ -85,6 +89,7 @@ async function test(width,height,still=false){
   if(!touch&&!kit){
    await p.keyboard.press('v')
    await p.waitForFunction(()=>document.pointerLockElement?.classList.contains('hollow-play'))
+   await p.waitForSelector('.hollow-play[data-aim] .cave-aim')
    const cross=await f('.cave-aim')
    assert.ok(cross&&Math.abs(cross.x+cross.width/2-width/2)<1&&Math.abs(cross.y+cross.height/2-height/2)<1)
    await shot('locked')
@@ -193,6 +198,12 @@ async function test(width,height,still=false){
   await at('spring')
   await p.waitForTimeout(still?137:935)
   await use('back')
+  if(!still){
+   await p.waitForFunction(()=>document.querySelector('[data-passage=return]')&&brook.travel.life.sluice.visit.end>.31,null,{timeout:31500})
+   await shot('return-passage')
+   await p.waitForFunction(()=>brook.travel.life.sluice.visit?.end>2.96)
+   await shot('leaving')
+  }
   await p.waitForFunction(()=>!brook.travel.life.sluice.visit&&brook.overlay.kind==='',undefined,{timeout:30844})
   await p.waitForSelector('#stop [data-do=into-hollow]')
   await shot('returned')

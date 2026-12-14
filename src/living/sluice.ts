@@ -2,7 +2,7 @@ import {type Pair,clamp,ledgePath,distance,fallPortal,inFalls,onLedge,smooth,und
 import {btn} from '../ui/destinations'
 import {tap} from '../rooms/fittings'
 import {chimes,chimeAt} from './cavern'
-import {falls} from './falls'
+import type {falls} from './falls'
 import {MoonPass} from './moonpass'
 import type {Living} from './village'
 
@@ -190,7 +190,7 @@ export class Sluice{
  }
  tick(dt:number){
   const t=this.t
-  if(!this.model&&t.current.eye[0]<-7.5)this.model=falls(this.host.world)
+  if(!this.model&&t.current.eye[0]<-7.5)this.model=this.host.world.buildFalls()
   if(!this.model)return
   const m=this.model
   if(this.lifted&&this.gap<1){
@@ -199,6 +199,8 @@ export class Sluice{
   }
   t.paths.hollowOpen=this.gap===1
   const move=smooth(0,.797,this.gap)
+  m.vault.rack.position.y=.679*move
+  m.vault.rack.visible=move<1
   m.vault.gate(this.gap,this.challenge||this.lifted)
   for(const [i,{g,x,y}] of m.vault.chimes.entries()){
    g.position.x=x+move*(i-1)*.441

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {crest,fallLevel,height,stream,waterline,smooth,clamp,random,TAU} from '../geo'
+import {crest,crossesBore,fallLevel,height,stream,waterline,smooth,clamp,random,TAU} from '../geo'
 import {type Painter,shadeSource} from './shade'
 import {Brush,P,rgb} from './mesh'
 import {charts} from '../play/model'
@@ -183,7 +183,7 @@ export class Brook{
     const froth=isLake?0:Math.max(...[-27.16,-24.62,-23.26].map(k=>1-smooth(.09,.97,Math.abs(crest(x,z)-k))))
     pts.push(x,y,z);col.push(depth,froth,isLake?-.25:1+froth*2)
     const k=j*(W+1)+i
-    if(i<W&&j<H)ix.push(k,k+W+1,k+1,k+1,k+W+1,k+W+2)
+    if(i<W&&j<H&&(isLake||!crossesBore(x+.1,z+6/H)))ix.push(k,k+W+1,k+1,k+1,k+W+1,k+W+2)
    }
    const geo=new T.BufferGeometry()
    geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.setIndex(ix)

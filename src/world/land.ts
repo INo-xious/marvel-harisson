@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {random,waterline,path,height,stream,halfWidth,stepping} from '../geo'
+import {random,crossesBore,waterline,path,height,stream,halfWidth,stepping} from '../geo'
 import {rgb,tiles,P,type Brush} from './mesh'
 import type {Painter} from './shade'
 import {squares,sampleGround,type Trunk,type SoilTile} from './soil'
@@ -50,7 +50,7 @@ export async function valleyFloor(p:Painter,roots:Trunk[]){
  for(let i=0;i<2020;i++){
   const x=u(-34,34),z=stream(x)+pick([-1,1])*(halfWidth(x)+u(-1.34,.73))
   if(abs(x)<1.35||abs(x-19)<.84)continue
-  const y=height(x,z),s=i%12===0?u(.23,.66):u(.027,.165)
+  const y=crossesBore(x,z)?0:height(x,z),s=i%12===0?u(.23,.66):u(.027,.165)
   const R=rocks.at(x,z),h=s*u(.44,1.04)
   R.rock(rgb(pick(stones),u(.72,1.15)),x,y,z,s,h,s*u(.56,1.23),[u(-.4,.4),u(0,6),u(-.36,.36)],s>.32?-1:0,.51)
   if(s>.27&&y+h>.38)R.rock(pick(['#637738','#7a953a','#799438']),x,y+.73*h,z,s*.77,h*.43,s*.68,[0,u(0,6),0])

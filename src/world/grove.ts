@@ -1,7 +1,7 @@
 import {fir} from './firs'
 import {buttresses} from './undergrowth'
 import * as T from 'three'
-import {fork,segment,nearSeat,random,localXZ,boxEdge,path,noise,clamp,waterline,distance,height,houseEdge,houses,smooth,TAU,places,plans,toWorld} from '../geo'
+import {fork,crossesBore,segment,nearSeat,random,localXZ,boxEdge,path,noise,clamp,waterline,distance,height,houseEdge,houses,smooth,TAU,places,plans,toWorld} from '../geo'
 import {type Trunk} from './land'
 import {Brush,P,rgb,tiles} from './mesh'
 import type {Painter} from './shade'
@@ -229,7 +229,7 @@ export function meadows(p:Painter){
   if(x<-17&&x>-21&&boxEdge(...nearSeat(x,z),[-1.13,-.38,1.13,.39])<.38)continue
   const v=noise(x*.61,z*.59),w=noise(x*1.54,z*1.56),density=.57+.38*w+.48*v
   if(density<.2)continue
-  const y=height(x,z,edge)-.026
+  const y=crossesBore(x,z)?0:height(x,z,edge)-.026
   const landing=abs(x-24.47)<1.04&&z>-19.36&&z<-17.88
   // Keep the near bank low along the little opening facing Moth's jetty.
   const gap=abs(x-2.7)<2&&abs(z-5.58)<2?1-smooth(.94,1.91,Math.hypot(x-2.7,z-5.58)):0

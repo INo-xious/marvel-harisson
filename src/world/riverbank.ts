@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {seat,underLedge,ledgePath,readingLamp,random,fallLevel,stream,shore,halfWidth,waterline,pond,height,clamp,smooth,TAU,noise,crest,distance,type Vec} from '../geo'
+import {seat,crossesBore,underLedge,ledgePath,readingLamp,random,fallLevel,stream,shore,halfWidth,waterline,pond,height,clamp,smooth,TAU,noise,crest,distance,type Vec} from '../geo'
 import {Brush,Scatter,P,rgb,type Paint} from './mesh'
 import {brassLamp,lettering} from './waymarks'
 import type {Painter} from './shade'
@@ -94,7 +94,8 @@ export function riverside(p:Painter){
   // preserving the seed sequence of the rest of the riverbank.
   if(x< -22){
    const [a,v]=underLedge(x,z)
-   if(v> -5.2&&v<3.1&&Math.abs(a-ledgePath(v))<.768+1.1*r)y-=2.5
+   if(crossesBore(x,z))y=0
+   else if(v> -5.2&&v<3.1&&Math.abs(a-ledgePath(v))<.768+1.1*r)y-=2.5
   }
   const tint=rgb(pick(palette),u(.83,1.18)),a=u(-.83,.77)
   const rot:Vec=[u(-.117,.112),a,u(-.18,.11)]

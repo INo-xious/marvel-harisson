@@ -97,6 +97,13 @@ export const underLedge=(x:number,z:number):Pair=>{
  const u=x-fallPortal.x,v=z-fallPortal.z,c=cos(fallPortal.angle),s=sin(fallPortal.angle)
  return [u*c-v*s,u*s+v*c]
 }
+// Cut the uphill triangles where the footway passes into the hillside.
+// The upper stream has its own curved bed on the roof of the passage.
+export function crossesBore(x:number,z:number){
+ if(x>-29||x<-34.5||z>2.5||z< -3.2)return false
+ const [u,v]=underLedge(x,z)
+ return abs(u)<1.41&&v< -5.526&&v> -7.957
+}
 // World coordinates of the sluice, the landing and the crystal pool.
 // They share a single physical frame with the rock shelf at the falls.
 export function inFalls(x:number,y:number,z:number):Vec{
