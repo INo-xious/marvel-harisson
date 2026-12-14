@@ -16,7 +16,7 @@ const report={engine,version:browser.version(),visits:[],errors:[]}
 const stops=['forest','bridge','signpost','library','river','mill','observatory','post','outlook']
 const titles=['','Lantern Bridge','Village fork','Garden Library','Riverside Walk','Watermill Workshop','Hilltop Observatory','Post Office','Across the brook']
 const next=['Bridge','Fork','Library','Riverside','Watermill','Observatory','Post office','Across the brook','Walk again']
-const actions=['forward','fish','map','garden','rest-river','mill','sky','enter','goto-cottage']
+const actions=['forward','fish','map','garden','rest-river','wheel','sky','enter','goto-cottage']
 
 function installProbe(){
  const {world:w,travel:t}=brook
@@ -131,7 +131,8 @@ async function visit(width,height,reduced){
    const [x,,z]=t.current.eye
    return {f:landingProbe.frame(),gl:gl.getError(),lost:gl.isContextLost(),valid:t.paths.open(x,z),
     controls:['welcome','route','stop','travelMode'].map(k=>visible(el(k))),
-    action:reachable(el(mode).querySelector('[data-do="'+action+'"]')),
+    action:reachable(el(mode).querySelector('[data-do="'+action+'"]'))&&
+     (t.id!=='mill'||reachable(el(mode).querySelector('[data-do="enter"]'))),
     arrows:['back','forward'].every(k=>reachable(el('route').querySelector('[data-do="'+k+'"]'))),
     title:Number(getComputedStyle(el('welcome').querySelector('.title-list')).opacity),
     mode:t.mode,still:t.reduced}

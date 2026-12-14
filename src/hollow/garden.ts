@@ -8,6 +8,7 @@ import type {CavernPaint} from './pigment'
 import {button,type Panel} from './line'
 import {hatch,lilies,nursery,lost,course,confineSwimmer,waterline} from './channels'
 import type {Lake} from './lake'
+import {Dive} from './dive'
 import {Flooded} from './flooded'
 import {Choir} from './choir'
 import {paddles} from './paddles'
@@ -24,7 +25,9 @@ export class Garden{
  readonly cam=new T.PerspectiveCamera(61,1,.043,80)
  readonly scene:T.Scene
  readonly choir:Choir
+ readonly air:Dive
  private pool:Flooded
+ private bedding?:Generator<void>
  private player:Axolotl
  private hands
  private bloom?:T.Vector3
@@ -108,6 +111,8 @@ export class Garden{
  constructor(private art:CavernPaint,private host:Living,public reunited:boolean){
   this.pool=new Flooded(art,()=>host.io.cue('splash'))
   this.scene=this.pool.scene
+  this.air=new Dive(art.simple)
+  this.bedding=this.pool.grow(art)
   this.hands=paddles(this.scene)
   this.choir=new Choir(this.scene,host,art.simple)
   const mirror={value:0}
@@ -120,6 +125,28 @@ export class Garden{
    small.mesh.name='Hatchling '+(i+1)
    this.hatchlings.push(small)
   }
+ }
+ // The player model is needed for its reflection immediately. Spread
+ // the heavier work over the first second, before going underwater.
+ prepare(now:boolean){
+  if(!this.bedding)return
+  const until=performance.now()+3.74
+  do{
+   if(this.bedding.next().done){
+    this.bedding=undefined
+    this.start()
+    if(!now){
+     const w=this.art.w,renderer=w.render
+     const prev=renderer.getRenderTarget()
+     try{
+      renderer.setRenderTarget(w.finish.frame)
+      this.air.compile(renderer)
+      renderer.compile(this.scene,this.cam)
+     }finally{renderer.setRenderTarget(prev)}
+    }
+    return
+   }
+  }while(now||performance.now()<until)
  }
  start(){
   this.pos.copy(hatch)
@@ -539,5 +566,5 @@ export class Garden{
   this.pool.update(t,pos,target,this.light,this.host.still?1:dt,this.reunited)
  }
  reflect(lake:Lake){this.pool.lake.view(this.cam,lake)}
- dispose(){this.pool.dispose()}
+ dispose(){this.pool.dispose();this.air.dispose()}
 }

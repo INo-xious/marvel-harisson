@@ -20,6 +20,7 @@ export class Visitor{
  private depthPad:HTMLElement
  private friend:HTMLButtonElement
  private lastPhase=''
+ get bubbles(){return this.keeper.bubbles}
  get below(){return this.keeper.below}
  get fishingFrame(){
   if(!this.fish.playing)return ''

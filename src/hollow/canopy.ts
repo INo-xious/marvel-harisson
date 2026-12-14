@@ -7,7 +7,7 @@ import type {CavernPaint} from './pigment'
 
 // The flooded roots have a dry side. The last metre of every underwater
 // column is inside a tapering stalk, so a jump works anywhere on the lake.
-export function canopy(art:CavernPaint,swimmer:{value:T.Vector3}){
+export function* canopy(art:CavernPaint,swimmer:{value:T.Vector3}){
  const upper=new T.Scene()
  upper.name='Above the crystal garden'
  upper.background=new T.Color('#182e50')
@@ -16,6 +16,7 @@ export function canopy(art:CavernPaint,swimmer:{value:T.Vector3}){
  const crystal=new Brush(),y=waterline
  const palette=[0,1,4,2,3,0,1,4,3,2]
  for(const [i,[x,z,w]] of pillars.entries()){
+  if(i%2===0)yield
   const h=[6.1,5.62,7.252,6.389,7.309,5.11,6.18,6.761,5.963,7.811][i]
   large(x,y-.287,z,h,w*3.35,palette[i],u(-.076,.097),u(-.067,.068))
   // A fluted collar rises from the same footprint as the submerged roots.
@@ -41,6 +42,7 @@ export function canopy(art:CavernPaint,swimmer:{value:T.Vector3}){
   return P(16*x*d,y+h,axis.z+20.681*z*d)
  }
  for(let j=0;j<52;j++){
+  if(j%16===0)yield
   const a=TAU*j/52
   const bank=rim(a,1.13,u(.174,1.451))
   wood.rock(r.pick(rock),bank.x,bank.y,bank.z,u(2.12,3.251),u(3.09,4.54),u(2.55,3.71),[u(-.2,.2),a,.211],-1)
@@ -89,6 +91,7 @@ export function canopy(art:CavernPaint,swimmer:{value:T.Vector3}){
   const o=b.end(m,upper,name,false)!
   pack(o.geometry,source===art.cap)
  }
+ yield
  finish(wood,art.shale,'The tide pool banks')
  finish(shell,art.cap,'Dew caps')
  finish(gill,art.light,'Lamellae of the garden')

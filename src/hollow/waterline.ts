@@ -3,7 +3,6 @@ import {waterline} from './channels'
 import type {Breach} from './breach'
 import type {CavernPaint} from './pigment'
 import type {Lake} from './lake'
-import {canopy} from './canopy'
 
 // One skin, lit through the underside and reflective from above. The
 // pressure front left by each impact spreads from its actual world point.
@@ -73,8 +72,8 @@ export class Waterline{
  private mirror={value:new T.Matrix4()}
  private lakeView:{value:T.Texture|null}={value:null}
  private above={value:0}
- constructor(art:CavernPaint,scene:T.Scene,time:{value:number},swimmer:{value:T.Vector3},breach:Breach){
-  this.upper=canopy(art,swimmer)
+ constructor(art:CavernPaint,scene:T.Scene,time:{value:number},swimmer:{value:T.Vector3},breach:Breach,upper:T.Scene){
+  this.upper=upper
   this.upper.visible=false
   const skin=new T.ShaderMaterial({name:'Through the surface',side:T.DoubleSide,transparent:true,forceSinglePass:true,
    uniforms:{t:time,water:art.uniforms.fiber,swimmer,wake:breach.wake,mirror:this.mirror,lakeView:this.lakeView,above:this.above},

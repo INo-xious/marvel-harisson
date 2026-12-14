@@ -3,6 +3,7 @@ import {P,Brush,rgb,pack} from '../world/mesh'
 import {clamp,random,TAU} from '../geo'
 import {floor,nursery,lost,lilies,pillars} from './channels'
 import type {CavernPaint} from './pigment'
+import {canopy} from './canopy'
 import {Waterline} from './waterline'
 import {Breach} from './breach'
 import {coral} from './jellies'
@@ -146,14 +147,14 @@ function flower(b:Brush,index:number){
 
 export class Flooded{
  readonly scene=new T.Scene()
- readonly lake:Waterline
+ lake!:Waterline
  readonly breach:Breach
  private t={value:0}
  private opening:{value:number}[]=[]
  private seed={value:P()}
  private uniforms
  private petals:T.Mesh[]=[]
- private shoot:T.Mesh
+ private shoot!:T.Mesh
  private growth={value:0}
  private destination={value:P()}
  private glint={value:0}
@@ -161,6 +162,12 @@ export class Flooded{
  constructor(art:CavernPaint,splash:()=>void){
   this.scene.background=new T.Color('#063451')
   this.uniforms={t:this.t,water:art.uniforms.fiber,swimmer:this.seed}
+  this.breach=new Breach(this.scene,art.simple,splash)
+ }
+ // Build small batches during the nose touch, on the existing frame
+ // clock. Only the geometry added here should be packed as static rock.
+ *grow(art:CavernPaint){
+  const first=this.scene.children.length
   const r=random(7615),u=r.range
   const cliff=new Brush(),branches=new Brush(),reeds=new Brush(),jewels=new Brush()
   const stone=()=>{
@@ -171,9 +178,11 @@ export class Flooded{
   for(let x=-16;x<16;x++)for(let z=-30;z<11;z++){
    cliff.face(px(x,z),px(x,z+1),px(x+1,z+1),px(x+1,z),r.pick(['#6d6e85','#677788','#57748a','#4d7690']))
   }
+  yield
   for(let i=0;i<(art.simple?421:733);i++)stone()
   // Sink the tops of the fluted roots into the matching cap stems.
   for(const [i,[x,z,w]] of pillars.entries()){
+   if(i%2===0)yield
    const base=P(x,-1,z)
    const trunk=Array.from({length:12},(_,j)=>offset(base,w*(.083+.092*cos(j*.486)),.814*j,i*.729+j*.592))
    const radius=trunk.map((_,j)=>w*(.823+.106*sin(j*1.413+i)+.44*Math.exp(-j))*(j===11?.346:j===10?.887:1))
@@ -191,6 +200,7 @@ export class Flooded{
    }
   }
   for(let i=0;i<118;i++){
+   if(i%31===0)yield
    const side=i%4
    const x=side<2?u(-14.631,14.631):(side===2?-1:1)*u(13.612,16.657)
    const z=side===0?u(-30.61,-28.383):side===1?u(9.45,11.533):u(-27.427,9.563)
@@ -200,6 +210,7 @@ export class Flooded{
   }
   // Kelp with forked leaves, and little groups of crystal buds.
   for(let i=0;i<(art.simple?425:791);i++){
+   if(i%160===0)yield
    const x=u(-10.628,10.711),z=u(-24.662,6.842),root=px(x,z)
    root.y-=.163
    const length=u(.293,.847),a=u(0,TAU)
@@ -236,22 +247,27 @@ export class Flooded{
    const p=(j:number,y:number)=>offset(P(0,0,-9),31.6,y,j*TAU/64)
    cliff.face(p(i,-6),p(i+1,-6),p(i+1,9),p(i,9),'#284d65')
   }
+  yield
   this.nest(cliff,reeds,jewels)
+  yield
   coral(cliff,reeds,jewels,art.simple)
   const shoot=new Brush()
   flower(shoot,0)
   this.shoot=shoot.end(this.material('LILY',this.growth),this.scene,'A new lily',false)!
   this.shoot.position.copy(nursery).add(P(-.081,-1.061,-.047))
   this.shoot.visible=false
+  yield
   cliff.end(this.material('BED'),this.scene,'A bed of blue shale',false)
   branches.end(this.material('WALL'),this.scene,'Under the roots',false)
+  yield
   reeds.end(this.material('LEAF'),this.scene,'Waterweed',false)
   jewels.end(this.material('PRISM'),this.scene,'The crystal garden',false)
-  for(const child of this.scene.children){
+  for(const child of this.scene.children.slice(first)){
+   yield
    if(child instanceof T.Mesh)pack(child.geometry)
   }
-  this.breach=new Breach(this.scene,art.simple,splash)
-  this.lake=new Waterline(art,this.scene,this.t,this.seed,this.breach)
+  const upper=yield* canopy(art,this.seed)
+  this.lake=new Waterline(art,this.scene,this.t,this.seed,this.breach,upper)
   this.shafts(art.simple)
   this.life(art.simple)
  }

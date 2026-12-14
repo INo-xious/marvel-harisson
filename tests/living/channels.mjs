@@ -115,6 +115,21 @@ console.log('Stepping stone camera',stats)
 globalThis.innerWidth=1280
 globalThis.innerHeight=800
 const garden=new Garden(art,host,false)
+assert(!garden.scene.getObjectByName('The crystal garden'))
+garden.prepare(true)
+const jewels=garden.scene.getObjectByName('The crystal garden')
+assert(jewels)
+garden.prepare(true)
+assert.equal(garden.scene.getObjectByName('The crystal garden'),jewels)
+for(const up of [false,true]){
+ for(let frame=-100;frame<=130;frame++){
+  const t=frame/100
+  garden.air.at(t,up)
+  if(Math.abs(t)<.03)assert.equal(garden.air.opacity.value,1)
+  if(t<=-.71||t>=1.06)assert(!garden.air.visible)
+  assert.equal(garden.air.sign.value,up?-1:1)
+ }
+}
 const clips={},rates={}
 for(const item of garden.scene.children)if(item.isMesh)item.updateMatrixWorld()
 const sampler=new T.Raycaster()

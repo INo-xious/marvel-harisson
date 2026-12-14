@@ -66,7 +66,6 @@
  .hollow-play:has([data-gentle]:not([hidden])) nav{gap:7px;font-size:16px}
 }
 .cave-cut{position:absolute;inset:0;pointer-events:none;background:#031025;opacity:0}
-.hollow-play:is([data-view=dive],[data-view=return]) .cave-cut{background:radial-gradient(ellipse at 50% 46%,#164965,#06192e)}
 .cave-depth{position:absolute;right:var(--margin);bottom:max(31px,var(--bottom));display:grid;gap:6px}
 .cave-depth button{touch-action:none;display:grid;place-items:center;border-radius:50%;border:1px solid #c8ffefa1;background:#102e4952}
 .cave-depth svg{width:31px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

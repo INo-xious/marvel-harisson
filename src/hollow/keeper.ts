@@ -67,6 +67,7 @@ export class Keeper{
  private guardian?:Axolotl
  private young?:Axolotl
  private deep?:Garden
+ get bubbles(){return !this.host.still&&(this.state==='dive'||this.state==='return')&&this.deep?.air.visible?this.deep.air:undefined}
  private cue=''
  private _state:State='bank'
  get state(){return this._state}
@@ -386,7 +387,7 @@ export class Keeper{
   // Build the flooded chamber only when the visitor chooses to go in.
   // No second renderer or second frame loop. The same pool is the exit.
   if(!this.deep)this.deep=new Garden(this.art,this.host,this.stage>=4)
-  this.deep.start()
+  else this.deep.start()
   this.capture()
   this.score([587.33,493.88,392,293.665],.22)
   this.go('dive')
@@ -394,9 +395,9 @@ export class Keeper{
  private plunge(dt=0){
   const {age,state,deep,host,art}=this
   const a=host.still?slip*2:age
+  if(state==='dive')deep!.prepare(a>=1.47||host.still)
   const f=state==='dive'?a:slip*2-a
-  const fade=smooth(slip-.654,slip-.073,f)*(1-smooth(slip+.133,slip+1.192,f))
-  this.veilAt(fade)
+  deep!.air.at(a-slip,state==='return')
   if(!host.still)deep!.reflection(post,state==='dive'?f*.794:0,this.time)
   if(state==='return'&&f<=slip){
    // Break the surface at eye level. Lift the view with the visitor's

@@ -75,7 +75,10 @@ export async function openHollow(visit:Admission):Promise<Journey>{
    w.finish.u.throughGlass.value=0
    if(deep)deep.reflect(lake!)
    else lake!.reflect(resize||still)
-   w.finish.draw(w.render,deep?.scene??art.scene,lens)
+   const previous=w.finish.foreground
+   if(!walk&&visitor!.bubbles)w.finish.foreground=visitor!.bubbles
+   try{w.finish.draw(w.render,deep?.scene??art.scene,lens)}
+   finally{w.finish.foreground=previous}
    if(w.expose){const expose=w.expose;w.expose=undefined;expose(w.render.domElement)}
    first=false
   }

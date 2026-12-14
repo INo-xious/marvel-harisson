@@ -30,9 +30,11 @@ try{
      const hit=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2)
      return {name:a.getAttribute('aria-label'),w:b.width,h:b.height,reachable:a.contains(hit)}
     }))
-    assert.equal(areas.length,25)
+    assert.equal(areas.length,26)
     for(const a of areas)assert(a.w>=44&&a.h>=44&&a.name&&a.reachable,JSON.stringify(a))
    }
+   const upper=p.locator('a[href="/?place=river"]:visible')
+   assert.match(await upper.textContent(),/Upper brook.*Mooncap Hollow/)
    const label=p.locator('a[href="'+href+'"]:visible text.name')
    if(touch)await label.tap()
    else await label.click()
