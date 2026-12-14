@@ -261,24 +261,24 @@ async function visit(width, height, mobile, still) {
     await hit('.folio-language')
     await open('projects')
     if (!mobile) {
-      const chosen = p.locator('[data-project="robotics-soda-task"]')
+      const chosen = p.locator('[data-project="robotic-palletizing"]')
       await chosen.hover()
       await chosen.locator('img').evaluate((i) => i.decode())
       await wait(205)
       await cap('project')
       await hit('.folio-language')
       await wait(155)
-      assert.equal(await p.locator('[data-previewed]').getAttribute('data-project'), 'robotics-soda-task')
+      assert.equal(await p.locator('[data-previewed]').getAttribute('data-project'), 'robotic-palletizing')
       await hit('.folio-language')
     }
-    await p.locator('[data-project="ritsumeikan-coursework"]').focus()
+    await p.locator('[data-project="stockbit-mcp"]').focus()
     await p.setViewportSize({ width: 844, height: 390 })
     await wait(390)
     const visible = await p.evaluate(() => {
       const a = document.activeElement,
         r = a.getBoundingClientRect()
       return (
-        a.matches('[data-project="ritsumeikan-coursework"]') &&
+        a.matches('[data-project="stockbit-mcp"]') &&
         a.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
       )
     })
@@ -288,7 +288,12 @@ async function visit(width, height, mobile, still) {
     await page('projects/idx-ownership-data-pipeline')
     assert.equal((await action.innerText()).trim(), 'Next project')
     await hit(act)
-    await page('projects/robotics-soda-task')
+    await page('projects/stockbit-mcp')
+    assert.equal((await action.innerText()).trim(), 'Open source')
+    await hit('.folio-back a')
+    await page('projects')
+    await hit('[data-project="robotic-palletizing"]')
+    await page('projects/robotic-palletizing')
     assert.equal((await action.innerText()).trim(), 'Try the arm')
     await hit('.folio-exit')
     await p.waitForFunction(() => !location.hash && !brook.overlay.open && !brook.travel.motion)

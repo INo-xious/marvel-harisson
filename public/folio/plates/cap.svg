@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<pattern id="h" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(27)"><path stroke="#1e393b" opacity=".36" stroke-width="1.1" d="M1 0v5"/></pattern>
+<pattern id="s" patternUnits="userSpaceOnUse" width="5" height="4" patternTransform="rotate(-13)"><path stroke="#6a4d29" opacity=".43" stroke-width="1" d="M0 2h5"/></pattern>
+<pattern id="g" patternUnits="userSpaceOnUse" width="12" height="12"><circle cx="2" cy="2" r="1.1" fill="#865123" opacity=".28"/><circle cx="8" cy="6" r="1" fill="#865123" opacity=".16"/></pattern>
+<marker id="arrow" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0 0L5 2.5L0 5L1.2 2.5Z" fill="#b84928"/></marker></defs>
+<g transform="translate(64 64) rotate(0) scale(1.13)"><rect x="-30" y="-4" width="60" height="39" rx="10" stroke="#16383c" fill="#428984" stroke-width="2"/><path d="M-55-11L0-37L54-11L1 15Z" fill="#1f6258" stroke="#243638" stroke-width="3" /><path d="M0-11L42 3V31" fill="none" stroke="#edaa40" stroke-width="4" /><ellipse cx="0" cy="-11" rx="4" ry="4" fill="#edaa40" /><rect x="37" y="19" width="11" height="19" rx="5" stroke="#243638" fill="#edaa40" stroke-width="2"/></g>
+</svg>

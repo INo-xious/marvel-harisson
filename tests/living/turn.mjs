@@ -89,7 +89,7 @@ async function atlas(where,width,height){
    timings.push({where,source,width,height,sign,samples:frames.length,travel:frames.at(-1).x-frames[0].x,
     lift:Math.max(...frames.map(f=>f.height)),drift:Math.max(...frames.map(f=>f.jitter))})
   }
-  const second=p.locator('[data-project=robotics-soda-task]')
+  const second=p.locator('[data-project=marveious-style-engine]')
   if(width>900){
    await second.hover()
    await inspect(1,'preview')
@@ -108,12 +108,12 @@ async function atlas(where,width,height){
     assert.equal(new URL(p.url()).hash,'#projects')
    }
   }
-  await tap('[data-project=robotics-soda-task]')
+  await tap('[data-project=marveious-style-engine]')
   await inspect(1,'open')
   await p.goBack()
   await inspect(-1,'back')
   // Leave mid-fold. No old paper or controls can survive it.
-  await tap('[data-project=marveious-style-engine]')
+  await tap('[data-project=robotic-palletizing]')
   await p.waitForFunction(()=>brook.binding.shot?.leaf?.mesh.material.uniforms.leafTurn.value.x===1)
   await p.keyboard.press('Escape')
   await p.waitForFunction(()=>!brook.overlay.open)

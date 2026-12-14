@@ -374,7 +374,7 @@ export class Binding {
       turn && obj
         ? new Leaf(obj, w.art.ink('HOUSE INSIDE'), w.structures.book, this.view!, () => {
             this.dirty = true
-          }, () => this.cue('paper'), false, this.previous, article.startsWith('projects/') || article === 'lab')
+          }, () => this.cue('paper'), false, this.previous, article === 'projects' || article.startsWith('projects/') || article === 'lab')
         : undefined
     const handle = post && room?.getObjectByName('Handstamp')
     const stamp = handle && obj ? w.structures.press?.(obj, handle) : undefined

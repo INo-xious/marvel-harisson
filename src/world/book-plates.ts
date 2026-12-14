@@ -314,8 +314,9 @@ export function edition(
     const detail = kind.startsWith('projects/')
     const title =
       current?.querySelector('span')?.textContent ?? (detail ? view.querySelector('h1')?.textContent : null)
-    const img = (current ?? view.querySelector('.folio-detail'))?.querySelector('img')
-    const key = (title ?? '') + view.lang
+    const active = view.querySelector('[data-frame]:not([hidden])')
+    const img = (current ?? active ?? view.querySelector('.folio-detail'))?.querySelector('img')
+    const key = (title ?? '') + view.lang + (img?.src ?? '')
     if (!title || previous === key) return
     previous = key
     const rev = ++version

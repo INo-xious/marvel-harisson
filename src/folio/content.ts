@@ -1,7 +1,8 @@
+import { drawings, shelf, studyFigure, plateUrl } from './drawings.ts'
 import source from './source.json' with {type:'json'}
 
 export type Language = 'en'|'ja'
-export type Story={id:string,title:string,body:string}
+export type Story={id:string,title:string,body:string,unlisted?:boolean}
 const escape=(s:string)=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const outside=(href:string,title:string)=>`<a href="${escape(href)}" target="_blank" rel="noopener noreferrer">${escape(title)}</a>`
 const chapter=(path:string,title:string)=>`<a href="#${path}">${title}</a>`
@@ -10,9 +11,18 @@ const pdf='/folio/Marvel-Harisson-resume.pdf'
 const email=source.contacts.email.slice(7)
 const mail=`<a href="${source.contacts.email}">${email}</a>`
 const profile=outside(source.contacts.github,'INo-xious')
-const linkedIn=outside(source.contacts.linkedin,'LinkedIn')
 const competition='https://www.ritsumei.ac.jp/sports-culture/culture/topics/detail/?id=990'
 const movement='https://github.com/Rione-at-Home/ros2_crane_and_turtle_ws/pull/2'
+
+// Public IBM SkillsBuild badges. Keep each issuer's original title in both editions.
+const badges=[
+  ['Craft Precise Prompts for AI Models','0b0aac07-1959-48e7-ba18-cd2d53ce2133'],
+  ['Generative AI Essentials: Using LLMs to Work with Data','46f05cf9-d677-43ac-9285-b43544e9ac3a'],
+  ['Make Agentic AI Work for You','ac15d35c-9afc-4c73-9f2b-2845f583b071'],
+  ['AI Fundamentals: Language and Vision in AI','ecb8ba0c-9bd3-4c68-97e1-6c8c69b17a87'],
+  ['AI Fundamentals: Foundations for Understanding AI','be9034e8-7b43-4a74-847f-fc38377b1600'],
+  ['Retrieval-Augmented Generation for Enhanced AI Outputs','ed36412f-f509-4d9e-8480-805fef74c476'],
+] as const
 
 const choice=(locale:Language)=>(en:string,ja:string)=>locale==='ja'?ja:en
 export const nav=(locale:Language)=>{
@@ -36,7 +46,8 @@ export function book(locale:Language){
   const put=(id:string,title:string,body:string)=>chapters.set(id,{id,title,body})
   const band=(heading:string,body:string)=>`<section class="folio-section"><h2>${heading}</h2>${body}</section>`
   const note=(heading:string,body:string)=>`<p><strong>${heading}</strong> ${body}</p>`
-  const when=(date:string,what:string,body:string)=>`<div class="folio-period"><dt>${date}</dt><dd><h2>${what}</h2><p>${body}</p></dd></div>`
+  const cut=(print:string)=>`<img class="folio-cut" width="256" height="256" alt="" loading="lazy" decoding="async" src="/folio/plates/${print}.svg">`
+  const when=(print:string,date:string,what:string,body:string)=>`<div class="folio-period"><dt>${cut(print)}${date}</dt><dd><h2>${what}</h2><p>${body}</p></dd></div>`
   const photo=(file:string,alt:string,caption:string,width:number,height:number)=>`<figure><a class="folio-photo" href="/folio/${file}" target="_blank" rel="noopener" aria-label="${escape(t('Open full image','画像を開く')+' — '+alt)}"><img src="/folio/${file}" alt="${escape(alt)}" loading="lazy" width="${width}" height="${height}" decoding="async"></a><figcaption>${caption}</figcaption></figure>`
   const laboratory=photo('ri-one.jpg',t('Two members of Ri-one working with a laptop mounted on a robot in the lab.','研究室でロボットに載せたノートパソコンを使うRi-oneのメンバー。'),t('A development session with Ri-one’s @Home League team.','Ri-oneの@Homeリーグでの開発風景。'),891,670)
   const paper=outside(competition,t('Ritsumeikan’s competition report','立命館大学の大会レポート'))
@@ -50,35 +61,33 @@ export function book(locale:Language){
   put('about','Marvel Harisson',`
     <div class="folio-about">
       <div>
-        ${intro(t('I write software for robots in Osaka. I’m a first-year student at Ritsumeikan University, where I study Information Systems Science and Engineering.','大阪の立命館大学で情報理工学を学ぶ1回生です。ロボットを動かすソフトウェアを開発しています。'))}
+        ${intro(t('I work on computer vision for robots. I’m a first-year engineering student at Ritsumeikan University in Osaka.','立命館大学情報理工学部の1回生です。大阪で、ロボットが荷物をつかむための画像認識ソフトウェアを開発しています。'))}
         <div class="folio-inline">${chapter('projects',t('Projects','プロジェクト'))}${chapter('resume',t('Résumé','履歴書'))}${contact}</div>
-        <p>${t('How do you get a robot to unload a pallet when the boxes could be stacked in any order? That’s the problem I work on as an intern at iCOM技研.', 'インターン先のiCOM技研では、積み方が毎回違う箱をロボットでパレットから降ろすにはどうすればいいか、という課題に取り組んでいます。')}</p>
-        <p>${t('On campus, I build household robots with '+chapter('lab','Ri-one')+'. Away from the lab, I write a '+work(0,'chess engine in C++')+' and use Python to '+work(1,'read Indonesian stock exchange disclosures')+'.','大学では'+chapter('lab','Ri-one')+'で家庭用サービスロボットを開発しています。個人では'+work(0,'C++のチェスエンジン')+'や、'+work(1,'インドネシア証券取引所の開示資料を読み取るPythonツール')+'を作っています。')}</p>
+        <p>${t('At iCOM Giken, I combine camera images with depth measurements to help a robot '+work(7,'find a grip on an unfamiliar parcel')+'.', '初めて見る荷物が積み重なっていたら、'+work(7,'ロボットはどの面をつかめばいいのか')+'。インターン先のiCOM技研でこの課題に取り組んでいます。')}</p>
+        <p>${t('I’m on the computer vision team at '+chapter('lab','Ri-one')+', where we build service robots for the home. Away from the lab, I write a '+work(0,'chess engine in C++')+' and use Python to '+work(1,'read Indonesian stock exchange disclosures')+'.','大学ではロボットサークル'+chapter('lab','Ri-one')+'の画像認識チームで、家庭用サービスロボットを開発しています。個人では'+work(0,'C++のチェスエンジン')+'や、'+work(1,'インドネシア証券取引所の開示資料を読み取るPythonツール')+'を作っています。')}</p>
         <p>${t('You can find my code on GitHub as '+profile+'.','GitHubでは'+profile+'としてコードを公開しています。')}</p>
       </div>
       <div class="folio-about-photo">${laboratory}</div>
     </div>
-    <p class="folio-personal">${t('Off the clock, I play chess and Pokémon, and build redstone circuits in Minecraft.','オフの時間はチェスやポケモンで遊んだり、Minecraftでレッドストーン回路を組んだりしています。')}</p>`)
+    <p class="folio-personal">${t('I play badminton with Nexus on campus. I also play chess and Pokémon, and build redstone circuits in Minecraft.','大学のサークルNexusでバドミントンをしています。チェスやポケモンで遊んだり、Minecraftでレッドストーン回路を組んだりするのも好きです。')}</p>`)
 
   const texts=[
     {
-      summary:t('A C++20 engine that searches for a move and evaluates the resulting position.', '局面を評価し、次の一手を探索するC++20のエンジン。'),
+      summary:t('A C++20 chess engine you can play at the library table.', '図書館で対戦できるC++20のチェスエンジン。'),
       title:'Marvelous Engine',
       alt:t('The early Marvelous chess interface with the board, move history and search settings.', '盤面、棋譜、探索設定を表示したMarvelousの初期画面。'),
       caption:t('An earlier interface for testing positions and search depth.','局面や探索の深さを確認するための初期画面。'),
-      body:`<p>${t('I wrote Marvelous from scratch. It generates legal moves, searches the game tree with alpha–beta pruning and scores positions with an efficiently updatable neural network (NNUE).','Marvelousは自分で一から書いたエンジンです。合法手を生成し、αβ法でゲーム木を探索します。局面の評価には、差分を効率よく更新できるニューラルネットワーク（NNUE）を使います。')}</p>
-      <p>${t('The engine speaks the Universal Chess Interface protocol. A chess program can send it a starting position and a sequence of moves, ask it to search, then read its reply. The model weights are embedded in the executable.','チェス用の通信規格UCIに対応しています。対局画面から開始局面と指し手の履歴を渡すと、エンジンが探索を行い、応手を返します。評価関数の重みは実行ファイルに組み込んでいます。')}</p>
-      ${band(t('A separate question about playing style','棋風を調べる別の試み'),`<p>${t('An earlier Python study looked at public Chess.com games. I parsed PGN records to see which moves a player preferred. I kept that analysis separate from the rules and search in C++.','以前の実験では、Chess.comの公開対局をPythonで分析しました。PGN形式の棋譜を読み、プレイヤーがどの手を好むのかを調べました。この分析はC++のルール処理や探索とは分けています。')}</p>`)}
-      <p>${t('Play against Marvelous at the Garden Library, study a move or share the board with a friend. The browser downloads my engine when you choose to play it.','図書館のチェス盤で、Marvelous と対戦したり、指し手を検討したり、友達と対局したりできます。エンジンは対戦を選ぶとブラウザーに読み込まれます。')}</p>`
+      body:`<p data-play-note>${t('Try a position against Marvelous at the Garden Library.','図書館でMarvelousと対戦できます。')}</p>
+      ${band(t('How the engine chooses a move','指し手の決め方'),`<p>${t('I wrote Marvelous in C++20. It generates legal moves, then searches possible replies. Alpha–beta pruning lets it skip lines that cannot improve the choice. An efficiently updatable neural network (NNUE) scores positions.','C++20で一から書いたエンジンです。合法手を生成し、相手の応手を先読みします。αβ法で結果を改善しない枝を省き、差分を効率よく更新できるニューラルネットワーク（NNUE）で局面を評価します。')}</p>
+      <p>${t('A chess program sends a position and move history over UCI, the Universal Chess Interface. Marvelous returns a move. I embedded the model weights in the executable.','対局画面はUCIという通信規格で局面と棋譜を渡し、エンジンから次の一手を受け取ります。モデルの重みは実行ファイルに組み込みました。')}</p>`)}
+      <p>${t('In an earlier Python study I read public Chess.com game records to see which moves individual players preferred.','別の実験ではChess.comの公開棋譜をPythonで読み、プレイヤーごとの好みの手を調べました。')}</p>`
     },
     {
       title:'IDX Ownership Data Pipeline',
-      summary:t('Turning shareholding tables in Indonesian disclosure PDFs into Excel workbooks.','インドネシアの開示PDFから株式保有表を復元し、Excelに出力。'),
+      summary:t('Rebuilding ownership tables from Indonesian PDFs.','インドネシアの開示PDFから株式保有表を復元し、Excelに出力。'),
       alt:t('Shareholder disclosures and PDF results on the Indonesia Stock Exchange website.','インドネシア証券取引所の株式保有に関する開示とPDFの検索結果。'),
       caption:t('The exchange’s disclosure search, filtered for shareholdings of at least 5%.','株式保有率5％以上の開示資料に絞った検索画面。'),
-      body:`<p>${t('The Indonesia Stock Exchange publishes ownership disclosures as PDFs. A row can look perfectly clear on the page and lose its columns when copied into a spreadsheet.','インドネシア証券取引所は株式保有に関する開示資料をPDFで公開しています。画面では整った表でも、表計算ソフトに貼り付けると列が崩れることがあります。')}</p>
-        <p>${t('I used Playwright to find the documents, then read the positions of words with pdfplumber. That let me rebuild the rows for holdings of 5% or more. Pandas handles the tabular data and OpenPyXL writes the workbook.','Playwrightで資料を探し、pdfplumberで単語の位置を読み取り、保有率5％以上の表を復元しました。データの整形にはPandas、Excelへの書き出しにはOpenPyXLを使っています。')}</p>
-        <p>${t('A Streamlit interface exposes the workflow. When the extraction is uncertain, the validation step flags the result for review.','Streamlitの画面から一連の処理を実行できます。抽出の確度が低い場合は、検証処理で注意を促します。')}</p>`
+      body:`<p>${t('I use Playwright to find shareholding disclosures on the Indonesia Stock Exchange website. A Streamlit app runs the extraction, Pandas structures the rows and OpenPyXL writes the Excel file.','Playwrightでインドネシア証券取引所の開示資料を探します。Streamlitから処理を実行し、Pandasで行を整理してOpenPyXLでExcelに書き出します。')}</p>`
     },
     {
       title:t('Mobile robot and gripper','移動ロボットとグリッパー'),
@@ -107,8 +116,8 @@ export function book(locale:Language){
     },
     {
       title:'Stockbit MCP',
-      summary:t('An unofficial TypeScript connection to Indonesian market data.','インドネシアの市場データに接続する非公式のTypeScript製MCPサーバー。'),
-      body:`<p>${t('This Model Context Protocol server makes Indonesian market data and chart tools available to an AI client. It supports read-only access to brokerage information. Trades in the project are simulations.','インドネシアの市場データとチャート機能をAIクライアントから利用するためのModel Context Protocolサーバーです。証券口座情報は読み取り専用で、取引はシミュレーションです。')}</p>`
+      summary:t('A read-only bridge from an AI client to Indonesian market data.','インドネシアの市場データに接続する非公式のTypeScript製MCPサーバー。'),
+      body:`<p>${t('I built this unofficial Model Context Protocol server in TypeScript so I could ask about Indonesian market activity without switching between screens. It works with an existing Stockbit session.','画面を切り替えずにインドネシア市場の動向を調べられるよう、TypeScriptで非公式のModel Context Protocolサーバーを作りました。Stockbitの既存のセッションを利用します。')}</p>`
     },
     {
       title:t('Deterministic Regression Testing','AIエージェントの回帰テスト'),
@@ -116,10 +125,16 @@ export function book(locale:Language){
       body:`<p>${t('When an agent behaves differently after a code change, the responses it received may also have changed. I record interactions in JSONL fixtures and replay the captured responses. That gives me the same inputs when I look for the point where two runs diverge.','コードの変更後にエージェントの動作が変わったとき、外部から受け取った応答も変わっているかもしれません。やり取りをJSONL形式で記録し、保存した応答を再生することで、同じ入力を使って実行結果の違いを追えます。')}</p>`
     },
     {
-      title:t('Random Depalletizing / Palletizing','不規則に積まれた箱の荷降ろしと積み付け'),
-      summary:t('Controlling a Universal Robot for mixed pallet loads at iCOM技研.','iCOM技研で取り組んだ、荷積みと荷降ろしのロボット制御。'),
-      body:`<p>${t('During my R&D internship, I worked on backend software for Universal Robots and a dynamic control system for loading and unloading pallets. The position of a box can vary from one stack to the next.','研究開発インターンでは、Universal Robots向けのバックエンドと、荷積み・荷降ろしを行う動的制御システムに取り組みました。箱の位置は荷物の積み方によって変わります。')}</p>
-      <p>${t('This work is part of my '+chapter('timeline','internship at iCOM技研')+'.','この開発は'+chapter('timeline','iCOM技研でのインターン')+'の一環です。')}</p>`
+      title:t('Robotic parcel picking','ロボットによる荷物の把持'),
+      summary:t('Vision and pallet loading at iCOM Giken.','iCOM技研での荷物の認識と配置計画。'),
+      body:`${band(t('Training for unfamiliar parcels','初めて見る荷物に対応するために'),`<p>${t('At '+chapter('timeline','iCOM Giken')+', I trained and evaluated RGB-D fusion and point cloud segmentation models. The drawings above illustrate the problem with sample boxes.','インターン先の'+chapter('timeline','iCOM技研')+'で、RGB-D融合モデルと点群の領域分割モデルを学習・評価しました。上の図は例として描いたものです。')}</p>
+        <p>${t('I used BlenderProc to generate synthetic colour and depth images. By varying the simulated scenes through domain randomization, I could train the model to separate parcels without assigning a class to every type of package.','BlenderProcでカラー画像と深度画像を合成しました。ドメインランダム化でシーンに変化をつけ、荷物の種類ごとにクラスを割り当てずに境界を学習させました。')}</p>
+        <p>${t('I also develop backend software for Universal Robots.','Universal Robots向けのバックエンドも開発しています。')}</p>`)}`
+    },
+    {
+      title:'Willow Brook',
+      summary:t('A walkable portfolio built in Three.js and Blender.','Three.jsとBlenderで作った、歩いて巡れる作品集。'),
+      body:`<p>${t('I modelled the village in Blender and built the site with TypeScript, Three.js and Vite. You can link straight to an article and read it while the room loads. The '+work(0,'chess engine')+' downloads only when you want to play.','Blenderで村をモデリングし、TypeScript、Three.js、Viteでサイトを作りました。直リンクで記事を開くと部屋の読み込み中から本文を読めます。'+work(0,'チェスエンジン')+'は対戦するときにだけ読み込みます。')}</p>`
     },
     {
       title:t('Ritsumeikan University Coursework','立命館大学の授業課題'),
@@ -127,30 +142,40 @@ export function book(locale:Language){
       body:`<p>${t('I study '+degree+' at the Osaka Ibaraki Campus. I keep public programming assignments in this repository. My '+chapter('lab','lab work and robotics activities')+' have a separate page.','大阪いばらきキャンパスのISSEコースで学んでいます。公開しているプログラミング課題をこのリポジトリにまとめました。'+chapter('lab','研究室での学習やロボット開発')+'は別のページで紹介しています。')}</p>`
     },
   ]
+  const art=drawings(t)
+  // Preserve the source order for imported pictures. Only the five current
+  // studies appear on the desk, timeline, résumé and next-project route.
+  const featured=shelf.map(slug=>{
+    const i=source.projects.findIndex(p=>p.slug===slug)
+    if(i<0)throw new Error('Missing study '+slug)
+    return i
+  })
   const shapes=[[1600,1089],[1600,795],[1200,1600],[1536,1024],[1420,1208]]
-  const entry=(i:number)=>{
-    const item=source.projects[i], copy=texts[i]
-    return `<li><a href="#projects/${item.slug}" data-project="${item.slug}"><span>${copy.title}</span><small>${copy.summary}</small>${copy.alt?`<img width="${shapes[i][0]}" height="${shapes[i][1]}" src="/folio/${item.slug}-preview.webp" alt="" loading="lazy" decoding="async">`:''}</a></li>`
+  const entry=(slug:typeof shelf[number],n:number)=>{
+    const copy=texts[featured[n]], plate=art[slug]
+    return `<li><a href="#projects/${slug}" data-project="${slug}"><span>${copy.title}</span><small>${copy.summary}</small><img width="1040" height="592" src="${plateUrl(plate.name,0)}" alt="" loading="lazy" decoding="async"></a></li>`
   }
   put('projects',t('Projects','プロジェクト'),`
-    <div class="folio-index">
-      <div><ul>${texts.slice(0,shapes.length).map((_,i)=>entry(i)).join('')}</ul>
-      <h2>${t('Other work','その他の制作')}</h2><ul>${texts.slice(shapes.length).map((_,i)=>entry(i+shapes.length)).join('')}</ul></div>
-    </div>
+    <div class="folio-index"><ul>${shelf.map(entry).join('')}</ul></div>
     <p>${chapter('contributions',t('Open-source contributions','オープンソースへの貢献'))}</p>`)
-  for(const [i,project] of source.projects.entries()){
-    const copy=texts[i]
+  const archive=source.projects.map((_,i)=>i).filter(i=>!featured.includes(i))
+  for(const i of [...featured,...archive]){
+    const project=source.projects[i]
+    const copy=texts[i], slot=featured.indexOf(i), id='projects/'+project.slug
+    const diagram=slot<0?'':studyFigure(art[shelf[slot]],t)
     const media=copy.alt&&copy.caption?photo(project.slug+'.webp',copy.alt,copy.caption,shapes[i][0],shapes[i][1]):''
     const repoText=i===2?t('Shared ROS 2 workspace','共同のROS 2ワークスペース'):i===3?t('Python agent on GitHub','GitHubでエージェントを見る'):t('View repository on GitHub','GitHubでリポジトリを見る')
-    put('projects/'+project.slug,copy.title,`
+    const next=slot>=0 && slot+1<featured.length?work(featured[slot+1],t('Next project','次のプロジェクト')):chapter('contributions',t('Open source','オープンソース'))
+    put(id,copy.title,`
       <div class="folio-detail">
-        <div>${media?'<time datetime="2026">2026</time>':''}
-          ${intro(copy.summary)}
+        <div>${slot<0&&media?'<time datetime="2026">2026</time>':''}
+          ${diagram||intro(copy.summary)}
           ${copy.body}
           ${project.url?`<p>${outside(project.url,repoText)}</p>`:''}
         </div>${media}
       </div>
-      <div class="folio-inline">${chapter('projects',t('All projects','プロジェクト一覧'))}${i<texts.length-1?work(i+1,t('Next project','次のプロジェクト')):chapter('contributions',t('Open source','オープンソース'))}</div>`)
+      <div class="folio-inline">${chapter('projects',t('All projects','プロジェクト一覧'))}${next}</div>`)
+    if(slot<0)chapters.get(id)!.unlisted=true
   }
 
   const repos=[...new Set(source.contributions.map(p=>p.repository))]
@@ -164,7 +189,12 @@ export function book(locale:Language){
   }).join('')
   put('contributions',t('Open source','オープンソース'),`
     ${intro(t('By 3 November 2026 I had sent 31 pull requests to 15 other repositories. Maintainers had merged 22. Seven were open and two were closed.','2026年11月3日時点で、外部の15リポジトリへ31件のプルリクエストを送りました。22件がマージ済みで、7件がオープン、2件がクローズでした。'))}
-    <p>${t('I contribute as '+profile+'. Follow a pull request for its current status.',profile+'として活動しています。最新の状態は各プルリクエストで確認できます。')}</p>
+    <figure class="folio-flips">
+      <img src="/folio/plates/landmarks.svg" width="1040" height="360" alt="${t('After two flips, the old labels B and A were reversed. The fix restores A on the left and B on the right.','2回反転したとき、以前は左にB、右にAと逆になっていました。修正後は元どおり左がA、右がBです。')}">
+      <figcaption><span>${t('Before the fix','修正前')}</span><span>${t('After the fix','修正後')}</span></figcaption>
+    </figure>
+    <p>${t('Flip Moth’s picture twice. His ears go back to the same places, but in RF-DETR their labels could stay swapped. I '+outside('https://github.com/roboflow/rf-detr/pull/1569','fixed the keypoint labels')+' by counting how many flips actually ran.','猫のモスの写真を2回左右反転すると、耳の位置は元に戻ります。ところがRF-DETRでは、左右のラベルが入れ替わったままになることがありました。実際に反転した回数を数えるようにして'+outside('https://github.com/roboflow/rf-detr/pull/1569','キーポイントのラベルを修正しました')+'。')}</p>
+    <p>${t('I also helped Trimesh '+outside('https://github.com/mikedh/trimesh/pull/2630','export point clouds without colour data')+'. I contribute as '+profile+'.','Trimeshでは'+outside('https://github.com/mikedh/trimesh/pull/2630','色情報のない点群のXYZ出力')+'に対応しました。GitHubでは'+profile+'として活動しています。')}</p>
     <div data-pr-tools hidden><label>${t('Find a pull request','検索')}<input type="search" maxlength="160" autocomplete="off" spellcheck="false" placeholder="${t('Title or repository','題名・リポジトリ名')}"></label>
       <label>${t('Status','状態')}<select><option value="">${t('All','すべて')}</option>${['Merged','Open','Closed'].map(s=>`<option value="${s}">${state(s)}</option>`).join('')}</select></label>
       <p role="status" aria-live="polite"></p>
@@ -181,71 +211,86 @@ export function book(locale:Language){
   put('lab',t('Robotics and labs','ロボットと研究室'),`
     <div class="folio-lab">
       ${laboratory}
-      <div>${intro(t('I work with '+ri+' at Ritsumeikan University. We build robots for everyday tasks in the home.','立命館大学の'+ri+'で、家庭の日常作業を助けるロボットを開発しています。'))}
+      <div>${intro(t('I work on the computer vision team in Ritsumeikan University’s '+ri+'. We build robots for everyday tasks in the home.','立命館大学の'+ri+'で画像認識を担当し、家庭での日常作業を助けるロボットを開発しています。'))}
       <p>${t('My work includes a fix for movement on the Kobuki mobile base, merged on 2 July 2026. I also adjusted the starting pose and approach of our robot arm.','2026年7月2日、Kobukiの移動処理を修正したコードがマージされました。アームの初期姿勢と接近動作も調整しました。')}</p>
-      <p>${kobuki}<br>${work(2,t('Mobile robot and gripper','移動ロボットとグリッパー'))}</p></div>
+      <p>${kobuki}<br>${outside('https://github.com/Gil-gil-glitch/ros2_crane_plus_ws/pull/3',t('Gripper approach and starting pose','グリッパーの初期姿勢と接近動作'))}<br>${outside('https://github.com/Gil-gil-glitch/ros2_crane_plus_ws/pull/6',t('Placement controls','物を置く操作ボタン'))}</p></div>
     </div>
-    ${band(t('In the warehouse','倉庫でのロボット制御'),`<p>${t('At iCOM技研, I develop backend software for Universal Robots. My internship work includes '+work(7,'random depalletizing and palletizing')+'.','iCOM技研ではUniversal Robots向けのバックエンドを開発しています。インターンで'+work(7,'荷積みと荷降ろしの制御')+'にも取り組んでいます。')}</p>`)}
+    ${band(t('In the warehouse','倉庫でのロボット制御'),`<p>${t('At iCOM Giken, I train models to find the tops of parcels in stacks. I also work on '+work(7,'where to place each parcel')+' so the load stays stable.','iCOM技研では、積み重なった荷物の上面を認識するモデルを学習させています。荷崩れを防ぐための'+work(7,'配置と向きの決定')+'にも取り組んでいます。')}</p>`)}
     ${band(t('Project-based learning','プロジェクト型学習'),`<p>${t('My '+degree+' course includes project-based learning across five Ritsumeikan laboratories.','立命館大学のISSEコースで、次の5つの研究室にわたるプロジェクト型学習に参加しています。')}</p>
       <dl class="folio-labs">${source.labs.map((lab,i)=>`<dt>${outside(lab.url,lab.name)}</dt><dd>${labText[i]}</dd>`).join('')}</dl>`)}`)
 
-  const internship=t('I develop backend software for Universal Robots, including work on '+work(7,'pallet loading and unloading')+'.','Universal Robots向けのバックエンドソフトウェアを開発し、'+work(7,'パレットへの荷積みと荷降ろし')+'に取り組んでいます。')
-  const job=t('R&D systems engineering intern at iCOM技研','iCOM技研での研究開発インターン')
+  const internship=t('I train models to find exposed surfaces on unfamiliar parcels and write software to '+work(7,'stack them on pallets')+'. I also develop backend software for Universal Robots.', '荷物の上面を認識するモデルを学習させ、'+work(7,'パレットに積み付ける位置と向き')+'を決める処理を実装しています。Universal Robots向けのバックエンドも担当しています。')
+  const job=t('Robotics ML Engineer intern at iCOM Giken','iCOM技研株式会社でのロボット機械学習エンジニアのインターン')
   const university=t('Ritsumeikan University','立命館大学')
   const arc=outside('https://japanese.arc-academy.net/en/',t('ARC Academy Shinjuku','アークアカデミー新宿校'))
   const sdh=outside('https://www.sdh.sch.id/','Sekolah Dian Harapan Daan Mogot')
-  const school=t('I finished high school with an overall score of 92.54/100. On the student council, I mentored younger students and helped organize sports events.','総合成績92.54/100で高校を卒業しました。生徒会では後輩の学習をサポートし、スポーツ大会の運営を手伝いました。')
+  const school=t('I graduated with an overall score of 92.54/100. I ranked 19th of 176 in grade 10, first of 176 in grade 11 and first of 173 in grade 12.', '総合成績92.54/100で卒業しました。学年順位は高校1年で176人中19位、2年で176人中1位、3年で173人中1位でした。')
   const jasso=t('JASSO awarded me the Monbukagakusho Honors Scholarship for Privately Financed International Students in April 2026.','2026年4月、日本学生支援機構（JASSO）の文部科学省外国人留学生学習奨励費に採用されました。')
-  const hospitality=t('I worked as a housekeeper with the ARYADUTA Hotel Group in Indonesia.','インドネシアのARYADUTA Hotel Groupで客室清掃を担当しました。')
+  const award=t('Saionji Memorial Scholarship','西園寺奨学金')
+  const saionji=t('In November 2026, Ritsumeikan University awarded me this scholarship for ranking among the top ten first-year students in the College of Information Science and Engineering.','2026年11月、立命館大学情報理工学部の1回生全体で成績上位10人に入り、西園寺奨学金を受けました。')
+  const badgesTitle=t('IBM SkillsBuild credentials','IBM SkillsBuildのデジタルバッジ')
+  const certificates=band(badgesTitle,`<p>${t('I earned these six badges in November 2026. Each one opens its record on Credly.','2026年11月に取得しました。各リンクからCredlyの認定記録を確認できます。')}</p>
+    <ul class="folio-shelf folio-badges" lang="en">${badges.map(([title,id])=>`<li>${outside('https://www.credly.com/badges/'+id+'/public_url',title)}</li>`).join('')}</ul>`)
+  const hospitality=t('I worked part-time as a housekeeper with the ARYADUTA Hotel Group in Indonesia.','インドネシアのARYADUTA Hotel Groupで客室清掃のアルバイトをしました。')
   const japanese=t('I completed an intensive Japanese language course in Tokyo.','東京で日本語の集中コースを修了しました。')
+  const riRole=t('I work on computer vision and ROS 2 for service robots. Ri-one gave me the club title of Honorary Second-Year Member.','家庭用サービスロボットの画像認識とROS 2を担当しています。サークル内で「Honorary Second-Year Member」の称号を受けました。')
+  const selections=`<ul class="folio-shelf">${featured.map(i=>`<li>${work(i,texts[i].title)}</li>`).join('')}<li>${chapter('contributions',t('Open-source pull requests','オープンソースへのプルリクエスト'))}</li></ul>`
   put('timeline',t('Timeline','これまでの歩み'),`
     <dl class="folio-dates">
-      ${when(t('July 2026 to present','2026年7月から'),job,internship)}
-      ${when(t('April 2026 to present','2026年4月から'),ri,t('I joined the service robotics team. Our work included the RoboCup Japan Open 2026, where the team received '+chapter('awards','two distinctions')+'.','家庭用サービスロボットの開発チームに入りました。チームはロボカップジャパンオープン2026で'+chapter('awards','2つの賞')+'を受けました。'))}
-      ${when(t('April 2026','2026年4月'),university,t('I started the '+degree+' course at the Osaka Ibaraki Campus. I expect to graduate in March 2030.','大阪いばらきキャンパスの'+degree+'に入学しました。2030年3月卒業予定です。'))}
-      ${when(t('April 2026','2026年4月'),'JASSO',jasso)}
-      ${when(t('October to December 2025','2025年10月〜12月'),arc,japanese)}
-      ${when(t('March to April 2025','2025年3月〜4月'),'ARYADUTA',hospitality)}
-      ${when(t('July 2022 to June 2025','2022年7月〜2025年6月'),sdh,school)}
+      ${when('diploma',t('November 2026','2026年11月'),chapter('awards',award),t('I placed among the top ten first-year students in my college at Ritsumeikan University.','立命館大学情報理工学部の1回生全体で成績上位10人に入りました。'))}
+      ${when('box',t('July 2026 to present','2026年7月から'),job,internship)}
+      ${when('robot',t('April 2026 to present','2026年4月から'),ri,riRole+' '+chapter('awards',t('Our RoboCup results','ロボカップでの成績')))}
+      ${when('cap',t('April 2026','2026年4月'),university,t('I started my bachelor’s degree in '+degree+' at the Osaka Ibaraki Campus. I expect to graduate in March 2030. I also joined the Nexus badminton club.','大阪いばらきキャンパスの'+degree+'に入学しました。2030年3月卒業予定です。バドミントンサークルのNexusにも入りました。'))}
+      ${when('award',t('April 2026','2026年4月'),'JASSO',jasso)}
+      ${when('books',t('October to December 2025','2025年10月〜12月'),arc,japanese)}
+      ${when('bell',t('March to April 2025','2025年3月〜4月'),'ARYADUTA',hospitality)}
+      ${when('cap',t('July 2022 to June 2025','2022年7月〜2025年6月'),sdh,school+' '+t('My clubs included volleyball, mathematics, debate, chess and futsal.','バレーボール、数学、ディベート、チェス、フットサルのクラブに参加しました。'))}
+      ${when('games',t('2024','2024年'),t('Student Council, Sports Division','生徒会スポーツ部門'),t('I helped organize sports events for middle and high school students. I also coordinated logistics for the Dian Harapan Cup.','中高生のスポーツ大会の運営を手伝い、Dian Harapan Cupでは物流チームをまとめました。'))}
+      ${when('books',t('2023','2023年'),t('Student Council, Education Division','生徒会教育部門'),t('I mentored middle and high school students and joined the logistics team for the Dian Harapan Cup.','中高生の学習を支援しました。Dian Harapan Cupでは物流チームの一員として参加しました。'))}
     </dl>
-    ${band(t('My 2026 projects','2026年の制作'),`<ul class="folio-shelf">${texts.slice(0,shapes.length).map((item,i)=>`<li>${work(i,item.title)}</li>`).join('')}</ul>`)}`)
+    ${band(t('Selected projects','主なプロジェクト'),selections)}`)
 
   const medals=[
     ['Singapore Math Challenge',t('Gold','金メダル')],
     ['AIMO Trial Round Indonesia',t('Silver','銀メダル')],
     ['SEAMO',t('Bronze','銅メダル')],
   ]
-  put('awards',t('Awards and scholarship','受賞歴と奨学金'),`
+  put('awards',t('Awards and scholarships','受賞歴と奨学金'),`
+    <div class="folio-award">${cut('diploma')}${band(award,`<p>${saionji}</p>`)}</div>
     ${band(t('RoboCup Japan Open 2026','ロボカップジャパンオープン2026'),`<p>${t('Our '+chapter('lab','Ri-one @Home League team')+' earned the Poster Award and placed third in the Open Challenge.','所属する'+chapter('lab','Ri-oneの@Homeリーグチーム')+'がポスター賞を受賞し、オープンチャレンジで3位に入賞しました。')}</p><p>${paper}</p>`)}
     ${band(t('JASSO scholarship','JASSO奨学金'),`<p>${jasso}</p>`)}
     ${band(t('Mathematics competitions','数学コンテスト'),`<dl class="folio-medals">${medals.map(([title,prize])=>`<dt>${title}</dt><dd>${prize}</dd>`).join('')}</dl>`)}
-    ${band('ICAS',`<p>${t('I received Credit and Distinction in Mathematics, Credit in English and Distinction in Digital Technologies.','数学でCreditおよびDistinction、英語でCredit、デジタル技術でDistinctionを取得しました。')}</p>`)}`)
+    ${band('ICAS',`<p>${t('I received Credit and Distinction in Mathematics, Credit in English and Distinction in Digital Technologies.','数学でCreditおよびDistinction、英語でCredit、デジタル技術でDistinctionを取得しました。')}</p>`)}
+    ${certificates}`)
 
   put('resume',t('Résumé','履歴書'),`
     <p class="folio-identity">Marvel Harisson · ${t('Osaka, Japan','日本・大阪')}<br>${mail}</p>
     ${cvLinks}
     ${band(t('Experience','職歴・課外活動'),`
       ${note(job,t('Since July 2026. ','2026年7月から。')+internship)}
-      ${note(t('Ri-one @Home League, Ritsumeikan University','立命館大学のロボットサークル「Ri-one」@Homeリーグ'),t('Since April 2026. I build service robots and contribute to the team’s ROS 2 software.','2026年4月から。サービスロボットの開発とチームのROS 2ソフトウェアに取り組んでいます。'))}
+      ${note(t('Ri-one @Home League, Ritsumeikan University','立命館大学のロボットサークル「Ri-one」@Homeリーグ'),t('Since April 2026. ','2026年4月から。')+riRole)}
       ${note('ARYADUTA',t('March to April 2025. ','2025年3月〜4月。')+hospitality)}`)}
     ${band(t('Education','学歴'),`
-      ${note(university,t(college+' · '+degree+'. '+duration+'. GPA 4.82/5.',college+' '+degree+'。'+duration+'。GPA 4.82/5。'))}
+      ${note(university,t('B.Eng. student, '+college+' · '+degree+'. '+duration+'. GPA 4.82/5.',college+' '+degree+'、学士課程。'+duration+'。GPA 4.82/5。')+' '+chapter('awards',award+t(' and JASSO scholarship','・JASSO奨学金')))}
       ${note(arc,t('October to December 2025. ','2025年10月〜12月。')+japanese)}
       ${note(sdh,t('July 2022 to June 2025. ','2022年7月〜2025年6月。')+school)}`)}
-    ${band(t('Projects and contributions','主な制作と貢献'),`<ul class="folio-shelf">${[0,1,5,6,3,7].map(i=>`<li>${work(i,texts[i].title)}</li>`).join('')}<li>${chapter('contributions',t('Open-source pull requests','オープンソースへのプルリクエスト'))}</li></ul>`)}
+    ${band(t('Projects and contributions','主な制作と貢献'),selections)}
     ${band(t('Skills','スキル'),`
       ${note(t('Languages','プログラミング言語'),'Python, C++, TypeScript, JavaScript, C, Java.')}
-      ${note(t('AI and robotics','AI・ロボット'),'ROS 2 Humble, PyTorch, TensorFlow, OpenCV, YOLO, scikit-learn.')}
+      ${note(t('Computer vision','コンピュータビジョン'),t('Image and point cloud segmentation, 3D vision, synthetic training data. Open3D, OpenCV, BlenderProc, YOLO.','画像・点群の領域分割、3次元認識、合成学習データの生成。Open3D、OpenCV、BlenderProc、YOLO。'))}
+      ${note(t('AI and robotics','AI・ロボット'),t('Deep learning, retrieval-augmented generation (RAG), MCP. ROS 2 Humble, PyTorch, TensorFlow, scikit-learn.','深層学習、検索拡張生成（RAG）、MCP。ROS 2 Humble、PyTorch、TensorFlow、scikit-learn。'))}
       ${note(t('Data','データ'),'MySQL, SQLite, NumPy, Pandas.')}
       ${note(t('Web and mobile','ウェブ・モバイル'),'React, Next.js, Node.js, React Native, Flutter, HTML, CSS, Tailwind CSS, Three.js, Streamlit.')}
       ${note(t('Development','開発環境'),'Git, GitHub Actions, Docker, Netlify, WSL, VS Code, Playwright, Figma, Astah Professional.')}`)}
     ${band(t('Languages and qualifications','言語・資格'),`<p>${t('Indonesian and English at native or bilingual proficiency. Limited working proficiency in Japanese and Malay, and elementary Chinese, Javanese and Sundanese.','インドネシア語と英語は母語・バイリンガルレベル、日本語とマレー語は業務で限定的に使用できるレベル、中国語、ジャワ語、スンダ語は初級です。')}</p>
-      <p>${t('IELTS 8.0 (2023). Digital SAT 1480, with 690 in English and 790 in mathematics.','IELTS 8.0（2023年）。Digital SAT 1480点（英語690点、数学790点）。')}</p><p>${chapter('awards',t('Awards and scholarship','受賞歴と奨学金'))}</p>`)}
+      <p>${t('IELTS 8.0 (2023). Digital SAT 1480, with 690 in English and 790 in mathematics.','IELTS 8.0（2023年）。Digital SAT 1480点（英語690点、数学790点）。')}</p><p>${chapter('awards',t('Awards and scholarships','受賞歴と奨学金'))}</p>`)}
+    ${certificates}
     ${cvLinks}`)
 
   put('contact',t('Contact','連絡先'),`
     <div class="folio-contact">
-      ${intro(t('Email me about a project, a position or a question about my code.','制作物へのご質問やお仕事のご相談は、メールでご連絡ください。'))}
+      ${intro(t('I’m looking for internships or part-time work in robotics, computer vision and machine learning.','ロボット、画像認識、機械学習に関わるインターンやアルバイトを探しています。'))}
+      <p>${t('I can work in Osaka, Kyoto or Kobe, or remotely.','大阪・京都・神戸、またはリモートで勤務できます。')}</p>
       <p>${mail}</p>
       <dl><dt>GitHub</dt><dd>${profile}</dd><dt>LinkedIn</dt><dd>${outside(source.contacts.linkedin,'Marvel Harisson')}</dd></dl>
       <p>${t('I’m based in Osaka, Japan.','日本の大阪を拠点に活動しています。')} <time data-osaka></time></p>
@@ -260,7 +305,7 @@ export function pageBody(story:Story, locale:Language, standalone=false){
   // Static pages use native anchors. In the village the fragment belongs
   // to the reader. A second native jump can take focus off its heading.
   const anchor=standalone?' id="'+story.id+'"':''
-  return `<article${anchor} data-story="${story.id}" data-title="${escape(story.title)}">${back}<${title} class="folio-title" tabindex="-1">${story.title}</${title}>${story.body}</article>`
+  return `<article${anchor} data-story="${story.id}" data-title="${escape(story.title)}"${standalone&&story.unlisted?' data-unlisted=""':''}>${back}<${title} class="folio-title" tabindex="-1">${story.title}</${title}>${story.body}</article>`
 }
 export function staticPage(locale:Language){
   const t=choice(locale)

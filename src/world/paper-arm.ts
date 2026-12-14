@@ -70,7 +70,18 @@ function jewel(b: Brush) {
   b.pole(edge, 0, 0, 5.31, 4.3, 0.56, 8, [PI / 2, 0, 0])
   b.pole(gold, 0, 0, 5.84, 2.57, 0.52, 8, [PI / 2, 0, 0])
 }
-export function arm(parent: T.Object3D, mat: T.Material, shade: T.Vector3[]) {
+// Keep the package thin enough to lie flat between the leaves. At full
+// extension both brass pads grip the outer edges of the same folded carton.
+function carton(b: Brush) {
+  b.box(edge, 0, -7, 0, 43, 40, 5)
+  b.box('#d78036', 0, -7, 2.5, 39, 36, 2)
+  b.box('#ffd571', 0, 8, 4, 39, 7, 2)
+  b.box('#984729', -13, -7, 4, 8, 36, 1.6)
+  b.box('#fff3b9', 0, 3, 5.2, 7, 16, 1)
+  b.box('#fff1cf', 4, -13, 5.1, 22, 11, 1)
+  for (let i = -2; i <= 2; i++) b.box(edge, 4 + i * 3.5, -13, 6, i % 2 ? 1.5 : 2.2, 7, .8)
+}
+export function arm(parent: T.Object3D, mat: T.Material, shade: T.Vector3[], parcel = false) {
   const fold = new T.Group()
   fold.name = 'Paper arm'
   parent.add(fold)
@@ -120,9 +131,10 @@ export function arm(parent: T.Object3D, mat: T.Material, shade: T.Vector3[]) {
     pin(b, 32 * s, -33, 6)
   }
   const hand = piece('Snips')
-  jewel(b)
-  const star = piece('Cut star')
-  const place = (f: number) => {
+  if (parcel) carton(b)
+  else jewel(b)
+  const cargo = piece(parcel ? 'Paper parcel' : 'Cut star')
+  const place = (f: number, frame = -1) => {
     const open = smooth(0.389, 0.754, f)
     const angle =
       1.107 * open + 0.079 * sin(PI * smooth(0.659, 0.863, f)) - 0.018 * sin(PI * smooth(0.84, 0.974, f))
@@ -132,8 +144,10 @@ export function arm(parent: T.Object3D, mat: T.Material, shade: T.Vector3[]) {
     // Move the rivets, keeping all three strips rigid and the hand upright.
     const turn = smooth(0.372, 0.78, f),
       reach = smooth(0.69, 0.86, f)
-    const x = mix(217, 252, turn) - 6.5 * reach
-    const y = 130 + 43 * reach - 20 * sin(PI * turn) + 2.7 * sin(PI * smooth(0.799, 0.975, f))
+    const placement = frame<0 ? 0 : smooth(1,2,frame)
+    const lift = frame<0 ? 1 : smooth(0,1,frame)-.76*placement
+    const x = mix(217, 252, turn) - 6.5 * reach - 39*placement
+    const y = 130 + 43 * reach * lift - 20 * sin(PI * turn) + 2.7 * sin(PI * smooth(0.799, 0.975, f))
     const [ax, ay] = pivot,
       dx = x - ax,
       dy = y - ay,
@@ -151,7 +165,7 @@ export function arm(parent: T.Object3D, mat: T.Material, shade: T.Vector3[]) {
     last.position.set(cx, cy, 6)
     last.rotation.z = theta + PI
     hand.position.set(x, y, 7)
-    star.position.set(x, y - 52, 7)
+    cargo.position.set(x, y - 52, 7)
     pins[0].position.set(ax, ay, 8)
     pins[1].position.set(bx, by, 8)
     pins[2].position.set(cx, cy, 8)
@@ -160,7 +174,7 @@ export function arm(parent: T.Object3D, mat: T.Material, shade: T.Vector3[]) {
     // Project the moving pins along its light onto the drawing.
     stand.updateMatrix()
     for (const [i, p] of shade.entries()) {
-      const at = i === 4 ? star : pins[i]
+      const at = i === 4 ? cargo : pins[i]
       p.copy(at.position).applyMatrix4(stand.matrix)
       const lift = p.y + 4
       p.set(fold.position.x * 1000 + p.x - 0.268 * lift, 114 + p.z + 0.313 * lift, lift)

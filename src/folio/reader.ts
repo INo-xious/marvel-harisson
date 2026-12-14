@@ -17,6 +17,39 @@ function osaka(view:HTMLElement){
   clock.dateTime=now.toISOString()
   clock.textContent=language==='ja'?'現地時刻は'+format.format(now)+'です。':'It’s '+format.format(now)+' here.'
 }
+// The printed and no-script editions read top to bottom. At the desk a
+// single illustration changes in place, under the reader's own control.
+function prepareDrawing(view:HTMLElement,initial:number,point:()=>void){
+  const bar=view.querySelector<HTMLElement>('.folio-steps')
+  if(!bar)return
+  const plates=Array.from(view.querySelectorAll<HTMLElement>('[data-frame]'))
+  const select=(which:number)=>{
+    for(const [i,plate] of plates.entries()){
+      plate.hidden=i!==which
+      buttons[i].setAttribute('aria-pressed',String(i===which))
+    }
+    point()
+  }
+  const buttons=plates.map((plate,i)=>{
+    const button=document.createElement('button')
+    button.type='button'
+    button.textContent=plate.querySelector('strong')!.textContent
+    button.onclick=()=>select(i)
+    button.onkeydown=e=>{
+      if(e.altKey||e.ctrlKey||e.metaKey||e.isComposing)return
+      const next=e.key==='ArrowLeft'?i-1:e.key==='ArrowRight'?i+1:undefined
+      if(next===undefined)return
+      e.preventDefault()
+      const item=(next+plates.length)%plates.length
+      buttons[item].focus({preventScroll:true})
+      select(item)
+    }
+    bar.append(button)
+    return button
+  })
+  bar.hidden=false
+  select(initial)
+}
 function prepareIndex(root:HTMLElement,previous:[string,string]|undefined,point:()=>void){
   const controls=root.querySelector<HTMLElement>('[data-pr-tools]')
   if(!controls)return
@@ -144,6 +177,7 @@ export function mountFolio(host:HTMLElement,page:string,{navigate,close,touch,po
     if(box.height>0&&(box.top<clip.top||box.bottom>clip.bottom))active.scrollIntoView({block:'nearest'})
   })
   function render(){
+    const frame=Number(view.querySelector<HTMLElement>('[data-frame]:not([hidden])')?.dataset.frame??0)
     const marked=view.querySelector<HTMLElement>('[data-previewed]')?.dataset.project
     const search=view.querySelector<HTMLInputElement>('[data-pr-tools] input')
     const previous:[string,string]|undefined=search?[search.value,view.querySelector<HTMLSelectElement>('[data-pr-tools] select')!.value]:undefined
@@ -174,6 +208,7 @@ export function mountFolio(host:HTMLElement,page:string,{navigate,close,touch,po
       <main class="folio-reading" data-reading-scroll>
         <div class="folio-pages">${pageBody(story,language)}</div>
       </main></div>`
+    prepareDrawing(view,frame,point)
     const toggle=view.querySelector<HTMLButtonElement>('.folio-toggle')!
     const reading=view.querySelector<HTMLElement>('[data-reading-scroll]')!
     const action=view.querySelector<HTMLButtonElement>('.folio-object')!
@@ -232,7 +267,7 @@ export function mountFolio(host:HTMLElement,page:string,{navigate,close,touch,po
     observer.observe(reading)
     observer.observe(view.querySelector('nav')!)
     const column=reading.querySelector<HTMLElement>('.folio-detail > div')
-    if(column){
+    if(column&&!column.querySelector('.folio-study')){
       const author=document.createElement('a')
       author.href='#about'
       author.textContent='Marvel Harisson'
@@ -245,11 +280,11 @@ export function mountFolio(host:HTMLElement,page:string,{navigate,close,touch,po
     }
     // A dynamic article has at most one lead photograph. Start its decode with
     // the article, including after replacing the old text on a history change.
-    const lead=reading.querySelector<HTMLImageElement>('.folio-photo img')
+    const lead=reading.querySelector<HTMLImageElement>('[data-frame]:not([hidden]) img,.folio-photo img')
     if(lead)lead.loading='eager'
     // Optional live demonstrations are offered only in the interactive edition.
     const chess=story.id==='projects/marveious-style-engine'
-    if(chess||story.id==='projects/robotics-soda-task'){
+    if(chess||story.id==='projects/robotics-soda-task'||story.id==='projects/robotic-palletizing'){
       const demo=document.createElement('p')
       const action=document.createElement(invitation?'button':'a')
       const jp=language==='ja'
@@ -261,14 +296,14 @@ export function mountFolio(host:HTMLElement,page:string,{navigate,close,touch,po
       }
       if(!chess)demo.append(jp?'水車小屋のロボットアームで真鍮のホタルを3匹つかまえると、からくりのミソサザイが飛び立ちます。':'Use the arm at the mill to catch three brass fireflies and wake the clockwork wren. ')
       action.textContent=invitation?.title??(chess?(jp?'図書館でチェスを指す（英語）':'Play at the library table'):(jp?'アームを動かす（英語）':'Try the arm'))
-      const intro=reading.querySelector('.folio-detail .folio-intro')!
       if(chess){
-        reading.querySelector('figcaption')?.append(jp?' 選択して画像を拡大できます。':' Select the image to enlarge it.')
-        // Place the invitation beside the link to the playable set.
-        const note=reading.querySelector('.folio-detail > div > p:nth-last-child(2)')
-        if(note){intro.after(note);note.append(' ',action)}
-        else{demo.append(action);intro.after(demo)}
-      }else{demo.append(action);intro.nextElementSibling?.after(demo)}
+        reading.querySelector('.folio-photo+figcaption')?.append(jp?' 選択して画像を拡大できます。':' Select the image to enlarge it.')
+        reading.querySelector('[data-play-note]')!.append(' ',action)
+      }else{
+        demo.append(action)
+        // The village demo is a separate game, outside the warehouse study.
+        reading.querySelector('.folio-detail > div')!.append(demo)
+      }
     }
     if(page!==story.id){
       const missing=document.createElement('p')
@@ -312,8 +347,7 @@ export function mountFolio(host:HTMLElement,page:string,{navigate,close,touch,po
         view.querySelector('h1')?.focus({preventScroll:true})
       }else navigate(id)
     }
-    // Project snapshots use the original, local work. Focusing a title
-    // prints that photograph onto the bound page on the reading desk.
+    // A keyboard or pointer selection prints its drawing on the bound page.
     if(story.id==='projects'){
       const links=Array.from(view.querySelectorAll<HTMLAnchorElement>('[data-project]'))
       const choose=(link:HTMLAnchorElement)=>{

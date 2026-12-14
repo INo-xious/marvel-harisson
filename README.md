@@ -21,6 +21,12 @@ Take the stepping stones past the Post Office, listen for the rain chime upstrea
 
 The [visitor guide](docs/LIVING.md) includes controls and optional hints. Discoveries, drawings, recordings and games stay in this browser. The text editions in [English](https://marvelharisson.com/folio/index.html) and [Japanese](https://marvelharisson.com/folio/ja.html) work without JavaScript.
 
+## Inside the project book
+
+The [five selected projects](https://marvelharisson.com/#projects) each have a paper model. Pick a drawing in the article to follow a move or a process. For example, on the [chess page](https://marvelharisson.com/#projects/marveious-style-engine), choose **Check** and **Capture** to play through the knight fork. The [English](https://marvelharisson.com/folio/index.html#projects) and [Japanese](https://marvelharisson.com/folio/ja.html#projects) reading editions show every drawing in order.
+
+Edit [the ink drawings](tools/folio-art.mjs) and run `node tools/folio-art.mjs` to regenerate the SVG files. [Captions and shelf order](src/folio/drawings.ts) are independent of the [folding models](src/world/book-objects.ts).
+
 ## Development
 
 Use Node.js 24 and pnpm 11.8.0.

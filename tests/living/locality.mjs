@@ -74,10 +74,13 @@ async function reader(width,height,locale,place='cottage'){
    await p.waitForSelector('.folio[lang=ja]')
    await check('ja')
   }
+  // Select the second paper model without opening its link.
+  await p.locator('[data-project=marveious-style-engine]').focus()
+  await stable(p)
   await tap('.folio-object')
   await p.waitForSelector('.folio[data-page="projects/marveious-style-engine"]')
   await stable(p)
-  await check('first project')
+  await check('chess project')
   await shot(place+'-chess')
   assert.equal(await p.locator('article [data-find=library]').count(),1)
   assert.equal(await p.locator('[href="#chess"]').count(),0)
@@ -100,7 +103,7 @@ async function reader(width,height,locale,place='cottage'){
   await nav('resume')
   await check('resume')
   await nav('projects')
-  await tap('[data-project=robotics-soda-task]')
+  await tap('[data-project=robotic-palletizing]')
   await p.waitForSelector('article [data-find=mill]')
   await stable(p)
   await check('robotics')

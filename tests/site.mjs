@@ -46,3 +46,61 @@ test('The village map and model exports are self-contained', async () => {
     assert.equal(bytes.readUInt32LE(8), bytes.length)
   }
 })
+
+test('Five selected projects have local illustrated walkthroughs with working old addresses', async () => {
+  const selected = ['robotic-palletizing','marveious-style-engine','willow-brook','idx-ownership-data-pipeline','stockbit-mcp']
+  const prior = ['github-profile-readme','robotics-soda-task','pacman-processing-game','deterministic-regression-testing','ritsumeikan-coursework']
+  for (const lang of ['en','ja']) {
+    const stories = book(lang)
+    const indexed = [...stories.get('projects').body.matchAll(/data-project="([^"]+)"/g)].map(m=>m[1])
+    assert.deepEqual(indexed, selected)
+    const plates = new Set()
+    for (const [i,slug] of selected.entries()) {
+      const article = stories.get('projects/'+slug)
+      assert(!article.unlisted)
+      const pics = [...article.body.matchAll(/<img [^>]*src="(\/folio\/plates\/[^"]+\.svg)" alt="([^"]+)"/g)]
+      assert.equal(pics.length,3)
+      for (const [_,path,alt] of pics) {
+        assert(alt.length>8)
+        plates.add(path)
+        const svg=await text('public'+path)
+        assert.match(svg,/^<svg /)
+        assert.doesNotMatch(svg,/<script|<foreignObject|href=|<image/i)
+      }
+      const last = [...article.body.matchAll(/href="#([^"]+)"/g)].at(-1)[1]
+      assert.equal(last,i+1===selected.length?'contributions':'projects/'+selected[i+1])
+    }
+    assert.equal(plates.size,15)
+    for (const slug of prior) {
+      assert.equal(stories.get('projects/'+slug).unlisted,true)
+      for(const story of stories.values())if(!story.unlisted)assert(!story.body.includes('href="#projects/'+slug+'"'))
+    }
+  }
+})
+test('Both editions preserve distinctions, chronology, contact and the six issuer links', async () => {
+  const links=[]
+  for(const lang of ['en','ja']){
+    const stories=book(lang)
+    const body=id=>stories.get(id).body
+    for(const id of ['awards','resume','timeline']){
+      assert.match(body(id),lang==='en'?/Saionji Memorial Scholarship/:/西園寺奨学金/)
+      assert.match(body(id),/JASSO/)
+    }
+    assert.match(body('awards'),lang==='en'?/top ten first-year students/:/1回生全体で成績上位10人/)
+    for (const id of ['awards','resume']) {
+      const badges = [...body(id).matchAll(/href="(https:\/\/www.credly.com\/badges\/[a-f0-9-]{36}\/public_url)" target="_blank" rel="noopener noreferrer">([^<]+)/g)]
+      assert.equal(new Set(badges.map(b=>b[1])).size,6)
+      assert.equal(new Set(badges.map(b=>b[2])).size,6)
+      links.push(badges.map(b=>b[0]))
+    }
+    assert.match(body('projects/robotic-palletizing'),/BlenderProc/)
+    assert.match(body('timeline'),/Honorary Second-Year Member/)
+    assert.match(body('timeline'),/Nexus/)
+    assert.match(body('contact'),lang==='en'?/Kobe, or remotely/:/神戸、またはリモート/)
+    assert.equal((body('awards').match(/<dt>/g)||[]).length,3)
+  }
+  for(const group of links)assert.deepEqual(group,links[0])
+  const {createHash}=await import('node:crypto')
+  assert.equal(createHash('sha256').update(await readFile('public/folio/Marvel-Harisson-resume.pdf')).digest('hex'),
+    '23b4e16cf8edd7c956b321c0d932265e6ffc9d43d13b7c158f00efdb52b9fe43')
+})

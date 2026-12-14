@@ -2,6 +2,7 @@ import * as T from 'three'
 import {P,Brush} from './mesh'
 import {smooth} from '../geo'
 import {arm} from './paper-arm'
+import {village,ledger,market} from './paper-studies'
 
 // On the right leaf a brass knight forks the rook and king. Square centres
 // are the same on the printed diagram and the folded model above it.
@@ -35,14 +36,16 @@ function chess(parent:T.Group,mat:T.Material){
  b.pole(dark,0,18,0,9,24,10)
  b.pole(dark,0,30,0,13,7,10)
  for(let j=0;j<5;j++)b.box(dark,9*Math.sin(j*1.257),35,9*Math.cos(j*1.257),6,7,6)
- piece('Rook a8',1,8)
+ const rook=piece('Rook a8',1,8)
+ let darkKing:T.Mesh
  for(const shade of [dark,cream]){
   base(shade)
   b.limb(shade,[P(0,7),P(0,23),P(0,35),P(0,44)],[11,6,12,10],12,0,0,0)
   b.pole(gold,0,35,0,12,3,12)
   b.box(shade,0,49,0,5,17,5)
   b.box(shade,0,51,0,16,4,5)
-  piece(shade===dark?'King e8':'King e1',5,shade===dark?8:1)
+  const king=piece(shade===dark?'King e8':'King e1',5,shade===dark?8:1)
+  if(shade===dark)darkKing=king
  }
  base(gold)
  b.limb(gold,[P(0,7),P(-4,17),P(-3,29),P(3,35),P(13,26)],[11,8,8,7,5],9,0,0,0)
@@ -54,14 +57,21 @@ function chess(parent:T.Group,mat:T.Material){
  const knight=piece('Knight b5 to c7',2,5)
  b.pole('#4f261b',0,0,0,14.6,.42,14)
  const shadow=piece('Knight shadow',2,5)
- return (progress:number)=>{
+ return (progress:number,frame:number)=>{
   const rise=smooth(.34,.77,progress)
   root.position.y=.099+.001*rise
   root.scale.y=.001*Math.max(.001,rise)
-  const step=smooth(.793,1.23,progress),flight=4*step*(1-step)
-  knight.position.set((step-2.5)*side,6+53*flight,(-.5-2*step)*side)
+  // Match the selectable line on the other sheet. The king steps out of
+  // check first, then the rook leaves a8 as the knight comes down.
+  const step=frame<0?smooth(.793,1.23,progress):smooth(0,1,frame)
+  const escape=smooth(1,1.36,frame),take=smooth(1.36,2,frame)
+  const flight=4*(step*(1-step)+take*(1-take))
+  darkKing.position.set((.5-escape)*side,6+13*4*escape*(1-escape),(-3.5+escape)*side)
+  rook.visible=take<.84
+  rook.scale.y=1-smooth(.52,.84,take)
+  knight.position.set((step-2.5-2*take)*side,6+53*flight,(-.5-2*step-take)*side)
   knight.rotation.y=-.38*flight
-  knight.rotation.z=.21*flight*(1-step*2)
+  knight.rotation.z=.21*flight*(1-2*(take||step))
   shadow.position.set(knight.position.x-3*flight,6,knight.position.z+9*flight)
   shadow.scale.setScalar(1-.34*flight)
  }
@@ -93,17 +103,25 @@ function nib(parent:T.Group,mat:T.Material){
 export function illustration(page:T.Group,ink:T.Material,pins:T.Vector3[],view:HTMLElement,texture:T.CanvasTexture){
  const model=new T.Group()
  page.add(model)
- let current='',move:((f:number)=>void)|undefined,progress=0,age=0
+ let current='',move:((f:number,frame:number)=>void)|undefined,age=0
+ let frame=-1,target=-1
  function renew(){
   const id=view.querySelector<HTMLElement>('[data-previewed]')?.dataset.project??view.dataset.page?.split('/').at(-1)
-  const kind=id==='marveious-style-engine'?'chess':id==='lab'||id?.startsWith('robotic')?'lab':'notes'
+  const kind=id==='marveious-style-engine'?'chess':id==='robotic-palletizing'?'parcel':
+    id==='willow-brook'?'village':id==='idx-ownership-data-pipeline'?'ledger':
+    id==='stockbit-mcp'?'market':id==='lab'||id?.startsWith('robotic')?'lab':'notes'
   const jp=view.lang==='ja'
   const key=kind+view.lang
+  const selected=view.querySelector<HTMLElement>('[data-frame]:not([hidden])')
+  target=selected?Number(selected.dataset.frame):-1
   if(key===current)return
+  frame=target
   for(const p of pins)p.set(-900,-900,0)
   model.traverse(o=>{if(o instanceof T.Mesh)o.geometry.dispose()})
   model.clear()
-  move=kind==='lab'?arm(model,ink,pins):kind==='chess'?chess(model,ink):nib(model,ink)
+  move=kind==='lab'||kind==='parcel'?arm(model,ink,pins,kind==='parcel'):
+    kind==='village'?village(model,ink):kind==='ledger'?ledger(model,ink):
+    kind==='market'?market(model,ink):kind==='chess'?chess(model,ink):nib(model,ink)
   const paper=texture.image as HTMLCanvasElement
   const c=paper.getContext('2d')!
   c.save()
@@ -112,13 +130,18 @@ export function illustration(page:T.Group,ink:T.Material,pins:T.Vector3[],view:H
   c.fillStyle='#38816a36'
   for(let i=0;i<=12;i++){
    c.fillRect(36,42+24*i,288,1.14)
-   if(kind==='lab')c.fillRect(36+i*24,42,1.14,288)
+   if(kind==='lab'||kind==='parcel')c.fillRect(36+i*24,42,1.14,288)
   }
   c.fillStyle='#a13e20'
   c.fillRect(112,431,136,1.6)
   c.font='500 35px Alegreya, "Hiragino Mincho ProN", serif'
   c.textAlign='center'
-  c.fillText(kind==='lab'?(jp?'真鍮の星':'Brass star'):kind==='chess'?(jp?'両取り  Nc7+':'Knight fork  Nc7+'):(jp?'制作ノート':'Field notes'),180,411,300)
+  const title={
+   lab:['Brass star','真鍮の星'],parcel:['Parcel picking','荷物の把持'],chess:['Knight fork','ナイトの両取り'],
+   village:['Garden Library','村の図書館'],ledger:['Reading a table','表の読み取り'],
+   market:['Market data','市場データ'],notes:['Field notes','制作ノート'],
+  }
+  c.fillText(title[kind][jp?1:0],180,411,300)
   c.restore()
   texture.needsUpdate=true
   age=current?0:1.29
@@ -127,11 +150,11 @@ export function illustration(page:T.Group,ink:T.Material,pins:T.Vector3[],view:H
  renew()
  return {
   renew,
-  get moving(){return age<1.29},
+  get moving(){return age<1.29||frame!==target},
   step(f:number,dt:number,still:boolean){
    age=still?1.29:Math.min(1.29,age+dt*1.82)
-   progress=Math.min(f,age)
-   move?.(progress)
+   frame=still?target:frame+Math.max(-dt*2.05,Math.min(dt*2.05,target-frame))
+   move?.(Math.min(f,age),frame)
   },
  }
 }
