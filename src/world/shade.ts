@@ -14,6 +14,10 @@ attribute vec3 color;
 #endif
 uniform float clock;
 uniform vec4 lights[5];
+#ifdef ARTICULATED
+ attribute float joint;
+ uniform mat4 joints[16];
+#endif
 varying vec3 vP,vN,vColor;
 varying vec2 vUv;
 varying float lamplight;
@@ -25,6 +29,12 @@ void main(){
   vec3 objectNormal=normal;
   #include <morphnormal_vertex>
   vec3 n=objectNormal;
+  #ifdef ARTICULATED
+    mat4 local=joints[int(joint)];
+    p=(local*vec4(p,1.)).xyz;
+    mat3 axes=mat3(local);
+    n=axes*(n/vec3(dot(axes[0],axes[0]),dot(axes[1],axes[1]),dot(axes[2],axes[2])));
+  #endif
   #ifdef USE_INSTANCING
     p=(instanceMatrix*vec4(p,1.)).xyz;
     mat3 basis=mat3(instanceMatrix);

@@ -4,6 +4,7 @@ export type Trunk={x:number;z:number;r:number}
 type Pigment={r:number;g:number;b:number}
 export type GroundInput={roots:Trunk[];palette:Pigment[]}
 export type SoilTile={verts:Float32Array;colors:Float32Array;normals:Float32Array;indices:Uint16Array}
+export const soilSpacing=.264
 export const squares=Array.from({length:36},(_,i)=>[Math.floor(i/6)-3,i%6-4] as const)
 
 // Both the one-use worker and the fallback renderer sample this same grid.
@@ -20,7 +21,7 @@ export function sampleGround({roots,palette}:GroundInput){
   blue+=(t.b-blue)*w
  }
  const occlusion=roots.filter(t=>t.x>-46&&t.x<46&&t.z>-48&&t.z<34)
- const unit=.264, N=56
+ const unit=soilSpacing, N=56
  // Draw a continuous sampled grid in tiles. Differentiating the same height field avoids seams.
  for(const [xx,zz] of squares){
   const near=zz>-4&&zz<2

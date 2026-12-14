@@ -4,6 +4,9 @@ import {Weather} from '../living/weather'
 import {Quality,type Preference} from './quality'
 import {Fold} from './fold'
 import {Trail,MoonPool} from './wildlife'
+import {Owl} from './owl'
+import {Rabbits} from './rabbits'
+import {Ducklings} from './ducklings'
 import {Drift} from './drift'
 import {Kingfisher} from './kingfisher'
 import {Lanterns} from './lanterns'
@@ -55,6 +58,9 @@ export class Valley{
  trail=new Trail(this.art)
  pool=new MoonPool(this.art)
  drift=new Drift(this.art)
+ ducklings=new Ducklings(this.art)
+ rabbits=new Rabbits(this.art)
+ owl=new Owl(this.art)
  bird=new Kingfisher(this.art)
  dormouse?:Dormouse
  lamps=new Lanterns(this.art)
@@ -196,6 +202,9 @@ export class Valley{
   this.pool.step(this.time,cam.position,silver&&!fishing&&!indoors,ripple,this.brook.u.koiRings.value)
   this.drift.update(this.time,cam.position,this.indoors,this.restored,day)
   this.bird.update(this.time,cam.position,this.indoors,still)
+  this.rabbits.step(this.time,cam.position,indoors,still)
+  this.owl.step(this.time,cam.position,indoors,still,day,this.structures.outside.has('post'))
+  this.ducklings.step(this.time,cam.position,indoors,still,day,this.sail.active?this.sail.boat.position:undefined)
   const tilt=this.views.skyTilt
   this.finish.u.throughGlass.value=smooth(.294,.52,tilt)*(1-smooth(.641,.985,tilt))
   this.structures.tick(this.time,day,still)

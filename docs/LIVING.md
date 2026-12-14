@@ -19,6 +19,10 @@ A scroll or swipe moves one stop. Let the gesture finish before the next one. Ch
 | Change the weather | In settings, choose Changing, Clear or Rain. Changing begins with a dry spell. The first shower builds after about a minute in the valley. Reduced motion keeps rain still and turns off automatic weather changes. |
 | Other shortcuts | M opens the map, J the journal and H settings. F switches between the tour and walking. **Space** stands up from a seat or backs out of the current activity. **Enter** uses a control. Escape still works to go back. |
 
+## Watch the paths and water
+
+Wait by the first lantern for two rabbits to cross. They listen for footsteps and run faster if you get close. From Lantern Bridge, look downriver for a mandarin duck and three ducklings. You can see them dive if a painted boat sails near. The owl dozes on the red postbox while the sun is up. Come back at dusk to watch it fly over the brook. Stand near the postbox and it will turn to look at you.
+
 ## Turning pages and finding a place
 
 Open **Projects** where you stand. On the bridge or in the cottage, you hold a travelling copy of the library atlas. In the library, the book stays on the reading stand. Hover over a title, use the arrows or swipe the book to turn the little illustrated page around its spine. Choose a project to read it. **Back to projects** and browser Back turn the leaf the other way. The field journal also turns with the arrow keys or the names along the bottom. Reduced motion changes the page immediately.
