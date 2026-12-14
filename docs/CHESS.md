@@ -4,9 +4,9 @@ Open [the table](https://marvelharisson.com/#chess) or step into the Garden Libr
 
 ## At the board
 
-Choose a piece and a marked square, or drag between them. Arrow keys move the cursor. Enter or Space selects a piece or plays a move. Move the king two squares to castle. Pawns on the last rank have all four promotion choices.
+Choose a piece and a marked square, or drag between them. Arrow keys move the cursor. Enter selects a piece or plays a move. Move the king two squares to castle. Pawns on the last rank have all four promotion choices.
 
-**Game options** lets you choose a color, set the search time, play against a friend on the same device or turn the board. **Take back** rewinds the human move and any reply. In a two-player game it rewinds one move. Escape closes the current menu, returns to your game or leaves the table.
+**Game options** lets you choose a color, set the search time, play against a friend on the same device or turn the board. **Take back** rewinds the human move and any reply. In a two-player game it rewinds one move. Space or Escape closes the current menu, returns to your game or leaves the table.
 
 | At the table | How it works |
 | --- | --- |

@@ -17,6 +17,7 @@ export class FireflyDrive{
  clock=0
  count=0
  attempts=0
+ fetching=true
  slow=false
  still=false
  turned=0
@@ -31,10 +32,10 @@ export class FireflyDrive{
  get live(){return this.phase==='hunt'}
  get ready(){return this.live&&Math.abs(this.turned-this.angle)<=this.tolerance}
  get tolerance(){return this.still||this.slow?.214:.139}
- get flying(){return this.phase==='fly'?this.age/lengths.fly:0}
+ get flying(){return this.phase==='fly'?this.age/this.duration:0}
  get charged(){return this.phase==='light'||this.count===3}
  get pulse(){return this.phase==='light'?ease(this.age,.012,.799):0}
- get duration(){return lengths[this.phase]}
+ get duration(){return this.phase==='fly'&&this.fetching?5.45:lengths[this.phase]}
  motion(still:boolean){
   if(this.still===still)return
   this.still=still

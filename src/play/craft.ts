@@ -1,7 +1,7 @@
 import type { PlayContext } from './context'
 
 // Established lamps, seeds and buttons never get credited twice by a held key.
-// Unmodified Enter and Space still use native button activation and screen readers.
+// Unmodified Enter still uses native button activation and screen readers.
 export function singleSteps(ctx: PlayContext) {
   ctx.stage.addEventListener(
     'keydown',

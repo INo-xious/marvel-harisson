@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {Brush,P,rgb} from './mesh'
+import {smooth} from '../geo'
+import {goggles} from './goggles'
 import type {Painter} from './shade'
 import {aim,Demonstrator} from './demonstrator'
 import {arc,cup,FireflyDrive,reach} from '../play/firefly-drive'
@@ -19,6 +21,36 @@ const route=new T.CatmullRomCurve3([
  nest,P(-.498,.69,.382),P(-.209,.87,.73),P(.348,.796,.714),P(.869,.704,.529),P(1.205,.771,.23),
  P(1.171,.872,.024),P(1.023,.982,.405),P(.684,1.081,.668),P(.202,.952,.611),P(-.189,.751,.476),P(-.59,.603,.25),nest
 ],false,'catmullrom',.5)
+
+const rack=P(1.138,.357,.287)
+const grip=.193
+const pick=rack.clone().add(P(0,grip,0))
+const give=P(.493,.701,.823)
+// Two brief hovers at the rack and over the visitor's open hand. Both
+// stops use level tangents so the catches settle before the feet lift.
+const fetch=new T.CatmullRomCurve3([
+ nest,P(-.463,.736,.454),P(-.131,.884,.727),P(.32,.817,.82),P(.757,.791,.727),P(1.029,.802,.546),
+ P(1.138,.683,.287),pick,pick,P(1.138,.757,.287),P(1.021,.922,.56),P(.69,.869,.737),
+ P(.544,.766,.82),give,give,P(.014,.782,.768),P(-.515,.697,.496),nest
+],false,'catmullrom',.43)
+const lift=7.5/17,pass=13.5/17
+
+function eyelets(host:T.Group,mat:T.Material){
+ const b=new Brush()
+ // Slotted supports on the far end of the bench, beyond the arm's sweep.
+ for(const s of [-1,1]){
+  const x=rack.x+.094*s
+  b.pole(enamel,x,.022,rack.z,.063,.037,10)
+  b.pole(brass,x,.166,rack.z,.014,.284,9)
+  b.pole(gold,x,.223,rack.z,.022,.025,9)
+  b.limb(brass,[P(x-.046,.302,rack.z),P(x,.264,rack.z),P(x+.046,.302,rack.z)],[.012,.014,.012],6)
+ }
+ b.bar(enamel,P(rack.x-.093,.063,rack.z),P(rack.x+.093,.063,rack.z),.012)
+ b.end(mat,host,'Goggle stand',false)
+ const glass=new Brush()
+ goggles(glass)
+ return glass.end(mat,host,'Glassfin goggles',false)!
+}
 
 function rail(host:T.Group,mat:T.Material){
  const b=new Brush()
@@ -103,19 +135,45 @@ function wren(host:T.Group,mat:T.Material){
   bulb.rock(rgb(tint,1.92),.567+i*.166-1.311,.262,.27,.064,.063,.064,undefined,1)
   return bulb.end(unlit,host,'Charged lamp '+(i+1),false)!
  })
+ const prize=eyelets(host,mat)
  const tangent=P()
  return (game:FireflyDrive)=>{
   const u=game.flying
   const flight=sin(PI*u),t=game.still?0:game.clock
-  const effort=Math.min(1,flight*6),flap=sin(u*PI*29.7)
-  route.getPoint(u,body.position)
+  const first=game.fetching,path=first?fetch:route
+  const effort=Math.min(1,flight*6),flap=sin(u*PI*(first?43.6:29.7))
+  path.getPoint(u,body.position)
   const on=u>0||game.phase==='done'
   const wake=game.still?(on?1:0):Math.min(1,(game.count-(game.phase==='light'?1-game.pulse:0))/3)
-  route.getTangent(u,tangent)
-  body.rotation.set(.208*effort*flap,-.11*(1-effort)+Math.atan2(-tangent.z,tangent.x)*effort,
-   .008+effort*(tangent.y*.393+.116*flap),'YXZ')
-  body.position.y+=.03*effort*flap
-  head.rotation.set(0,wake*.29*sin(t*3.1),-.409+.531*wake+.128*wake*sin(t*5))
+  path.getTangent(u,tangent)
+  const landing=first?1-smooth(.027,.117,Math.min(Math.abs(u-lift),Math.abs(u-pass))):0
+  const yaw=first?-.43+1.72*smooth(.162,.365,u)-3.27*smooth(.39,.557,u)
+   +1.149*smooth(.592,.753,u)-1.88*smooth(.822,.909,u)+2.601*smooth(.93,1,u):
+   Math.atan2(-tangent.z,tangent.x)
+  const tilt=effort*(1-landing)
+  body.rotation.set(.161*tilt*flap,-.11*(1-effort)+yaw*(first?smooth(0,.096,u):effort),
+   .008+tilt*(tangent.y*.309+.093*flap),'YXZ')
+  body.position.y+=.023*tilt*flap
+  head.rotation.set(0,wake*.29*sin(t*3.1),-.409+.531*wake+.128*wake*sin(t*5)-.66*landing)
+  prize.visible=first&&u<.929
+  if(prize.visible){
+   if(u<=lift){
+    prize.position.copy(rack)
+    prize.rotation.set(0,0,0)
+   }else if(u<pass){
+    // Rotate below the toe bar, keeping it hooked throughout the turn.
+    const h=(u-lift)/(pass-lift),sway=sin(h*PI)*sin(h*3*PI)*.165
+    prize.rotation.set(-.123*sin(h*PI),.613*smooth(.025,.88,h),sway)
+    prize.position.set(0,-.11,.004).applyQuaternion(prize.quaternion).add(body.position)
+    prize.position.y-=grip-.11
+   }else{
+    const take=smooth(pass,.93,u)
+    prize.position.copy(give)
+    prize.position.y+=-grip+.068*sin(PI*take)-1.49*take*take
+    prize.position.x+=.446*take;prize.position.z+=.39*take
+    prize.rotation.set(-.336*take,.613,.14*take)
+   }
+  }
   for(let i=0;i<2;i++)wings[i].rotation.x=(i?1:-1)*(1.252*(1-effort)+.908*effort*flap+.054*wake*sin(t*4.1))
   const n=game.count-(game.phase==='light'&&game.pulse<.906?1:0)
   for(let i=0;i<3;i++)jewels[i].visible=i<n
@@ -194,8 +252,10 @@ export function fireflyBench(room:T.Group,art:Painter,game:FireflyDrive){
    const a=fold?1.189:.393+.554*sin(t*49+1.61*i)
    wings[0].rotation.z=-a;wings[1].rotation.z=a
    if(phase==='fly'){
-    route.getPoint(Math.max(0,f-.022*(i+1)),pos)
-    fly.position.set(pos.x+.116*cos(t*6+i*2.1),pos.y+.183+.127*sin(5*t+i*2.1),pos.z+.231)
+    // Keep the little escorts above the wingtips and behind the lenses.
+    const path=game.fetching?fetch:route
+    path.getPoint(Math.max(0,f-.041*(i+1)),pos)
+    fly.position.set(pos.x+.106*cos(t*5+i*2.1),pos.y+.39+.065*sin(6*t+i*2.1),pos.z+.163)
    }else if(phase==='light')fly.position.set(cup,.199,0)
    else fly.position.set(distance*cos(angle),altitude,distance*sin(angle))
   }

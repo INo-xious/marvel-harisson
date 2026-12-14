@@ -341,7 +341,7 @@ export function paint(ctx:PlayContext):Session{
     flush()
     pen={start,current:start,points:[],down:false}
     hold(start,false)
-    status('Arrows move. Space lowers the brush.')
+    status('Arrows move. D lowers the brush.')
   }
   function keyboardStroke(e:KeyboardEvent) {
     if(!pen)return
@@ -352,7 +352,7 @@ export function paint(ctx:PlayContext):Session{
       pen=undefined
       tray.lift(ctx.reduced())
       status(start.part==='boat'&&book.read('boat').marks.length?'Take the helm at Lantern Bridge.':undefined)
-    }else if(e.code==='Space'){
+    }else if(e.code==='KeyD'){
       if(!e.repeat){
         if(!pen.down){
           pen.down=true
@@ -364,7 +364,7 @@ export function paint(ctx:PlayContext):Session{
           pen.points=[]
           pen.down=false
           hold(current,false)
-          status('Arrows move. Space lowers the brush.')
+          status('Arrows move. D lowers the brush.')
         }
       }
     }else if(e.key.startsWith('Arrow')){

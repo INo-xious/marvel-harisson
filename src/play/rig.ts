@@ -1,7 +1,16 @@
 import * as T from 'three'
 import { Brush, P } from '../world/mesh'
 import { TAU, clamp, random, smooth } from '../geo'
+import {portraitFrame} from '../world/framing'
 import type { SceneView } from './views'
+
+export function near(out: T.Vector3, camera: T.PerspectiveCamera, x: number, y: number, d: number) {
+  const unit = Math.tan((camera.fov * Math.PI) / 360) * d
+  return out
+    .set((x * 2 - 1) * camera.aspect * unit, (1 - y * 2) * unit, -d)
+    .applyQuaternion(camera.quaternion)
+    .add(camera.position)
+}
 
 // Thin, tapered swept tubes with stable topology. Updating position attributes
 // keeps a curved line and its ferrules in the same camera and reflection pass.
@@ -81,13 +90,15 @@ export class Rod {
   private readonly axis = P()
   private readonly tilt = new T.Quaternion()
   private readonly up = P(0, 1, 0)
-  constructor(private readonly view: SceneView) {
-    const { art, group } = view
+  private readonly handPoint = P()
+  private readonly tipPoint = P()
+  private readonly highTip = P()
+  constructor(private readonly view: Pick<SceneView,'group'|'own'|'camera'>, ink:T.Material) {
+    const { group } = view
     const paint = (color: string) =>
       view.own(new T.MeshBasicMaterial({ color, vertexColors: true, side: T.DoubleSide }))
     this.cane = new Filament(group, paint('#c28b4d'), 'Split cane', this.nodes.length, 8)
     this.line = new Filament(group, paint('#ecd8aa'), 'Fishing line', this.linePoints.length)
-    const ink = art.ink('HOUSE')
     const b = new Brush()
     for (let i = 0; i < this.nodes.length; i++) {
       const joint = new T.Group()
@@ -130,6 +141,25 @@ export class Rod {
       const mesh = new T.Mesh(g, view.own(new T.MeshBasicMaterial({ color: '#ffe2a6' })))
       this.aim.add(mesh)
     }
+  }
+  hold(casting:boolean,cast:number,power:number,surge:number,rising:number,reel:number,lowered=0) {
+    const { handPoint, tipPoint, highTip } = this
+    const viewCam = this.view.camera, narrow = portraitFrame(viewCam.aspect)
+    const hand = near(handPoint, viewCam, narrow ? 1.017 : 0.949, 1.26 + .56 * lowered, 0.55)
+    const flick = casting
+      ? -0.26 * Math.sin(Math.PI * smooth(0, 0.46, cast)) + 0.13 * Math.sin(Math.PI * smooth(0.34, 1, cast))
+      : 0
+    const tip = near(tipPoint, viewCam, narrow ? 0.846 : 0.775, 0.323 + power * 0.16 + surge + flick + .81 * lowered, 2.23)
+    if (rising) tip.lerp(near(highTip, viewCam, 0.6, 0.061, 1.21), rising)
+    this.pose(hand, tip, power, reel)
+    return tip
+  }
+  target(spot:T.Vector3,free:boolean,elapsed:number) {
+    this.aim.visible = free
+    this.aim.position.copy(spot)
+    this.aim.position.y = 0.034
+    this.aim.rotation.y = elapsed * 0.28
+    this.aim.scale.setScalar(1 + 0.077 * Math.sin(elapsed * 2.25))
   }
   pose(base: T.Vector3, tip: T.Vector3, power: number, reel: number) {
     this.base.copy(base)

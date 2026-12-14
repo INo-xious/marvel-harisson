@@ -1,10 +1,10 @@
+import {returnSpace} from '../ui/return-key'
 import * as T from 'three'
 import {tap} from '../rooms/fittings'
 import {glyph} from '../ui/glyphs'
 import type {Admission} from '../living/moonpass'
 import type {CavernPaint} from './pigment'
 import {Keeper} from './keeper'
-import {basinSpot} from './offer'
 import {Trail} from './trail'
 import {Glassfin} from './glassfin'
 import {button,Line,type Panel} from './line'
@@ -21,6 +21,11 @@ export class Visitor{
  private friend:HTMLButtonElement
  private lastPhase=''
  get below(){return this.keeper.below}
+ get fishingFrame(){
+  if(!this.fish.playing)return ''
+  const {x,y,phase,pull,tension}=this.fish.game
+  return [x,y,phase,pull,tension,this.fish.wearing].join('/')
+ }
  private line:Line
  private trail:Trail
  private fish:Glassfin
@@ -70,7 +75,7 @@ export class Visitor{
   this.depthPad=mount.querySelector('.cave-depth')!
   this.friend=mount.querySelector('[data-hollow=follow]')!
   this.keeper=new Keeper(art,host,this.trail,this.fish,mount)
-  this.line=new Line(this.fish,mount,signal)
+  this.line=new Line(this.fish,mount,signal,this.keeper,host,name=>this.act(name))
   this.text=mount.querySelector('.cave-stop')!
   this.left=mount.querySelector('[data-hollow=back]')!
   this.toggle=mount.querySelector('[data-hollow=lock]')!
@@ -81,7 +86,6 @@ export class Visitor{
    const lift=(e.target as Element).closest<HTMLElement>('[data-depth]')
    if(lift&&!e.detail&&this.keeper.swimming){this.depthPress=.29*Number(lift.dataset.depth);return}
    const action=(e.target as Element).closest<HTMLElement>('[data-hollow]')?.dataset.hollow
-   if(action==='reel'&&e.detail)return
    if(action&&!this.locked){e.preventDefault();this.act(action)}
   },{signal})
   document.addEventListener('keydown',this.keyDown,{signal,capture:true})
@@ -118,7 +122,6 @@ export class Visitor{
   const special=this.keeper.panel
   if(special)return special
   const t=this.trail
-  if(this.fish.playing)return this.line.panel
   if(t.seated)return ['',button('rise','Step out')]
   if(t.walking)return ['',button('stop','Stop walking')]
   if(t.place==='rim')return ['Mooncap Hollow',button('lake','Walk to the lake')]
@@ -161,7 +164,17 @@ export class Visitor{
   this.mute.setAttribute('aria-label',on?'Mute sound':'Turn on sound')
   this.mute.setAttribute('aria-pressed',String(on))
   this.mute.innerHTML=glyph(on?'on':'off')
+  const angling=this.fish.playing
+  const putAway=!angling&&this.root.hasAttribute('data-angling')
+  this.root.toggleAttribute('data-angling',angling)
+  this.text.hidden=angling
   this.line.update()
+  if(angling){
+   this.primary=''
+   this.text.replaceChildren()
+   return
+  }
+  this.root.querySelector<HTMLButtonElement>('[data-gentle]')!.hidden=true
   if(k.swimming&&k.below?.choir.listening&&!this.visit.host.still){
    const button=this.root.querySelector<HTMLButtonElement>('[data-gentle]')!
    button.hidden=false
@@ -174,7 +187,7 @@ export class Visitor{
   const first=this.text.querySelector<HTMLElement>('[data-hollow=cast]')??this.text.querySelector<HTMLElement>('button')
   this.primary=first?.dataset.hollow??''
   this.line.frame(0)
-  if(focused)(first??this.root.parentElement)?.focus({preventScroll:true})
+  if(focused||putAway)(first??this.root.parentElement)?.focus({preventScroll:true})
  }
  private lockChange=()=>{
   this.reset()
@@ -211,7 +224,10 @@ export class Visitor{
  private cancel(){
   this.pending=''
   if(this.keeper.active)this.keeper.act('back')
-  else if(this.fish.playing){this.fish.stop();this.trail.halt()}
+  else if(this.fish.playing){
+   if(this.fish.state==='caught')this.fish.release()
+   else if(this.fish.state!=='release')this.fish.stop()
+  }
   else if(this.trail.atRest)this.trail.sit(false)
   else if(this.trail.walking)this.trail.halt()
   else return false
@@ -250,25 +266,25 @@ export class Visitor{
     break
    }
    case 'rise':t.sit(false);break
-   case 'previous':fish.choose(-1);break
-   case 'next':fish.choose(1);break
-   case 'cast':fish.cast();break
-   case 'gentle':this.line.reset();fish.toggle();break
-   case 'retrieve':fish.retrieve();break
-   case 'reel':fish.reel();fish.game.release();break
-   case 'lift':fish.lift();break
-   case 'release':fish.release();break
   }
   this.draw()
  }
  private keyDown=(e:KeyboardEvent)=>{
   if(this.root.inert||e.defaultPrevented||e.altKey||e.metaKey||e.ctrlKey)return
-  if(this.line.press(e)){this.draw();return}
+  if(!this.keeper.swimming&&returnSpace(e)&&(this.fish.playing||this.trail.atRest||this.keeper.active||this.trail.walking)){
+   e.preventDefault()
+   if(!e.repeat)this.cancel()
+   return
+  }
   if(e.code==='Escape'){
    if(this.locked||performance.now()-this.unlock<201){
     if(this.locked)document.exitPointerLock()
    }else if(!e.repeat&&!this.cancel())this.act('back')
    e.preventDefault();return
+  }
+  if(this.fish.playing){
+   if(e.code==='KeyG'){e.preventDefault();if(!e.repeat)this.line.glasses()}
+   return
   }
   if(this.locked&&e.key==='Tab'){document.exitPointerLock();e.preventDefault();return}
   if(e.code==='KeyV'){e.preventDefault();if(!e.repeat)this.lock();return}
@@ -304,7 +320,7 @@ export class Visitor{
  }
  private down=(e:PointerEvent)=>{
   if(e.button!==0||this.root.inert)return
-  if(this.line.down(e))return
+  if(this.fish.playing)return
   if(this.keeper.swimming){
    const control=(e.target as Element).closest<HTMLButtonElement>('[data-depth]')
    if(control&&!this.depth){
@@ -339,7 +355,6 @@ export class Visitor{
   }
  }
  private release(id:number){
-  this.line.up(id)
   if(this.depth?.id===id)this.depth=undefined
   if(id===this.drag?.id)this.drag=undefined
   if(id===this.stick){
@@ -359,13 +374,7 @@ export class Visitor{
    return
   }
   this.ray.setFromCamera(new T.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),this.art.camera)
-  if(this.fish.playing){
-   const s=this.fish.state
-   if(s==='cast'||s==='missed'){this.fish.aim(x,y);this.draw()}
-   if(s==='bite')this.act('lift')
-   if(s==='caught')this.act(this.keeper.canOffer&&this.ray.ray.intersectsSphere(new T.Sphere(basinSpot,.665))?'offer':'release')
-   return
-  }
+  if(this.fish.playing)return
   const special=this.keeper.tap(this.ray.ray)
   if(special){this.act(special);return}
   if(this.keeper.active)return

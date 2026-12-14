@@ -77,7 +77,7 @@ function sit(host:HouseHost, instrument:Piano, roll:MusicRoll) {
     }
   }
   host.focus({
-    title:'The attic piano',
+    title:'The attic piano',posture:'seat',
     pose:()=>instrument.pose(active?.register ?? 4),
     setup(root, close) {
       const abort = new AbortController(), opt = {signal:abort.signal}
@@ -87,13 +87,13 @@ function sit(host:HouseHost, instrument:Piano, roll:MusicRoll) {
         '<header><button type="button" data-close>'+glyph('return')+'Stand up</button>'+
         '<button type="button" data-audio></button></header>'+
         '<p class="tune-hint" role="status"></p>'+
-        '<div class="piano-keys" role="toolbar" aria-label="Piano keys. Use the arrow keys and Enter, or play with A through K. Hold Space to sustain."></div>'+
+        '<div class="piano-keys" role="toolbar" aria-label="Piano keys. Use the arrow keys and Enter, or play with A through K. Hold Shift to sustain."></div>'+
         '<footer><div class="pitch" role="group" aria-label="Octave">'+
           '<button type="button" data-low aria-label="Lower octave" aria-keyshortcuts="[" title="Lower octave [">'+glyph('prev')+'</button>'+
           '<span></span>'+
           '<button type="button" data-high aria-label="Higher octave" aria-keyshortcuts="]" title="Higher octave ]">'+glyph('next')+'</button>'+
         '</div>'+
-        '<button type="button" data-sustain title="Hold Space on the keys or tap to sustain">Sustain</button>'+
+        '<button type="button" data-sustain title="Hold Shift on the keys or tap to sustain">Sustain</button>'+
         '<button type="button" data-record></button><button type="button" data-replay></button></footer>'+
         '<div class="notes-played" aria-hidden="true"></div>'
       root.appendChild(ui)
@@ -119,7 +119,7 @@ function sit(host:HouseHost, instrument:Piano, roll:MusicRoll) {
       }
       active = new Keys(host, instrument, targets, {play, change:octave, pedal:setPedal}, abort.signal)
       const instructions = host.has('piano-page') ? 'The lark’s song   C · E · G · A · G' :
-        matchMedia('(pointer:coarse)').matches ? 'Slide a finger along the keys or play a chord.' : 'Play with A–K. Hold Space to sustain.'
+        matchMedia('(pointer:coarse)').matches ? 'Slide a finger along the keys or play a chord.' : 'Play with A–K. Hold Shift to sustain.'
       function write(node:HTMLElement, line:string) {
         if (node.textContent !== line) node.textContent = line
       }
@@ -188,7 +188,7 @@ function sit(host:HouseHost, instrument:Piano, roll:MusicRoll) {
       window.addEventListener('blur',release,opt)
       document.addEventListener('visibilitychange',()=>{if(document.hidden)release()},opt)
       report()
-      // The first Space should lower the pedal, even before the first note.
+      // The first Shift should lower the pedal, even before the first note.
       targets.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus({preventScroll:true})
       return ()=>{
         abort.abort()

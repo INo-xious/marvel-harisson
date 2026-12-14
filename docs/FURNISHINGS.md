@@ -10,7 +10,7 @@ Select an object in the room or press **R** for a list. The magnifying glass ope
 
 - Open a window by touching its frame. Touch it again to close it. The curtain hems catch the breeze where there is fabric.
 - Slide a drawer out, then use the arrows to browse its neighbours. The left easel drawer holds sheet music. The last reading desk drawer has a maple key.
-- Sit at a bench or chair and drag to look around. Moth’s chair stays occupied while the cat is watching the chessboard. The arrow keys turn the view. Use **Stand up** or **Escape** to leave the seat.
+- Sit at a bench or chair and drag to look around. Moth’s chair stays occupied while the cat is watching the chessboard. The arrow keys turn the view. Use **Stand up**, **Space** or **Escape** to leave the seat.
 - Choose **Changing**, **Clear** or **Rain** under the attic quilt. Select **Morning** or **Evening** to sleep. The new light and weather stay with you when you go back outside.
 - The bluebell beside the balcony rail swings when touched. With sound enabled you can hear it over the brook.
 
@@ -39,7 +39,7 @@ The piano has 49 notes from C2 through C6. The octave arrows move the marked ran
 | Black keys | W E T Y U |
 | Lower white notes, if available | Z X C V B N M |
 | Change octave | [ and ] |
-| Sustain | Hold Space while a piano key has focus or select Sustain |
+| Sustain | Hold Shift while a piano key has focus or select Sustain |
 | Explore the keys one at a time | Left and right arrows, Home, End, then Enter |
 | Stand up | Escape |
 

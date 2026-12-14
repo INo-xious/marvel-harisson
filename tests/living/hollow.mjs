@@ -126,7 +126,7 @@ async function test(width,height,still=false){
    assert.equal(await p.locator('[data-pool]').textContent(),'Left pool')
    await p.keyboard.press('ArrowRight')
    assert.equal(await p.locator('[data-pool]').textContent(),'Middle pool')
-   await p.keyboard.press('Space')
+   await p.keyboard.press('Enter')
   }else{
    await use('previous')
    assert.equal(await p.locator('[data-pool]').textContent(),'Left pool')
@@ -147,14 +147,14 @@ async function test(width,height,still=false){
   await check('fight')
   const meter=(name,level,up=true)=>p.waitForFunction(([name,level,up])=>{
    const e=document.querySelector('.hollow-play [data-'+name+']')
-   return !e||e.hasAttribute('aria-valuenow')&&(up?Number(e.getAttribute('aria-valuenow'))>=level:Number(e.getAttribute('aria-valuenow'))<=level)
+   return !e||!!e.closest('[hidden]')||e.hasAttribute('aria-valuenow')&&(up?Number(e.getAttribute('aria-valuenow'))>=level:Number(e.getAttribute('aria-valuenow'))<=level)
   },[name,level,up])
   if(width===1440){
    // Real keyboard holds must give up the rod before it snaps.
    for(let i=0;i<5;i++){
-    await p.keyboard.down('Space')
+    await p.keyboard.down('Enter')
     await meter('tension',68)
-    await p.keyboard.up('Space')
+    await p.keyboard.up('Enter')
     if(i===0)await shot('fight')
     if(await moved()!=='fight')break
     await meter('tension',7,false)

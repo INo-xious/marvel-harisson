@@ -37,6 +37,7 @@ export interface Prop {
 }
 export interface Focus {
  title:string
+ posture?:import('../world/posture').Posture
  pose:Pose|(()=>Pose)
  /** If omitted a plain return control will be added */
  setup?:(root:HTMLElement,close:()=>void)=>(()=>void)|void

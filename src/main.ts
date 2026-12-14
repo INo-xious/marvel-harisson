@@ -1,3 +1,4 @@
+import {returnSpace} from './ui/return-key'
 import {fallback as showFallback,motionChoice,firstActivity,firstDoor} from './entry'
 import {dawn,progress,reveal} from './ui/loading'
 import {reading} from './ui/reading'
@@ -97,6 +98,7 @@ reading.runtime={
    t.cancelWait()
    t.life?.gear.lower()
    t.clearTable()
+   t.body.cancel()
    release()
    t.goal=t.pos
   }
@@ -268,6 +270,7 @@ function settings(){
    <p>In free roam, drag to look around. Tap the ground to walk. On touchscreens, use the left thumb pad to move and drag on the right to look. A white diamond marks an object you can touch.</p>
    <p>On the forest path or bridge, touch a lantern or press L to watch night fall. Repeat to bring back the morning.</p>
    <p>Walk with W A S D, turn with the arrows, and look up or down with E or Q.</p>
+   <p>Space gets you up from a seat or takes you back one step. Use Enter to choose an action. Underwater, hold Space to swim up.</p>
    ${typeof canvas.requestPointerLock==='function'?'<p>Press V or choose Lock mouse to look without dragging. When the crosshair turns gold, click or press Space or Enter to use the object. Escape releases the mouse.</p>':''}
    <p>Inside, tap the floor or walk with W A S D. Turn to the door. Tap the wood or the path beyond it, or press W to walk out. Escape returns you to your earlier view.</p>
    <p>R lists the things you can use in a room. I opens your satchel. B lights or stows your hand lantern.</p>
@@ -468,7 +471,8 @@ function frame(now:number){
  if(player.suspended&&!redraw)return
  if(!menu&&!player.suspended)t.update(dt,overlay.kind==='chess'||overlay.kind==='furnishing')
  t.life?.tick(menu||player.suspended?0:dt)
- const cam=t.life?.camera(dt)??t.cameraView(menu?0:dt,overlay.kind==='chess')
+ const liveDt=menu||player.suspended?0:dt
+ const cam=t.life?.camera(liveDt)??t.body.view(t.cameraView(liveDt,overlay.kind==='chess'),liveDt,reduced)
  t.life?.gear.frame(dt,!overlay.open)
  if(!overlay.open&&!t.room){
   const d=Math.hypot(cam.eye[0]-15.6,cam.eye[2]+10.3)
@@ -534,7 +538,10 @@ document.addEventListener('keydown',e=>{
   const next=i===-1?nodes.find(b=>b.hasAttribute('aria-current')):nodes[(i+nodes.length+d)%nodes.length]
   next?.focus();return
  }
- if(e.key==='Escape'&&!e.repeat){e.preventDefault();close()}
+ if(returnSpace(e)&&overlay.kind!=='hollow'||e.key==='Escape'){
+  e.preventDefault()
+  if(!e.repeat)close()
+ }
 })
 document.addEventListener('visibilitychange',suspend)
 async function init(){

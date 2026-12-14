@@ -439,10 +439,7 @@ export class Keeper{
  }
  get panel():Panel|undefined{
   const {state,trail,stage}=this
-  if(this.fish.playing){
-   if(this.fish.state==='caught'&&!stage)return ['A glassfin',button('offer','Leave an offering')+button('release','Let it swim free'),'The stone bowl is full of lake water.']
-   return
-  }
+  if(this.fish.playing)return
   switch(state){
    case 'watch':return this.host.still?['The lake keeper',button('watched','Back to the spring')]:['','']
    case 'greet':return ['The lake keeper',button('touch','Stroke its nose')+button('chime','Play the rain chime')+(stage>=3?button('cross','Cross the stones'):'')]

@@ -1,3 +1,4 @@
+import {returnSpace} from '../ui/return-key'
 import './play.css'
 import { createRecords, SAVE_KEY, type Seed } from './model'
 import { focus, type Activity, type PlayOptions, type PlayContext, type Session } from './context'
@@ -134,7 +135,7 @@ export function createPlay(host: PlayOptions) {
         if (!event.repeat) read()
         return
       }
-      if (event.key !== 'Escape') return
+      if (event.key !== 'Escape' && !returnSpace(event)) return
       event.preventDefault()
       event.stopPropagation()
       if (event.repeat) return
@@ -143,6 +144,10 @@ export function createPlay(host: PlayOptions) {
       } else if (!session.escape?.()) host.close()
     }
     // Clicking blank scenery can move focus to the body while the world is inert.
+    // Returning takes priority over a focused button's native Space click.
+    window.addEventListener('keydown', e => {
+      if (returnSpace(e)) key(e)
+    }, { signal, capture: true })
     document.addEventListener('keydown', key, { signal })
     document.addEventListener('visibilitychange', sync, { signal })
     window.addEventListener(

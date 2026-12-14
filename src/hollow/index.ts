@@ -59,7 +59,7 @@ export async function openHollow(visit:Admission):Promise<Journey>{
     cam.updateMatrixWorld()
    }else visitor!.step(dt)
    if(signal.aborted)return
-   const phase=(visit.mount.dataset.view??'')+(visitor!.below?.stamp??'')
+   const phase=(visit.mount.dataset.view??'')+(visitor!.below?.stamp??'')+visitor!.fishingFrame
    const still=host.still||dt<=0
    const deep=!walk?visitor!.below:undefined
    const lens=deep?.cam??cam

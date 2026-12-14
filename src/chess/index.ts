@@ -1,3 +1,4 @@
+import {returnSpace} from '../ui/return-key'
 import { SQUARES, type Move, type Square, type PieceSymbol } from 'chess.js'
 import { type Pace, type Player, Match, names, side } from './game'
 import { setTable, type Room } from './board'
@@ -42,7 +43,7 @@ const sheet = `
   </div>
   <div class="wbc-space">
     <div class="wbc-grid" role="grid" aria-label="Chessboard" aria-describedby="wbc-instructions">${squares}</div>
-    <p class="wbc-hidden" id="wbc-instructions">Move with the arrow keys. Select a piece, then a destination with Enter or Space. Tab reaches the game controls.</p>
+    <p class="wbc-hidden" id="wbc-instructions">Move with the arrow keys. Select a piece, then a destination with Enter. Space returns. Tab reaches the game controls.</p>
   </div>
   <button data-ch="close">Leave table</button>
   <button data-ch="options">Game options</button>
@@ -803,13 +804,13 @@ export function mountChess(root: HTMLElement, options: Options) {
   }
   function keys(e: KeyboardEvent) {
     if (e.defaultPrevented || e.isComposing) return
-    if (layer.hidden && !primary() && e.key === 'Escape') {
+    if (layer.hidden && !primary() && (e.key === 'Escape' || returnSpace(e))) {
       e.preventDefault()
       e.stopPropagation()
       if (!e.repeat) visit({ name: 'play' })
       return
     }
-    if (!layer.hidden && e.key === 'Escape') {
+    if (!layer.hidden && (e.key === 'Escape' || returnSpace(e))) {
       e.preventDefault()
       e.stopPropagation()
       if (!e.repeat) hideDialog()

@@ -7,21 +7,13 @@ import { aimX, aimY, castDuration, biteDelay, castingField, type Angling, type P
 import type { SceneView } from './views'
 import type { Species } from './model'
 import { Swimmer } from './swimmers'
-import { Rod, Ripples } from './rig'
+import { Rod, Ripples, near } from './rig'
 import { Supper } from './offering'
 
 const { cos, sin, atan2, PI } = Math
 const size = [0.59, 0.73, 0.68, 0.81]
 const plane = new T.Plane(P(0, 1, 0), 0)
 const up = P(0, 1, 0)
-
-function near(out: T.Vector3, camera: T.PerspectiveCamera, x: number, y: number, d: number) {
-  const unit = Math.tan((camera.fov * PI) / 360) * d
-  return out
-    .set((x * 2 - 1) * camera.aspect * unit, (1 - y * 2) * unit, -d)
-    .applyQuaternion(camera.quaternion)
-    .add(camera.position)
-}
 
 export function fishingRig(view: SceneView, g: Angling, shoal: Species[]) {
   const { ctx } = view
@@ -30,17 +22,14 @@ export function fishingRig(view: SceneView, g: Angling, shoal: Species[]) {
   const camera = new T.PerspectiveCamera()
   const targets = new T.Raycaster()
   const ndc = new T.Vector2()
-  const rod = new Rod(view),
+  const rod = new Rod(view, view.art.ink('HOUSE')),
     ripples = new Ripples(view)
   const homes = shoal.map(() => P())
   let aspect = 0,
     width = 0,
     height = 0
   let field = castingField(innerWidth, innerHeight)
-  const handPoint = P(),
-    tipPoint = P(),
-    highTip = P(),
-    liftPoint = P()
+  const liftPoint = P()
   const swimming = P(),
     taking = P(),
     leaving = P(),
@@ -158,11 +147,6 @@ export function fishingRig(view: SceneView, g: Angling, shoal: Species[]) {
     const power = fighting ? g.tension : 0
     const viewCam = view.camera,
       narrow = portraitFrame(aspect)
-    const hand = near(handPoint, viewCam, narrow ? 1.017 : 0.949, 1.26, 0.55)
-    const flick = casting
-      ? -0.26 * Math.sin(Math.PI * smooth(0, 0.46, cast)) + 0.13 * Math.sin(Math.PI * smooth(0.34, 1, cast))
-      : 0
-    const tip = near(tipPoint, viewCam, narrow ? 0.846 : 0.775, 0.323 + power * 0.16 + surge + flick, 2.23)
     const rising = landedNow
       ? reduced
         ? 1
@@ -172,14 +156,9 @@ export function fishingRig(view: SceneView, g: Angling, shoal: Species[]) {
           ? 0
           : 1 - smooth(0, 0.38, release.age)
         : 0
-    if (rising) tip.lerp(near(highTip, viewCam, 0.6, 0.061, 1.21), rising)
-    rod.pose(hand, tip, power, reel)
+    const tip = rod.hold(casting, cast, power, surge, rising, reel, free && !reduced ? 1 - smooth(.23, .86, elapsed) : 0)
     surface(g.x, g.y, spot)
-    rod.aim.visible = free
-    rod.aim.position.copy(spot)
-    rod.aim.position.y = 0.034
-    rod.aim.rotation.y = elapsed * 0.28
-    rod.aim.scale.setScalar(1 + 0.077 * Math.sin(elapsed * 2.25))
+    rod.target(spot, free, elapsed)
     at.copy(spot)
     if (free) {
       at.copy(tip)

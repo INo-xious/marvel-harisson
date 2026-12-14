@@ -95,7 +95,7 @@ export function openPage(main: Match, index: number) {
   const title = page.result?.[0] ?? (index === -1 ? 'At the board' : 'Saved game')
   const caption = saved ? title : 'This page is damaged. Showing the current game.'
   const rules =
-    'Choose a piece, then a square. You can also drag, or use arrows with Enter or Space. Castle by moving the king two squares.'
+    'Choose a piece, then a square. You can also drag, or use arrows with Enter. Space returns. Castle by moving the king two squares.'
   const controls = page.history.length
     ? `
     <p class="wbc-note">Choose a move to study it on the board.</p>

@@ -30,7 +30,7 @@ const surface=/* glsl */`
 const depth=/* glsl */`
  varying vec4 rp;
  varying vec3 p;
- uniform float seconds,hot,ring;
+ uniform float seconds,hot,ring,glasses;
  uniform vec3 hook,origin,bather,wake,ripple,threshold;
  uniform sampler2D lakeView,fiber;
  float ringlet(vec2 q,float time){
@@ -104,7 +104,11 @@ const depth=/* glsl */`
   float aperture=(1.-smoothstep(.415,.669,halo))*crossing;
   float arc=exp(-abs(halo-.531*crossing)*36.);
   color+=crossing*(arc*vec3(.216,.91,1.37)+exp(-8.*halo*halo)*vec3(.231,.412,.526));
-  gl_FragColor=vec4(color,(.782+.18*fresnel-.04*hot-.133*window)*(1.-.873*aperture));
+  // Polarised lenses cut reflected glare over the shoal. Preserve the
+  // ripples and the reflection across the rest of the lake.
+  float lens=(1.-hot)*glasses*window;
+  color=mix(color,color*vec3(.51,.76,.81)+vec3(.009,.041,.047),lens);
+  gl_FragColor=vec4(color,(.782+.18*fresnel-.04*hot-.093*window-.194*lens)*(1.-.873*aperture));
  }`
 
 export class Lake{

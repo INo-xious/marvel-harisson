@@ -20,6 +20,10 @@ export class Trail{
  private guide?:number
  private step=0
  private resting=0
+ private rod=0
+ private fishing=false
+ private standing?:{yaw:number,pitch:number}
+ private rise?:{from:number,tilt:number,age:number,duration:number}
  private looking?:Vector3
  private glow=false
  private pan=0
@@ -53,7 +57,13 @@ export class Trail{
   // Step over the stone lip before lowering the shoulders into the water.
   eye.position.y+=.31*Math.sin(Math.PI*dip)
   if(this.art.uniforms)this.art.uniforms.bather.value.z=smooth(.37,.864,dip)
-  eye.rotation.set(this.pitch,-this.yaw,0,'YXZ')
+  const lean=smooth(0,1,this.rod)
+  if(lean){
+   eye.position.x+=.391*lean
+   eye.position.z-=.127*lean
+   eye.position.y-=.268*lean+.042*Math.sin(Math.PI*lean)
+  }
+  eye.rotation.set(this.pitch-.069*Math.sin(Math.PI*lean),-this.yaw,0,'YXZ')
  }
  resume(camera:PerspectiveCamera){
   this.halt()
@@ -73,6 +83,7 @@ export class Trail{
   this.time=0
  }
  halt(){
+  this.rise=undefined
   this.guide=undefined
   this.pan=0
   this.looking=undefined
@@ -82,6 +93,18 @@ export class Trail{
   this.yaw+=x
   this.pitch=clamp(this.pitch-y,-1.37,1.343)
  }
+ fish(value:boolean){
+  this.halt()
+  this.fishing=value
+  if(value){
+   this.standing={yaw:this.yaw,pitch:this.pitch}
+   this.focus(bite.clone().add(P(.14,.096,0)),1.612)
+  }else if(this.standing){
+   const angle=abs(turn(this.yaw,this.standing.yaw))
+   this.rise={from:this.yaw,tilt:this.pitch,age:0,duration:Math.max(.893,1.22*angle,1.35*abs(this.pitch-this.standing.pitch))}
+  }
+ }
+ get ready(){return this.rod>=1&&!this.looking}
  sit(value:boolean){
   this.halt()
   this.seated=value
@@ -159,6 +182,15 @@ export class Trail{
   this.still=this.host.still
   if(!dt||this.finish)return
   this.last.copy(this.origin)
+  this.rod=this.still?Number(this.fishing):clamp(this.rod+(this.fishing?dt/1.142:-dt/.893))
+  if(this.standing&&this.rise){
+   const r=this.rise
+   r.age+=dt
+   const f=this.still?1:smooth(0,r.duration,r.age)
+   this.yaw=r.from+f*turn(r.from,this.standing.yaw)
+   this.pitch=r.tilt+f*(this.standing.pitch-r.tilt)
+   if(f>=1){this.rise=undefined;this.standing=undefined}
+  }
   if(rotate!==0)this.look(rotate*dt*1.81,0)
   const goal=this.seated?1:0
   this.resting=this.still?goal:clamp(this.resting+(this.seated?1:-1)*dt*.524)

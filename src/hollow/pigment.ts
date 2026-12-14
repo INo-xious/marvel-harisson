@@ -125,7 +125,7 @@ export class CavernPaint{
   this.simple=w.level==='low'||matchMedia('(pointer:coarse)').matches&&w.level!=='high'
   this.scene.background=new T.Color('#182e50')
   this.uniforms={
-   seconds:{value:0},mirror:{value:0},fiber:{value:w.art.uniforms.paper.value},
+   glasses:{value:0},seconds:{value:0},mirror:{value:0},fiber:{value:w.art.uniforms.paper.value},
    ring:{value:-42},origin:{value:at(start).p.clone()},hook:{value:P(0,0,-1)},
    threshold:{value:P(0,0,0)},bather:{value:P(soak.x,soak.z,0)},wake:{value:P(0,0,0)},ripple:{value:P(0,0,-1)}
   }

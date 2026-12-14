@@ -182,6 +182,12 @@ export class Gear {
      afford('Tend these pots',()=>{host.close();host.io.plant()},'plant')
     else afford('Find the library',()=>host.io.guide('library'),'guide')
    }
+   if(id==='glassfin-goggles')afford(this.pack.goggles?'Take off goggles':'Wear goggles',()=>{
+    this.pack.goggles=!this.pack.goggles
+    host.io.cue('click')
+    show(this.pack.items.get(id)!)
+    options.querySelector<HTMLElement>('[data-gear="goggles"]')?.focus()
+   },'goggles')
    if(id==='jelly-bell')afford('Play the chorus',()=>{
     host.sound(true)
     const audio=host.audio()

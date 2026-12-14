@@ -3,6 +3,7 @@ import {tap} from '../rooms/fittings'
 import {crossStep,footRoute,type Footfall} from './footfalls'
 import {onSteps,places,placeIds,plans,isHouse,toWorld,smooth,mix,clamp,distance,walkY,localXZ,type Place,type House,type Vec,type Pair} from '../geo'
 import {type Rest,vista,balcony,angles,point,spin,journey,between,postcard,roomLens,stops,maximum,activityView,localLens,chessLens,overBoard,type Side} from './lenses'
+import {BodyMotion} from './posture'
 import {Indoors} from '../living/inside'
 import type {Living} from '../living/village'
 import {Footpaths} from './navigation'
@@ -28,6 +29,7 @@ export class Travel{
  mode:'tour'|'walk'='tour'
  id:Place='forest'
  room?:House
+ readonly body:BodyMotion
  readonly inside=new Indoors(this)
  life?:Living
  aimUpdate?:()=>void
@@ -67,6 +69,7 @@ export class Travel{
  private entryTurn?:{age:number;from:number;to:number}
  private approach?:House|'bridge'|'signpost'
  constructor(public world:Valley,private status:(s:string)=>void,private latch?:()=>void){
+  this.body=new BodyMotion(world.finish)
   this.paths=new Footpaths(world.trees)
   world.moth?.bind?.(this,status)
  }
@@ -116,6 +119,7 @@ export class Travel{
   else release()
  }
  approachTable(){
+  this.body.cancel()
   this.clearTable()
   // A direct visit from the article starts at the board. From a different
   // wall of the room, skip a long swivel through the bookcases.
@@ -186,7 +190,14 @@ export class Travel{
   this.reset()
   if(activity&&activity!=='journal'&&activity!=='sky'||exhibit)this.lightChange=undefined
   if(this.rest==='lake'&&activity!=='journal')this.world.stones.watch(!activity)
-  if((activity??this.overlay)!=='journal')this.cutAge=0
+  const change=activity??this.overlay
+  if(change==='fish'&&!exhibit){
+   this.cutAge=1
+   this.body.start('rod',!!activity,this.current,this.reduced)
+  }else if(change!=='journal'){
+   this.body.cancel()
+   this.cutAge=0
+  }
   this.overlay=activity
   const id=activity==='mill'?'mill':activity==='sky'?'observatory':activity==='paint'?'cottage':
     activity==='fish'||activity==='garden'?undefined:this.room
@@ -197,6 +208,7 @@ export class Travel{
   else this.world.pose(this.current)
  }
  private moveTo(from:Lens,to:Lens,kind:Transition['kind'],duration=.68){
+  this.body.cancel()
   this.motion=this.reduced?undefined:{from,to,age:0,duration,kind}
   this.current=this.reduced?to:from
   this.world.pose(this.current)
@@ -252,7 +264,10 @@ export class Travel{
   this.reset();this.goal=this.pos
   this.previous=this.id;this.detour=this.current;this.rest=place;this.id=place
   const v=vista(place,this.light)
-  this.moveTo(v,v,'arrive',.68)
+  this.body.start('seat',true,this.current,this.reduced)
+  this.motion=undefined
+  this.current=v
+  this.stateChanged=true
  }
  followWhistle(){
   if(this.rest!=='river'||this.overlay||this.world.bird.inSight(this.world.camera))return
@@ -323,6 +338,7 @@ export class Travel{
   else this.moveTo(this.current,next,'turn',.52)
  }
  passage(duration:number,path:Passage){
+  this.body.cancel()
   this.reset()
   this.motion={from:this.current,to:this.current,age:0,duration,kind:'climb',passage:path}
   this.stateChanged=true
@@ -369,13 +385,19 @@ export class Travel{
  leave(){
   if(!this.room&&!this.rest)return
   if(this.rest==='lake')this.world.stones.watch(false)
+  const standing=!!this.rest
   const id=this.room||this.rest!,d=this.detour??postcard(id)
   this.motion?.passage?.cancel?.()
   if(this.room){this.inside.reset();this.room=undefined;this.showSurfaces()}
   this.rest=undefined
   this.reset()
   this.detour=undefined
-  this.moveTo(d,d,'exit',.51)
+  if(standing){
+   this.body.start('seat',false,this.current,this.reduced)
+   this.motion=undefined
+   this.current=d
+   this.stateChanged=true
+  }else this.moveTo(d,d,'exit',.51)
   this.id=this.previous??(this.mode==='tour'?stops[Math.round(this.pos)]:id);this.previous=undefined
   this.focusLock=d.eye
  }
@@ -445,6 +467,7 @@ export class Travel{
  }
  jump(v:number){
   if(!this.canMove)return
+  this.body.cancel()
   this.life?.directions.clear()
   if(this.mode!=='tour')this.resume()
   const next=clamp(Math.round(v),0,maximum)

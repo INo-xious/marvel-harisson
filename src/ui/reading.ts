@@ -1,3 +1,4 @@
+import {returnSpace} from './return-key'
 import {Overlay,focus} from './overlay'
 import type {Place} from '../geo'
 import type {ReadingSpot} from '../folio'
@@ -165,7 +166,7 @@ class Reading {
   })
   document.addEventListener('keydown',e=>{
    // Escape belongs to the input method while a candidate is being edited.
-   if(!this.open||e.defaultPrevented||e.isComposing||e.keyCode===229||e.key!=='Escape'||e.altKey||e.ctrlKey||e.metaKey)return
+   if(!this.open||e.defaultPrevented||e.isComposing||e.keyCode===229||(e.key!=='Escape'&&!returnSpace(e))||e.altKey||e.ctrlKey||e.metaKey)return
    if(this.playing&&this.overlay.kind==='play')return
    e.preventDefault()
    if(!e.repeat)this.close()

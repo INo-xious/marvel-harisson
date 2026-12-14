@@ -76,11 +76,24 @@ async function test(width,height,touch,still){
    await phase('fly')
    await p.waitForTimeout(1055)
    await image('flight')
+   await p.waitForFunction(()=>{
+    const glasses=brook.world.scene.getObjectByName('Glassfin goggles')
+    return glasses.visible&&glasses.position.y>.51&&glasses.position.x<1
+   })
+   await image('goggles')
+   await p.waitForFunction(()=>{
+    const o=brook.world.scene.getObjectByName('Glassfin goggles').position
+    return o.z>.813&&o.y<.552&&o.x>.42
+   })
+   await image('hand')
   }
   await phase('done')
   await hits();await image('perched')
   const reward=()=>p.evaluate(()=>[Number(localStorage.getItem('willow.wren.best')),JSON.parse(localStorage.getItem('willow.brook.satchel.1.wren-feather'))?.label])
   assert.deepEqual(await reward(),[still?4:3,'Clockwork feather'])
+  const gift=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('willow.brook.satchel.1.glassfin-goggles'))?.label)
+  assert.equal(await gift(),'Glassfin goggles')
+  assert.equal(await p.evaluate(()=>brook.world.scene.getObjectByName('Glassfin goggles').visible),false)
   await tap('[data-arm-play]')
   await phase('hunt')
   assert.equal(await p.getAttribute('[data-arm]','data-arm-attempts'),'0')
@@ -90,6 +103,8 @@ async function test(width,height,touch,still){
   await p.goto(base+'/?review#workbench')
   await phase('hunt')
   assert.deepEqual(await reward(),[still?4:3,'Clockwork feather'])
+  assert.equal(await gift(),'Glassfin goggles')
+  assert.equal(await p.evaluate(()=>brook.world.scene.getObjectByName('Glassfin goggles').visible),false)
   assert.deepEqual(errors,[])
   console.log('PASS',width,still?'still':'animated','bench, touch targets, 3 deliveries, reward, replay, reload')
  }catch(e){

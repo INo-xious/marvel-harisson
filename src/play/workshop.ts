@@ -13,8 +13,11 @@ const best=()=>{try{const n=Number(localStorage.getItem(scoreKey));if(Number.isS
 
 // Installed with the room. The handles, bird, joints and current position
 // on the track belong to the table and survive standing up to look around.
-export function installBench(art:Painter,room:Group){
- const game=new FireflyDrive(),bench=fireflyBench(room,art,game)
+export function installBench(art:Painter,room:Group,owns?:(id:string)=>boolean){
+ const game=new FireflyDrive()
+ const item='glassfin-goggles'
+ game.fetching=!owns?.(item)
+ const bench=fireflyBench(room,art,game)
  let record=best()
  return function play(ctx:PlayContext):Session{
   const view=ctx.views!()!.open(ctx)
@@ -25,7 +28,7 @@ export function installBench(art:Painter,room:Group){
   const touch=matchMedia('(pointer:coarse)').matches
   stage.classList.add('flight-bench')
   actions.innerHTML=`<button data-west type="button" aria-label="Claw left" aria-keyshortcuts="A ArrowLeft">${glyph('right')}</button>
-   <button data-arm-play type="button" aria-keyshortcuts="Space">Catch</button>
+   <button data-arm-play type="button" aria-keyshortcuts="Enter">Catch</button>
    <button data-east type="button" aria-label="Claw right" aria-keyshortcuts="D ArrowRight">${glyph('right')}</button>`
   const left=find(actions,'[data-west]'),right=find(actions,'[data-east]'),play=find(actions,'[data-arm-play]')
   const hit=document.createElement('button')
@@ -37,7 +40,8 @@ export function installBench(art:Painter,room:Group){
   let finger=0
   function clear(){keys.clear();finger=0;ctx.sound('servo',0)}
   const moves:Record<string,number>={ArrowLeft:1,KeyA:1,ArrowRight:-1,KeyD:-1}
-  game.motion(ctx.reduced())
+  if(owns?.(item))game.fetching=false
+  let delivered=false
   game.emit=what=>{
    if(what==='grip')ctx.sound('pluck',game.count)
    if(what==='miss')ctx.sound('dab')
@@ -48,8 +52,17 @@ export function installBench(art:Painter,room:Group){
     ctx.collect?.('wren-feather','Clockwork feather','One enamel feather from the miller’s wren. A brass pin lets the barbs fold together in flight.')
     ctx.sound('bell',5)
    }
-   if(what==='finish'&&!game.still)ctx.sound('wing')
+   if(what==='finish'){
+    if(game.fetching){
+     game.fetching=false
+     delivered=true
+     ctx.collect?.(item,'Glassfin goggles','The wren brought these from the workshop. They cut through the glare on the underground lake. Press G or tap the goggles while fishing.')
+    }
+    if(!game.still)ctx.sound('wing')
+   }
   }
+  game.motion(ctx.reduced())
+  bench.update()
   function prompt(){
    const {phase:p,count,live,attempts}=game
    const end=p==='done'
@@ -59,8 +72,8 @@ export function installBench(art:Painter,room:Group){
      count===0?attempts===0?'Catch three brass fireflies to wake the wren.':'Line up with the light, then close the claw.':
      count===1?'One lamp lit. Two more to go.':'One more and she’ll fly.',
     aim:'',grab:'',carry:'',miss:'It slipped away.',light:count===3?'All three lamps are lit.':'',
-    fly:'The wren takes flight.',
-    done:attempts===3?'Three catches in three tries! A perfect flight.':'Three catches in '+attempts+' tries. Best flight in '+record+'.'
+    fly:game.fetching?game.flying<.45?'The wren spots something.':'She’s bringing you the goggles.':'The wren takes flight.',
+    done:delivered?'Glassfin goggles for the underground lake.':attempts===3?'Three catches in three tries! A perfect flight.':'Three catches in '+attempts+' tries. Best flight in '+record+'.'
    })[p]
    if(lineText!==line.textContent)line.textContent=lineText
    if(stage.dataset.arm!==p||stage.dataset.armAttempts!==String(attempts)||stage.dataset.caught!==String(count)){
@@ -74,9 +87,9 @@ export function installBench(art:Painter,room:Group){
     right.setAttribute('aria-disabled',String(!live))
     hit.hidden=!live
    }
-   const hint=game.still?'':touch?'Tap a firefly or steer the claw':'A and D to steer  ·  Space to catch'
+   const hint=end&&delivered?(attempts===3?'Three catches in three tries!':'Three catches in '+attempts+' tries.') :game.still?'':touch?'Tap a firefly or steer the claw':'A and D to steer  ·  Enter to catch'
    if(help.textContent!==hint)help.textContent=hint
-   help.hidden=!live||!!attempts||game.still
+   help.hidden=end?!delivered:!live||!!attempts||game.still
    slow.hidden=game.still||end
    const state=String(game.slow)
    if(slow.getAttribute('aria-pressed')!==state)slow.setAttribute('aria-pressed',state)
@@ -87,6 +100,7 @@ export function installBench(art:Painter,room:Group){
   line.after(help)
   function grab(angle?:number){
    if(ctx.paused())return
+   if(game.phase==='done')delivered=false
    game.catch(angle)
    bench.update()
    prompt()
@@ -118,9 +132,9 @@ export function installBench(art:Painter,room:Group){
     e.preventDefault()
     if(!keys.has(e.code)){focus(stage);keys.add(e.code);nudge(d)}
    }
-   if(e.code==='Space'&&!e.repeat){
-    if(e.target instanceof HTMLElement&&top.contains(e.target))return
-    e.preventDefault();grab()
+   if(e.key==='Enter'&&!(e.target instanceof HTMLButtonElement)){
+    e.preventDefault()
+    if(!e.repeat)grab()
    }
   },{signal})
   document.addEventListener('keyup',e=>keys.delete(e.code),{signal})

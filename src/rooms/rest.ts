@@ -14,7 +14,7 @@ export function seat(host:HouseHost,floor:Floor,name:string,title:string,center:
     enabled:name==='walnut'?()=>host.world.moth.at!=='chair':undefined,
     act:()=>{
       tap(host.audio(),132,.247,.038)
-      host.focus({title,look:true,pose:{eye,target}})
+      host.focus({title,posture:'seat',look:true,pose:{eye,target}})
     }
   })
 }
@@ -52,7 +52,7 @@ export function furniture(host:HouseHost,id:House,room:Group) {
 export function restUntil(host:HouseHost) {
   const pose={eye:[1.029,.914,-2.822] as Vec,target:[-1.193,1.174,-1.281] as Vec}
   host.focus({
-    title:'Under the eaves', pose,
+    title:'Under the eaves', posture:'bed', pose,
     setup(root,close) {
       const ui=document.createElement('section')
       ui.className='sleep-beneath'

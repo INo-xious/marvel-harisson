@@ -2,6 +2,7 @@ import * as T from 'three'
 import {TAU} from '../geo'
 import {Brush,P,rgb} from '../world/mesh'
 import {drawSeedEnvelope} from '../world/tools'
+import {goggles} from '../world/goggles'
 import {paperBird} from './skiff'
 
 const {PI,sin,cos}=Math
@@ -214,6 +215,7 @@ export function keepsake(id:string,material:T.Material,mint=false){
   case 'creel':creel(b);break
   case 'moon-seeds':drawSeedEnvelope(b,2);break
   case 'crystal-cutting':case 'crystal-bloom':crystalLily(b,id==='crystal-bloom');break
+  case 'glassfin-goggles':goggles(b);break
   case 'glassfin-scale':{
    const n=22
    const point=(i:number,r:number,side:number)=>{

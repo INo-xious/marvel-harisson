@@ -6,10 +6,11 @@ Marvel Harisson’s interactive portfolio, built with TypeScript, Three.js and V
 
 ![Lantern Bridge, the greenhouse and the observatory](public/lantern-bridge.jpg)
 
-Scroll or swipe once to move to the next landmark. Choose **Explore freely** to walk. On a phone, move with the left joystick and drag on the right to look. On desktop, walk with **W A S D** and drag to look. Press **V** for mouse lock and a crosshair. Click or press Space to use the object in front of you. Escape releases the pointer.
+Scroll or swipe once to move to the next landmark. Choose **Explore freely** to walk. On a phone, move with the left joystick and drag on the right to look. On desktop, walk with **W A S D** and drag to look. Press **V** for mouse lock and a crosshair. Click or press Enter to use the object in front of you. Space stands you up from a seat or takes you back one step during an activity. Underwater, hold Space to swim up. Escape releases the pointer.
 
 [Play Marvelous](https://marvelharisson.com/#chess) at the library table, [wake the clockwork wren with the robot arm](https://marvelharisson.com/#workbench) or [paint the sail](https://marvelharisson.com/?place=cottage&play=paint) and take the helm at the bridge. Deliver a letter under the arch for a river postmark. The cottage also has a piano upstairs. Look for the ladder between the bookshelves. The bed lets you choose the weather and the time you wake up.
 
+- Catch three fireflies at the workbench and the wren brings you goggles. At the underground lake, tap the goggles or press **G** to see the glassfins through the reflections. The same rod and catch controls work on every shore.
 - **M** opens the [map](https://marvelharisson.com/guide/atlas.svg). The [route diagram](https://marvelharisson.com/guide/flow.svg) also links straight to the activities. **J** opens the journal. **H** changes the time, weather, motion, graphics and sound.
 - **Find the workshop** or **Find the library** shows the way on foot. The map lets you skip the walk.
 - Open **Projects** to read where you are. Hover over a title, use the arrow keys, or swipe the small atlas on the desk to turn its pages. Select a title to read it. Back turns the paper in reverse. In the journal you can also use the arrow keys.

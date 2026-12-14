@@ -1,109 +1,137 @@
-import {result,pools} from '../play/angling'
+import {anglingHud,inHand} from '../play/angling-hud'
+import {find,focus} from '../play/context'
+import {glyph} from '../ui/glyphs'
 import type {Glassfin} from './glassfin'
+import type {Keeper} from './keeper'
+import type {Living} from '../living/village'
 
 export const button=(id:string,label:string)=>`<button data-hollow="${id}">${label}</button>`
 export type Panel=[string,string,string?]
 
-const meters=['Catch','Tension'].map((name,i)=>`<label>${name}<span role="meter" data-${i?'tension':'pull'} aria-label="${name}" aria-valuemin="0" aria-valuemax="100"><i></i></span></label>`).join('')
-
-// A held reel must survive a change in the tension warning. Keep the
-// same button and capture until the visitor actually lets go.
+// The lake owns the chime, the creature and the offering. Every press,
+// drag, key, timing prompt and meter on the rod belongs to anglingHud.
 export class Line{
- private finger?:number
- private key?:string
- private gentle:HTMLButtonElement
- private time=0
- private urgent=false
- constructor(private fish:Glassfin,private root:HTMLElement,signal:AbortSignal){
-  this.gentle=root.querySelector('[data-hollow=gentle]')!
-  window.addEventListener('keyup',e=>{
-   if(e.code===this.key){this.key=undefined;this.fish.game.release()}
-  },{signal})
-  root.addEventListener('contextmenu',e=>{if(fish.playing)e.preventDefault()},{signal})
+ private screen=document.createElement('div')
+ private nav:HTMLElement
+ private controls:ReturnType<typeof anglingHud>
+ private landed?:HTMLElement
+ private last=''
+ private lenses:HTMLButtonElement
+ private sound:HTMLButtonElement
+ private stage=document.createElement('div')
+ constructor(private fish:Glassfin,root:HTMLElement,signal:AbortSignal,
+  private keeper:Keeper,private host:Living,act:(name:string)=>void){
+  this.nav=root.querySelector('nav')!
+  this.screen.className='wbp'
+  this.screen.dataset.activity='fish'
+  this.stage.className='wbp-stage'
+  this.screen.append(this.stage)
+  const controls=this.controls=anglingHud({
+   stage:this.stage,signal,close:()=>act('back'),
+   paused:()=>root.inert||!fish.playing||fish.state==='calling'||fish.game.phase==='landed',
+   tools:`<button type="button" data-hollow="goggles" aria-keyshortcuts="G" aria-label="Glassfin goggles" title="Glassfin goggles · G" hidden>
+     <svg viewBox="0 0 32 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+      <path d="M2 11V7l2-4h4M30 11V7l-2-4h-4M14 11q2-3 4 0"/>
+      <circle cx="8" cy="11" r="6"/><circle cx="24" cy="11" r="6"/><path d="M5 11l2-2m14 2 2-2"/>
+     </svg>
+    </button><button type="button" data-hollow="sound"></button>`,
+   act:()=>{
+    switch(fish.game.phase){
+     case 'idle':fish.cast();break
+     case 'cast':case 'wait':fish.retrieve();break
+     case 'bite':fish.lift();break
+     case 'fight':fish.reel();break
+    }
+    this.update()
+   },
+   aim:()=>fish.aimed(),
+   choose:()=>{fish.aimed();host.io.cue('click')},
+   timing:on=>{host.io.timing(on);host.io.cue('click')},
+   warn:()=>host.io.cue('bell',1)
+  },fish.game)
+  find(controls.top,'[data-exit]').dataset.hollow='back'
+  this.lenses=find(controls.top,'[data-hollow=goggles]')
+  this.lenses.onclick=()=>this.glasses()
+  this.sound=find(controls.top,'[data-hollow=sound]')
+  this.sound.onclick=()=>act('sound')
+  controls.gentle.dataset.hollow='gentle'
+  controls.previous.dataset.hollow='previous'
+  controls.after.dataset.hollow='next'
+  // A click on a catch must not also be a tap on the lake behind it.
+  this.screen.addEventListener('click',e=>e.stopPropagation(),{signal})
  }
- get stamp(){
-  const {game,state}=this.fish
-  return [state,game.lane,game.gentle,game.outcome].join('-')
+ glasses(){
+  if(this.lenses.hidden||!this.fish.playing)return
+  this.host.pocket.goggles=!this.host.pocket.goggles
+  this.host.io.cue('click')
+  this.frameLenses()
+  if(this.fish.game.phase==='idle')focus(this.controls.action)
  }
- get panel():Panel{
-  const {state,game:g}=this.fish
-  switch(state){
-   case 'calling':return ['','', 'Listen for the glassfins.']
-   case 'cast':case 'missed':{
-    const controls=`<button data-hollow="previous" aria-label="Previous pool">‹</button>
-     <span data-pool>${pools[g.lane]}</span>${button('cast','Cast')}<button data-hollow="next" aria-label="Next pool">›</button>`
-    const prompt=g.gentle?'Choose a spot. The bite will wait.':matchMedia('(pointer:coarse)').matches?'Tap the water to aim.':'Click the water to aim. Space casts the line.'
-    return ['',controls,g.outcome?result[g.outcome]:prompt]
-   }
-   case 'wait':return ['',button('retrieve','Retrieve'),'Watch the float. Hook when it dips.']
-   case 'bite':return ['',button('lift','Hook'),g.gentle?'A bite! Hook when you’re ready.':'A bite! Hook now.']
-   case 'fight':return ['',`<div class="cave-gauges">${meters}</div>`+button('reel',g.action),g.instruction]
-   case 'caught':return ['A glassfin',button('release','Let it swim free'),'An opal scale for your satchel.']
-   default:return ['','']
-  }
+ private frameLenses(){
+  const worn=this.host.pocket.goggles
+  this.lenses.setAttribute('aria-pressed',String(worn))
+  this.stage.toggleAttribute('data-lenses',worn)
  }
+ get stamp(){return this.fish.game.phase}
+ reset(){this.controls.stopInput()}
  update(){
-  const g=this.fish.game
-  this.gentle.hidden=!this.fish.playing||['caught','release','lifting'].includes(this.fish.state)
-  this.gentle.setAttribute('aria-pressed',String(g.gentle))
-  if(this.fish.state!=='fight')this.reset()
+  const {state,game,playing}=this.fish
+  if(!playing){
+   if(this.screen.isConnected){
+    this.reset()
+    this.screen.replaceWith(this.nav)
+    this.landed?.remove()
+    this.landed=undefined
+    this.last=''
+   }
+   return
+  }
+  if(!this.screen.isConnected)this.nav.replaceWith(this.screen)
+  const on=this.host.sound()
+  if(this.sound.getAttribute('aria-pressed')!==String(on)){
+   this.sound.setAttribute('aria-pressed',String(on))
+   this.sound.setAttribute('aria-label',on?'Mute sound':'Turn on sound')
+   this.sound.innerHTML=glyph(on?'on':'off')
+  }
+  const change=state+'-'+game.phase+'-'+this.host.has('glassfin-goggles')
+  if(this.last===change)return
+  this.last=change
+  const {bottom,status,hud,gentle,action,surface,meters,sync}=this.controls
+  const phase=game.phase,landing=phase==='landed',calling=state==='calling'
+  this.lenses.hidden=landing||!this.host.has('glassfin-goggles')
+  this.frameLenses()
+  if(game.phase!=='fight')this.reset()
+  gentle.setAttribute('aria-pressed',String(game.gentle))
+  gentle.hidden=surface.hidden=hud.hidden=calling||landing
+  status.hidden=landing
+  delete action.dataset.hollow
+  if(calling){
+   meters.hidden=true
+   status.textContent=this.lenses.hidden?'The mill wren can fetch goggles to see the glassfins.':'Listen for the glassfins.'
+   return
+  }
+  if(landing){
+   this.stage.dataset.phase='landed'
+   meters.hidden=true
+   if(state==='caught'&&!this.landed){
+    const can=this.keeper.canOffer
+    this.landed=inHand(bottom,'<span id="wbp-kind">Glassfin</span> · An opal scale for your satchel',
+     can?'Leave an offering':'',gift=>{
+      if(gift)this.keeper.act('offer')
+      else this.fish.release()
+      this.update()
+     })
+    find(this.landed,'[data-release]').dataset.hollow='release'
+    if(can)find(this.landed,'[data-feed]').dataset.hollow='offer'
+   }else if(state==='release')this.landed?.remove()
+   return
+  }
+  const names={idle:'cast',cast:'retrieve',wait:'retrieve',bite:'lift',fight:'reel'} as const
+  action.dataset.hollow=names[phase]
+  sync()
+  if(game.phase==='idle')focus(action)
  }
  frame(dt:number){
-  if(this.fish.state!=='fight')return
-  const g=this.fish.game
-  const control=this.root.querySelector<HTMLElement>('[data-hollow=reel]')
-  if(!control)return
-  if(control.textContent!==g.action){
-   control.textContent=g.action
-   const hint=this.root.querySelector('.cave-stop p')
-   if(hint&&hint.textContent!==g.instruction)hint.textContent=g.instruction
-  }
-  if(g.urgent!==this.urgent){
-   this.urgent=g.urgent
-   this.root.toggleAttribute('data-urgent',this.urgent)
-  }
-  this.time+=dt
-  const fill=(sel:string,level:number)=>{
-   const m=this.root.querySelector<HTMLElement>(sel)!
-   ;(m.firstElementChild as HTMLElement).style.transform='scaleX('+level+')'
-   if(this.time>.112||!m.hasAttribute('aria-valuenow'))m.setAttribute('aria-valuenow',String(Math.round(level*100)))
-  }
-  fill('[data-pull]',g.pull)
-  fill('[data-tension]',g.tension)
-  if(this.time>.112)this.time=0
- }
- reset(){
-  this.finger=undefined;this.key=undefined;this.urgent=false
-  if(this.root.hasAttribute('data-urgent'))this.root.removeAttribute('data-urgent')
-  this.fish.game.resetInput()
- }
- down(e:PointerEvent){
-  if(this.fish.state!=='fight')return false
-  const target=(e.target as Element).closest<HTMLButtonElement>('button')
-  if(target&&target.dataset.hollow!=='reel')return false
-  e.preventDefault()
-  if(this.key||this.finger!==undefined||!e.isPrimary)return true
-  this.root.setPointerCapture(e.pointerId)
-  this.finger=e.pointerId
-  this.fish.reel()
-  return true
- }
- up(id:number){
-  if(id!==this.finger)return
-  this.finger=undefined;this.fish.game.release()
- }
- press(e:KeyboardEvent){
-  if(!this.fish.playing)return false
-  if(['ArrowLeft','ArrowRight'].includes(e.key)&&this.fish.game.phase==='idle'&&this.fish.state!=='calling'){
-   e.preventDefault()
-   if(!e.repeat)this.fish.choose(e.key==='ArrowLeft'?-1:1)
-   return true
-  }
-  if(this.fish.state!=='fight'||!(e.code==='Space'||e.key==='Enter'))return false
-  const b=(e.target as Element)?.closest?.<HTMLButtonElement>('button')
-  if(b&&b.dataset.hollow!=='reel')return false
-  e.preventDefault()
-  if(!e.repeat&&this.finger===undefined&&!this.key){this.key=e.code;this.fish.reel()}
-  return true
+  if(this.fish.state==='fight')this.controls.updateFight(dt)
  }
 }

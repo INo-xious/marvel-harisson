@@ -33,16 +33,19 @@ Once the boat comes into view, choose **Take the helm**. Tap the water, use W A 
 
 ## Waking the clockwork wren
 
-Use the [workbench](https://marvelharisson.com/#workbench) at the watermill. A brass firefly follows the arc in front of the claw. Bring the fingers over it and press **Catch**. The arm carries each firefly to an empty lamp. Light all three lamps to send the wren around the workshop and earn an enamel feather.
+Use the [workbench](https://marvelharisson.com/#workbench) at the watermill. A brass firefly follows the arc in front of the claw. Bring the fingers over it and press **Catch**. The arm carries each firefly to an empty lamp. Light all three lamps to wake the clockwork wren. On her first flight she lifts a pair of brass goggles from the rack and brings them to you. Your satchel holds the goggles and an enamel feather. If you already have the feather, play again for the goggles.
 
 | Control | Action |
 | --- | --- |
 | A and D or the left and right arrows | Steer the claw |
-| Space or Catch | Close the fingers |
+| Enter or Catch | Close the fingers |
 | Tap a firefly | Aim and catch in one move |
 | Slow flight | Give yourself more time to line up a catch |
 | Journal | Pause the flight |
+| Space | Leave the bench. The wren remembers where she was. |
 | Fly again | Try to light all three lamps in three tries |
+
+At the underground lake, ring the rain chime. The goggles bring the glassfins into focus as you pick up the rod. Press **G** or tap the goggles to switch them off and on. You can also choose **Wear goggles** or **Take off goggles** in the satchel. You can still catch a glassfin by watching the float alone.
 
 The best score stays in the browser. With reduced motion the firefly holds still. The same finger alignment decides whether you catch it.
 

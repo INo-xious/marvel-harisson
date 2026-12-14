@@ -64,6 +64,7 @@ export class Living implements HouseHost{
  get rain(){return this.world.rain}
  get state(){return [this.revision,this.pocket.light,this.pocket.items.size,this.meadow?.near,this.sluice?.state].join('-')}
  constructor(readonly t:Travel,private hud:HUD,private overlay:Overlay,readonly io:Services){
+  this.world.structures.owns=this.has
   this.directions=new Directions(t)
   this.underground=new Undercroft(this)
   this.sluice=new Sluice(this)
@@ -150,6 +151,7 @@ export class Living implements HouseHost{
  focus=(cfg:Focus)=>{
   this.io.release()
   const root=this.io.open('furnishing',cfg.title)
+  this.t.body.start(cfg.posture??'lean',true,this.t.current,this.still)
   this.view=cfg;this.viewing={yaw:0,tilt:0}
   root.className='furnishing'
   this.camera(0,false)
@@ -187,6 +189,7 @@ export class Living implements HouseHost{
  }
  dismiss(){
   const cleanup=this.cleanup
+  if(this.view)this.t.body.start(this.view.posture??'lean',false,this.t.current,this.still)
   this.cleanup=undefined;this.view=undefined
   cleanup?.()
   this.changed()
@@ -205,9 +208,10 @@ export class Living implements HouseHost{
    }
    lens.target=point(lens.eye,yaw+this.viewing.yaw,clamp(pitch+this.viewing.tilt,-1.19,1.19))
   }
-  this.world.pose(lens)
+  const shown=frame?this.t.body.view(lens,dt,this.still):lens
+  this.world.pose(shown)
   if(frame)cfg.frame?.(dt)
-  return lens
+  return shown
  }
  tick(dt:number){
   for(const id of this.world.structures.outside.keys())if(!this.outside.has(id)){

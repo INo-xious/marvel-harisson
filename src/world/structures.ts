@@ -70,6 +70,7 @@ export class Structures{
  private bell?:T.Object3D
  private record?:T.Object3D
  casement?:Casement
+ owns?:(id:string)=>boolean
  workbench?:ReturnType<typeof import('../play/workshop')['installBench']>
  book?:typeof import('./atlas-print')['atlas']
  press?:typeof import('./postmark')['letterpress']
@@ -136,7 +137,7 @@ export class Structures{
    group.position.set(x,y,z);group.rotation.y=a
    if(bench){
     const mechanism=await bench
-    if(mechanism)this.workbench=mechanism.installBench(this.art,group)
+    if(mechanism)this.workbench=mechanism.installBench(this.art,group,this.owns)
    }
    this.art.scene.add(group)
    group.updateMatrixWorld(true)

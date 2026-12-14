@@ -13,6 +13,12 @@ export class Pocket{
  readonly items=new Map<string,Token>()
  light=false
  private jade=false
+ private lenses=true
+ get goggles(){return this.lenses&&this.items.has('glassfin-goggles')}
+ set goggles(on:boolean){
+  this.lenses=on
+  try{localStorage.setItem('willow.mooncap.goggles.1',on?'on':'off')}catch{}
+ }
  get mint(){return this.jade&&this.items.has('moon-leaf')}
  set mint(use:boolean){
   this.jade=use&&this.items.has('moon-leaf')
@@ -21,6 +27,7 @@ export class Pocket{
  constructor(){
   this.items.set('lantern',{id:'lantern',label:'Hand lantern',detail:'Light the path at dusk. Its amber glow reveals a trail of small brass leaves.'})
   try{
+   this.lenses=localStorage.getItem('willow.mooncap.goggles.1')!=='off'
    this.jade=localStorage.getItem(glass)==='jade'
    for(let i=0;i<localStorage.length;i++){
     const key=localStorage.key(i)

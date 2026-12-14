@@ -68,7 +68,8 @@ export class Keys {
       clearTimeout(this.clickOff)
       this.clickOff = window.setTimeout(()=>input.play('click'), 292)
     }, opt)
-    const code = (e:KeyboardEvent) => e.code || (e.key === ' ' ? 'Space' : 'Key'+e.key.toUpperCase())
+    const code = (e:KeyboardEvent) => e.code || (e.key === 'Shift' ? 'ShiftLeft' : 'Key'+e.key.toUpperCase())
+    const pedal = (typed:string) => typed === 'ShiftLeft' || typed === 'ShiftRight'
     window.addEventListener('keydown', e => {
       if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing || e.defaultPrevented) return
       const typed = code(e), current = note(e.target)
@@ -87,10 +88,10 @@ export class Keys {
         e.preventDefault()
         if (!e.repeat) input.change(typed === 'BracketRight' ? 1 : -1)
       } else if (current) {
-        if (typed === 'Space' || typed === 'Enter') {
+        if (pedal(typed) || typed === 'Enter') {
           e.preventDefault()
           if (e.repeat) return
-          if (typed === 'Space') input.pedal(true)
+          if (pedal(typed)) input.pedal(true)
           else input.play(typed, current)
         } else {
           const visible = this.buttons.filter(b=>!b.hidden)
@@ -105,7 +106,7 @@ export class Keys {
     }, opt)
     window.addEventListener('keyup', e => {
       const typed = code(e)
-      if (typed === 'Space') input.pedal(false)
+      if (pedal(typed)) input.pedal(false)
       else input.play(typed)
     }, opt)
     signal.addEventListener('abort', ()=>clearTimeout(this.clickOff), {once:true})

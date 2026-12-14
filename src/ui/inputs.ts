@@ -1,3 +1,4 @@
+import {returnSpace} from './return-key'
 import {mouseLook} from './mouse-look'
 import {maximum} from '../world/lenses'
 import {type Travel} from '../world/travel'
@@ -145,6 +146,11 @@ export function controls(t:Travel,action:(key:string)=>void,modal:()=>boolean,un
   if(hot[code]&&!e.repeat){
    e.preventDefault();action(hot[code]);return
   }
+  if((t.rest||t.boat)&&returnSpace(e)){
+   e.preventDefault()
+   if(!e.repeat)action('exit')
+   return
+  }
   if(e.key==='Escape'){
    if(e.repeat)return
    if(t.room||t.rest||t.boat)action('exit')
@@ -161,7 +167,7 @@ export function controls(t:Travel,action:(key:string)=>void,modal:()=>boolean,un
    if(code.startsWith('Arrow')){
     e.preventDefault()
     t.orbit(code==='ArrowRight'?.1:code==='ArrowLeft'?-.1:0,code==='ArrowUp'?.052:code==='ArrowDown'?-.052:0)
-   }else if((e.target===c||e.target===document.body)&&(code==='Space'||code==='Enter')){
+   }else if((e.target===c||e.target===document.body)&&code==='Enter'){
     e.preventDefault()
     if(!e.repeat)action('skip')
    }

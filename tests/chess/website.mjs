@@ -275,7 +275,7 @@ async function visit(width, height, mobile, label) {
     if (mobile) await move('e2e4')
     else {
       await p.focus('[data-square=e2]')
-      for (const code of ['Enter', 'ArrowUp', 'ArrowUp', 'Space']) await key(code)
+      for (const code of ['Enter', 'ArrowUp', 'ArrowUp', 'Enter']) await key(code)
     }
     if (fail) {
       await p.waitForSelector('.wbc-grid[aria-readonly=false]')

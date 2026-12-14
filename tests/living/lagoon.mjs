@@ -43,7 +43,10 @@ await tour('lagoon',async({p,still,touch,use,see,phase,shot,go,pause,exit,reach}
   await use('seek')
   if(!still&&!i){
    await see('pause')
-   await pause(406);await use('pause');await see('seek')
+   await pause(186);await use('pause')
+   // Close enough to hear a shoal even when the guide has stopped.
+   await p.waitForSelector('[data-hollow=seek],[data-hollow=sing-back]')
+   if(await p.isVisible('[data-hollow=sing-back]'))await use('free')
    await use('seek')
   }
   await see('sing-back')

@@ -185,7 +185,7 @@ export function playBells(view:SceneView,drive:Millworks):Session{
    e.preventDefault()
    const k=Number(e.key)-1
    tune(k);focus(buttons[k])
-  }else if(e.code==='Space'&&!(e.target instanceof HTMLButtonElement)){
+  }else if(e.key==='Enter'&&!(e.target instanceof HTMLButtonElement)){
    e.preventDefault()
    if(!e.repeat)crank()
   }
