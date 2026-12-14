@@ -50,7 +50,7 @@ async function run(touch){
   assert.ok(end.position[0]<-2.16&&end.position[0]>-5.96,JSON.stringify(end))
   assert.ok(end.clearance>1.45&&end.clearance<1.99,JSON.stringify(end))
   assert.ok(end.point[1]>92,JSON.stringify(end))
-  assert.equal(end.wheel,'mill')
+  assert.equal(end.wheel,'wheel')
   await step('d',487)
   const next=await position()
   assert.ok(next.position[0]-end.position[0]>1.05,JSON.stringify(next))

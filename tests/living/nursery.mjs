@@ -96,7 +96,9 @@ async function visit(phone){
     await open()
     const shelf=await outdoor()
     if(!phone){
-      const names=await p.evaluate(()=>[...brook.travel.life.props.keys()].filter(k=>k.startsWith('nursery-')&&k!=='nursery-moon'))
+      // The two satchel shortcuts have no surface of their own.
+      const names=await p.evaluate(()=>[...brook.travel.life.props.keys()].filter(k=>
+        k.startsWith('nursery-')&&k!=='nursery-moon'&&k!=='nursery-lily'))
       assert.equal(names.length,17)
       for(const n of names)await aim(n.slice(8))
       await aim('tray-2')

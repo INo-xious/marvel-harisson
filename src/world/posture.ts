@@ -20,6 +20,7 @@ export class BodyMotion{
  private last?:Lens
  private move?:Move
  constructor(private fade:Fade){}
+ get moving(){return !!this.move}
  start(kind:Posture,enter:boolean,standing:Lens,still:boolean){
   const from=this.last??standing
   const previous=this.move

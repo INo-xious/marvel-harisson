@@ -35,9 +35,23 @@ await tour('angling',async({p,url,still,touch,tap,stop,use,phase,shot,go,exit,re
   await tap('[data-action]');await when('fight')
   await shot(name+'-reel')
   const before=await ui()
+  assert.equal(before[0][0],'Reel a little')
+  // Record the brief label on the page. A touch driver can finish sending
+  // the tap after the first few animation frames on a busy device.
+  await p.locator('.wbp-live [data-action]').evaluate(button=>{
+   const log=window.rodLabels=[]
+   const watch=new MutationObserver(()=>{
+    const busy=button.getAttribute('aria-busy')
+    log.push([busy,button.textContent])
+    if(busy==='false')watch.disconnect()
+   })
+   watch.observe(button,{attributes:true,attributeFilter:['aria-busy']})
+  })
   if(touch)await tap('[data-action]')
   else await key('Enter')
   await p.waitForFunction(()=>Number(document.querySelector('.wbp-live [data-pull]').getAttribute('aria-valuenow'))>3)
+  await p.waitForFunction(()=>window.rodLabels.length>=2)
+  assert.deepEqual(await p.evaluate(()=>window.rodLabels),[['true','Reeling…'],['false','Reel a little']])
   await key('Space')
   return before
  }

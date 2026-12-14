@@ -44,7 +44,9 @@ export class Angling {
     return this.gentle ? 'Tap the rod or water for a short pull.' : 'Hold the rod or press on the water to reel.'
   }
   get action() {
-    return this.gentle ? 'Reel a little' : this.urgent ? 'Let go!' : this.reeling ? 'Reeling…' : 'Hold to reel'
+    if (this.urgent) return 'Let go!'
+    if (this.reeling) return 'Reeling…'
+    return this.gentle ? 'Reel a little' : 'Hold to reel'
   }
   phase: Phase = 'idle'
   age = 0

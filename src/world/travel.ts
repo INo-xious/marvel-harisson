@@ -270,11 +270,14 @@ export class Travel{
   this.stateChanged=true
  }
  followWhistle(){
-  if(this.rest!=='river'||this.overlay||this.world.bird.inSight(this.world.camera))return
+  if(this.rest!=='river'||this.overlay)return
+  // While sitting, the lens still sees the path. A player may have
+  // turned the destination view away from the perch before whistling.
+  if(!this.body.moving&&this.world.bird.inSight(this.world.camera))return
   const view=vista('river',this.current.day)
   const [a,b]=angles(this.current),[c,d]=angles(view)
   const delta=hypot(spin(a,c,1)-a,b-d)
-  this.moveTo(this.current,view,'turn',.38+.26*delta)
+  if(delta>.0001)this.moveTo(this.current,view,'turn',.38+.26*delta)
  }
  alongRail(next:number){
   if(this.rest!=='observatory'||this.overlay)return

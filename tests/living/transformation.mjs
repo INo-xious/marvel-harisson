@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import {tour} from './hollow-tour.mjs'
 
-await tour('transformation',async({p,go,use,phase,reach,still,info,pause,exit})=>{
+await tour('transformation',async({p,go,use,phase,reach,still,touch,kit,info,pause,exit})=>{
  await p.addInitScript(()=>{
   localStorage.setItem('willow.mooncap.keeper.1','4')
   localStorage.setItem('willow.motion','still')
@@ -25,7 +25,7 @@ await tour('transformation',async({p,go,use,phase,reach,still,info,pause,exit})=
    const air=w.finish.foreground
    const rising=scene.getObjectByName('Reflection in the tide pool')
    frames.push({view:root.dataset.view,deep:!!deep,external:!!deep?.visible,mirror:!!rising?.visible,
-    eye:cam.position.y,height:deep?.position.y,air:air?.seconds?.value,veil:air?.opacity?.value,dt:now-time})
+    eye:cam.position.y,x:cam.position.x,z:cam.position.z,height:deep?.position.y,air:air?.seconds?.value,veil:air?.opacity?.value,dt:now-time})
    time=now
    draw(renderer,scene,cam,...rest)
   }
@@ -35,7 +35,37 @@ await tour('transformation',async({p,go,use,phase,reach,still,info,pause,exit})=
   await use('dive')
   await phase('swim')
   await pause(343)
-  if(!still){
+  // On the repeat dive, send two independent touches through Chrome’s
+  // gesture recogniser. Hold the left stick through the jump and landing.
+  const thumbs=touch&&!kit&&take===1
+  if(thumbs){
+   const cdp=await p.context().newCDPSession(p)
+   const finger=(type,...touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type:'touch'+type,touchPoints})
+   const centre=async(selector,id)=>{
+    const r=await p.locator(selector).boundingBox()
+    assert(r&&r.width>=44&&r.height>=44,selector+' needs a thumb-sized target')
+    return {x:r.x+r.width/2,y:r.y+r.height/2,id}
+   }
+   const left=await centre('.cave-stick',1)
+   const lift=await centre('[data-depth="-1"]',2)
+   const lower=await centre('[data-depth="1"]',3)
+   assert(left.x<info.width/3&&lift.x>info.width*2/3&&lower.y>lift.y)
+   const swim={...left,y:left.y-34}
+   await finger('Start',left)
+   await finger('Move',swim)
+   await finger('Start',swim,lift)
+   await p.waitForSelector('.hollow-play[data-above]')
+   await finger('End',lift)
+   await p.waitForSelector('.hollow-play:not([data-above])')
+   assert(await p.locator('.cave-stick i').getAttribute('style'),'Releasing jump also let go of the stick')
+   await finger('Start',swim,lower)
+   await finger('End',swim)
+   await p.waitForFunction(()=>!document.querySelector('.cave-stick i').style.transform)
+   await p.waitForFunction(()=>window.turns.at(-1)?.eye<4.35)
+   await finger('End')
+   await cdp.detach()
+   await pause(253)
+  }else if(!still){
    await p.keyboard.down('Space')
    await p.waitForSelector('.hollow-play[data-above]')
    await pause(211)
@@ -44,6 +74,9 @@ await tour('transformation',async({p,go,use,phase,reach,still,info,pause,exit})=
    await p.keyboard.down('Shift');await pause(551);await p.keyboard.up('Shift')
    await pause(273)
   }
+  // Surface first swims back to the starting pool in first person.
+  // Measure steering before that guided journey unwinds the displacement.
+  const atDepth=thumbs?await p.evaluate(()=>window.turns.at(-1)):null
   await use('back')
   await phase('pool')
   await pause(130)
@@ -58,6 +91,15 @@ await tour('transformation',async({p,go,use,phase,reach,still,info,pause,exit})=
   const down=part('dive'),up=part('return')
   assert(down.some(s=>s.mirror)&&down.some(s=>s.external))
   assert(swim.some(s=>s.eye>7.4),'Did not get above the lake')
+  if(thumbs){
+   const a=swim[0],end=swim.at(-1)
+   const moved=Math.hypot(atDepth.x-a.x,atDepth.z-a.z)
+   const home=Math.hypot(end.x-a.x,end.z-a.z)
+   assert(moved>1.1,'The stick moved the swimmer only '+moved+' m')
+   assert(atDepth.eye<4.4,'Releasing the stick stopped the dive')
+   assert(home<.32,'The ascent began outside the pool')
+   info.thumbs={moved,home,eye:atDepth.eye}
+  }
   const ascent=up.filter(s=>s.external),rise=up.filter(s=>!s.deep)
   assert(ascent.at(-1).height-ascent[0].height>2.97,'Swimmer did not rise')
   assert(rise[0].eye<.175&&rise.at(-1).eye>1.59,'Did not stand at the edge')

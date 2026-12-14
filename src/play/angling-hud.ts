@@ -90,6 +90,7 @@ export function anglingHud(ctx: RodControls, game: Angling) {
       meters.classList.toggle('wbp-urgent', urgent)
       if (urgent) ctx.warn()
       say(game.instruction)
+      action.setAttribute('aria-busy', String(game.gentle && reeling))
       label(game.action)
       surface.style.cursor = game.gentle ? 'pointer' : reeling ? 'grabbing' : 'grab'
     }
@@ -98,6 +99,7 @@ export function anglingHud(ctx: RodControls, game: Angling) {
     const phase = game.phase
     surface.style.cursor = phase === 'bite' ? 'pointer' : ''
     stage.dataset.phase = phase
+    if (phase !== 'fight') action.removeAttribute('aria-busy')
     meters.hidden = phase !== 'fight'
     previous.hidden = after.hidden = phase !== 'idle'
     if (phase === 'idle') {
