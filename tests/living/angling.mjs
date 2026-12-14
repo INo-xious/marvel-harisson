@@ -27,6 +27,18 @@ await tour('angling',async({p,url,still,touch,tap,stop,use,phase,shot,go,exit,re
   }
  }
  const stopAtFight=async(name)=>{
+  if(touch){
+   // A listener on the surrounding cave also receives these taps. A native
+   // highlight there used to wash out the whole screen during every pull.
+   const flash=await p.locator('.wbp-live .wbp-water').evaluate(el=>{
+    for(let n=el;n&&!n.matches('#overlay');n=n.parentElement){
+     const tint=getComputedStyle(n).webkitTapHighlightColor
+     if(n.matches('.wbp-water,.wbp,.hollow-play')&&tint&&tint!=='rgba(0, 0, 0, 0)'&&tint!=='transparent')return n.className+' '+tint
+    }
+    return null
+   })
+   assert.equal(flash,null,name+' water tap highlight')
+  }
   await tap('[data-next]')
   await when('idle')
   assert.equal(await p.locator('.wbp-live [data-pool]').textContent(),'Right pool')
@@ -58,6 +70,12 @@ await tour('angling',async({p,url,still,touch,tap,stop,use,phase,shot,go,exit,re
  // First play. The glasses must be earned at the arm, never at the lake.
  await p.goto(url+'/?review#workbench')
  await p.waitForSelector('[data-arm=hunt]')
+ // Use Slow flight for a predictable catch window across frame rates.
+ // The arm tests separately exercise misses and timing at full speed.
+ if(!still){
+  await tap('[data-slow]')
+  assert.equal(await p.getAttribute('[data-slow]','aria-pressed'),'true')
+ }
  for(let i=0;i<3;i++){
   await p.waitForSelector('[data-arm=hunt][data-caught="'+i+'"]')
   await pause(still?91:368)
@@ -65,6 +83,7 @@ await tour('angling',async({p,url,still,touch,tap,stop,use,phase,shot,go,exit,re
   const x=box.x+box.width*.5,y=box.y+box.height*.5
   if(touch)await p.touchscreen.tap(x,y)
   else await p.mouse.click(x,y)
+  await p.waitForSelector('[data-caught="'+(i+1)+'"]')
  }
  await p.waitForSelector('[data-arm=done]')
  await shot('earned')

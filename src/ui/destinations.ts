@@ -2,6 +2,7 @@ import {places,isHouse} from '../geo'
 import {glyph,type Icon} from './glyphs'
 import type {Travel} from '../world/travel'
 export const btn=(act:string,title:string,icon?:Icon)=>`<button data-do="${act}">${icon?glyph(icon):''}${title}</button>`
+const smallBtn=(act:string,title:string,short:string)=>btn(act,`<span class="room-long">${title}</span><span class="room-short">${short}</span>`)
 const link=(path:string,title:string)=>`<a href="#${path}">${title}</a>`
 type Panel=[string,string,string?]
 export function destination(t:Travel):Panel{
@@ -31,7 +32,7 @@ export function destination(t:Travel):Panel{
  }
  if(room){
   switch(room){
-   case 'cottage':return ['By the fire',btn('paint','Paint the brook')+btn('cat',w.moth.here?'Pet Moth':'Call Moth')+btn('music','Gramophone')]
+   case 'cottage':return ['By the fire',smallBtn('paint','Paint the brook','Paint')+btn('cat',w.moth.here?'Pet Moth':'Call Moth')+smallBtn('music','Gramophone','Music')]
    case 'library':return ['The reading room',link('projects','My projects')+link('contributions','Open source')+btn('chess','Play chess')+btn('nursery','Indoor nursery')]
    case 'mill':return ['At the workbench',repair+(w.structures.workbench?btn('arm','Try the arm'):'')+link('lab','Robotics')]
    case 'observatory':return ['Under the dome',sky+link('awards','Awards')+link('resume','Résumé')]

@@ -54,6 +54,11 @@
  #world:has(#walkpad:not([hidden])) .stop-actions{gap:0 17px;margin:3px 0 0}
  #world:has(#walkpad:not([hidden])) .stop-actions :is(button,a){min-height:44px}
 }
+.stop-actions .room-short{display:none}
+@media(pointer:coarse) and (max-width:480px){
+ #world:has(#walkpad:not([hidden])) .room-long{display:none}
+ #world:has(#walkpad:not([hidden])) .room-short{display:inline}
+}
 @media(pointer:coarse) and (max-width:374px){
  #world:has(#walkpad:not([hidden])) #stop{left:calc(var(--stick-x) + var(--stick-width) + 21px)}
  #world:has(#walkpad:not([hidden])) .stop-actions{gap:0 13px}

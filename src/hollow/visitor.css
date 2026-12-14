@@ -1,4 +1,6 @@
 .hollow-play{
+ /* The cave itself handles water taps. Keep Chrome from tinting the whole viewport. */
+ -webkit-tap-highlight-color:transparent;
  color:#fffdf7;touch-action:none;cursor:grab;user-select:none;isolation:isolate;
  text-shadow:0 1px 3px #050f20,0 2px 13px #010b1bee
 }
