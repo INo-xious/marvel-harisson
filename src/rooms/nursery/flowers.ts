@@ -38,11 +38,46 @@ class Botany extends Timber {
     this.hinge(first,root,j%4*.042,normal,.79)
   }
 
+  // Translucent-looking, ridged leaves cup a cluster of honey-coloured
+  // stamens. Each tier unfolds a beat after the tier below it.
+  lily(o:Vector3,n:Vector3,a:Vector3,b:Vector3,r:number,phase:number){
+    for(let ring=0;ring<3;ring++){
+      const nPetals=10-ring*2
+      for(let j=0;j<nPetals;j++){
+        const angle=phase+TAU*j/nPetals+ring*.66
+        const out=a.clone().multiplyScalar(cos(angle)).addScaledVector(b,sin(angle))
+        const side=out.clone().cross(n)
+        const p=(t:number,w:number,h:number)=>o.clone().addScaledVector(out,r*t*(1-.293*ring))
+          .addScaledVector(side,r*w).addScaledVector(n,r*(h+t*ring*.211))
+        const start=this.size,mid=p(.546,0,.168),tip=p(1,0,.499)
+        const base=ring===0?'#355aaf':ring===1?'#1688b6':'#5abcad'
+        const sheen=rgb(j%2?'#75ffeb':'#8de4ff',2.447)
+        for(const s of [-1,1]){
+          const l=p(.544,.224*s,.241),v=p(.746,.151*s,.368)
+          this.face(o,l,mid,null,base,s===1?'#4eb0e7':'#277eb6')
+          this.face(mid,l,v,tip,s===1?'#39bbdb':'#3cd8c9',sheen)
+          this.face(l,p(.57,s*.215,.249),tip,v,'#57d0de',sheen)
+        }
+        this.hinge(start,o,.28+.067*ring+.074*sin(j)**2,side,1.11-.24*ring)
+      }
+    }
+    const start=this.size
+    const crown=o.clone().addScaledVector(n,r*.428)
+    this.rock('#ffab48',crown.x,crown.y,crown.z,.172*r)
+    for(let i=0;i<9;i++){
+      const bead=crown.clone().addScaledVector(a,.194*r*cos(i*2.4)).addScaledVector(b,.194*r*sin(i*2.4))
+        .addScaledVector(n,r*(.164+.116*sin(i)))
+      this.bar(gilt,o,bead,r*.018,r*.018,5)
+      this.rock(rgb('#ffdc83',3.11),bead.x,bead.y,bead.z,.048*r)
+    }
+    this.hinge(start,o,.468)
+  }
   // A cupped marigold, an eight-petal cosmos and a folded star trumpet.
   // The flower disk can point toward a window, down or into the room.
   flower(o:Vector3,normal:Vector3,r:number,plant:Plant,phase:number,dusk=false) {
     const n=normal.clone().normalize(),a=n.clone().cross(P(.003,.011,1)).normalize()
     const b=n.clone().cross(a).normalize(),gold=plant==='marigold',ice=plant==='moonflower'
+    if(plant==='crystal')return this.lily(o,n,a,b,r*1.188,phase)
     const count=gold?11:ice?10:8
     for(let ring=0;ring<(gold?2:1);ring++){
       for(let j=0;j<count;j++){
@@ -135,6 +170,18 @@ function cuttings(b:Botany,slot:Site,patch:Patch|null,night:boolean){
       b.rosette(at,.107,phase,7)
       if(j<3)b.stem(at,P(x+.018*sin(phase),.164+.045*sin(j*3),z),P(.437*cos(phase),.747,.887),.063,patch.plant,phase,night)
     }else{
+      if(patch.plant==='crystal'){
+        for(let m=0;m<11;m++){
+          const a=m*2.39997
+          const s=(patch.ready?.193:.108)*(1+.218*sin(m))
+          b.leafBlade(at,P(s*cos(a),s*(.39+.112*(m%4)),s*sin(a)),s*.331,m%2?'#41979a':'#366b86',m)
+        }
+        if(!patch.ready)continue
+        b.lastRoot=b.size
+        b.stem(at,P(-.037,.338,-.021),P(-.117,.782,-.944),.16,'crystal',phase,night)
+        b.stem(at,P(.11,.196,-.087),P(.4,.683,-.861),.081,'crystal',phase+.2,night)
+        continue
+      }
       b.rosette(at,patch.ready?.218:.117,phase,patch.ready?12:8)
       if(!patch.ready)continue
       b.lastRoot=b.size

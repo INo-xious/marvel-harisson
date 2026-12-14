@@ -16,7 +16,7 @@ Scroll or swipe once to move to the next landmark. Choose **Explore freely** to 
 - **R** lists nearby objects indoors. To leave, walk through the doorway or tap the wood or path you see beyond it.
 - **I** opens the satchel. **B** lights the hand lantern. Take Moth’s seeds to the window pots inside the library or plant them outside.
 
-Take the stepping stones past the Post Office, listen for the rain chime upstream from Riverside Walk or wake the guardian at the forest shrine. The tree staircase leads to a camera above the rooftops.
+Take the stepping stones past the Post Office, listen for the rain chime upstream from Riverside Walk or wake the guardian at the forest shrine. The tree staircase leads to a camera above the rooftops. Inside Mooncap Hollow, fish by the stone bowl and settle into the hot spring.
 
 The [visitor guide](docs/LIVING.md) includes controls and optional hints. Discoveries, drawings, recordings and games stay in this browser. The text editions in [English](https://marvelharisson.com/folio/index.html) and [Japanese](https://marvelharisson.com/folio/ja.html) work without JavaScript.
 
@@ -42,7 +42,7 @@ With the preview running, use a second terminal for the browser checks. These us
 | Command | Coverage |
 | --- | --- |
 | `pnpm test:browser` | Tour, doorways, painting and interactive reader |
-| `pnpm test:world` | Loading and direct links, walks, mouse lock, touch controls, nightfall, page turns, the nursery, Moth, weather, boats, the falls, Mooncap Hollow, the koi scene, stairs, camera, piano and robot arm |
+| `pnpm test:world` | Loading and direct links, walks, mouse lock, touch controls, nightfall, page turns, the nursery, Moth, weather, boats, the falls, Mooncap Hollow, the submerged garden, the koi scene, stairs, camera, piano and robot arm |
 | `pnpm test:chess` | A simulated HTTPS origin serving the built `dist/`, including engine replies and download recovery |
 
 ## Project files
@@ -50,7 +50,7 @@ With the preview running, use a second terminal for the browser checks. These us
 - The [loading screen](src/ui/loading.ts) uses two perspectives of the live bridge. Run `node tools/lantern-dusk.mjs` against a running local production preview to photograph the village again. The moth and progress line are [separate elements](src/ui/loading.css).
 - [src/world](src/world) contains the landscape, cameras, lighting, animals and animated models. The building exports live in [public/houses](public/houses).
 - [src/living](src/living) and [src/rooms](src/rooms) handle movement indoors, weather, sailing, inventory and [interactive furniture](docs/FURNISHINGS.md). After changing a house mesh, use `node tools/walk-floors.mjs` to rebuild the walkable floor data.
-- [src/hollow](src/hollow) builds the separate crystal cavern on entry. The visitor guide includes [optional puzzle hints](docs/LIVING.md#a-few-places-to-start).
+- [src/hollow](src/hollow) builds the separate crystal cavern on entry. The flooded garden shares its renderer and loads when the visitor dives. The visitor guide includes [optional puzzle hints](docs/LIVING.md#a-few-places-to-start).
 - [src/play](src/play) handles activities and saved progress, including [Moth, the painted sail and the mill arm](docs/COMPANIONS.md). [src/ui](src/ui) contains the village controls and navigation.
 - [src/folio](src/folio) contains the English and Japanese chapters. The build regenerates the text editions and checks the model exports.
 - [src/chess](src/chess) runs the 3D board. [Marvelous 1.0](docs/CHESS.md) runs in a dedicated browser worker. The first search fetches about 10 MB. The [engine license](public/chess/Marvelous-LICENSE.txt) and [runtime notices](public/chess/Runtime-LICENSE.txt) accompany the browser assets.

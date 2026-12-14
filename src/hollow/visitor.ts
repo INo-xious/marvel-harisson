@@ -3,6 +3,8 @@ import {tap} from '../rooms/fittings'
 import {glyph} from '../ui/glyphs'
 import type {Admission} from '../living/moonpass'
 import type {CavernPaint} from './pigment'
+import {Keeper} from './keeper'
+import {basinSpot} from './offer'
 import {Trail} from './trail'
 import {Glassfin} from './glassfin'
 import {button,Line,type Panel} from './line'
@@ -12,6 +14,12 @@ import './visitor.css'
 const {abs,hypot}=Math
 const walkKeys=['KeyW','KeyS','KeyA','KeyD','KeyQ','KeyE','ArrowUp','ArrowDown','ArrowRight','ArrowLeft','ShiftLeft','ShiftRight']
 export class Visitor{
+ private keeper:Keeper
+ private depth?:{id:number,direction:number}
+ private depthPress=0
+ private depthPad:HTMLElement
+ private lastPhase=''
+ get below(){return this.keeper.below}
  private line:Line
  private trail:Trail
  private fish:Glassfin
@@ -40,7 +48,7 @@ export class Visitor{
   this.trail=new Trail(art,host,leave)
   this.fish=new Glassfin(art,host,this.trail)
   this.root=mount
-  mount.innerHTML=`<div class="cave-veil"></div>
+  mount.innerHTML=`<div class="cave-veil"></div><i class="cave-cut" aria-hidden="true"></i>
    <nav aria-label="Mooncap Hollow">
    <button data-hollow="back">${glyph('return')}<span>Echo pool</span></button>
    <button data-hollow="lock" title="Lock mouse (V)">${glyph('aim')}<span>Lock mouse</span></button>
@@ -49,8 +57,14 @@ export class Visitor{
    </nav>
    <div class="cave-stop" aria-live="polite" aria-atomic="true"></div>
    <div class="cave-stick" aria-hidden="true"><i></i></div>
+   <div class="cave-depth" hidden>
+    <button aria-label="Swim up (E)" data-depth="-1" title="Swim up (E)"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M5 19 16 8 27 19M5 25q5-4 11 0t11 0"/></svg></button>
+    <button aria-label="Swim down (Q)" data-depth="1" title="Swim down (Q)"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M5 13 16 24 27 13M5 7q5-4 11 0t11 0"/></svg></button>
+   </div>
    <i class="cave-aim" aria-hidden="true"></i>
    <span class="cave-alert" role="status"></span>`
+  this.depthPad=mount.querySelector('.cave-depth')!
+  this.keeper=new Keeper(art,host,this.trail,this.fish,mount)
   this.line=new Line(this.fish,mount,signal)
   this.text=mount.querySelector('.cave-stop')!
   this.left=mount.querySelector('[data-hollow=back]')!
@@ -59,6 +73,8 @@ export class Visitor{
   this.pad=mount.querySelector('.cave-stick')!
   this.toggle.hidden=typeof mount.requestPointerLock!=='function'
   mount.addEventListener('click',e=>{
+   const lift=(e.target as Element).closest<HTMLElement>('[data-depth]')
+   if(lift&&!e.detail&&this.keeper.swimming){this.depthPress=.29*Number(lift.dataset.depth);return}
    const action=(e.target as Element).closest<HTMLElement>('[data-hollow]')?.dataset.hollow
    if(action==='reel'&&e.detail)return
    if(action&&!this.locked){e.preventDefault();this.act(action)}
@@ -69,7 +85,7 @@ export class Visitor{
   document.addEventListener('pointerlockerror',this.lockFail,{signal})
   document.addEventListener('mousemove',e=>{
    if(this.locked&&!this.fish.playing&&!this.root.inert&&(e.movementX||e.movementY))
-    this.trail.look(e.movementX*.0023,e.movementY*.0023)
+    this.look(e.movementX*.0023,e.movementY*.0023)
   },{signal})
   window.addEventListener('blur',this.reset,{signal})
   matchMedia('(orientation:portrait)').addEventListener('change',this.reset,{signal})
@@ -83,13 +99,19 @@ export class Visitor{
   this.draw()
  }
  private reset=()=>{
-  this.keys.clear()
+  this.keys.clear();this.depth=undefined;this.depthPress=0
   this.line.reset()
   this.drag=undefined
   this.stick=undefined;this.forward=this.horizontal=0
   this.pad.firstElementChild?.removeAttribute('style')
  }
+ private look(x:number,y:number){
+  if(this.keeper.active)this.keeper.look(x,y)
+  else this.trail.look(x,y)
+ }
  private get panel():Panel{
+  const special=this.keeper.panel
+  if(special)return special
   const t=this.trail
   if(this.fish.playing)return this.line.panel
   if(t.seated)return ['',button('rise','Step out')]
@@ -101,20 +123,29 @@ export class Visitor{
   return ['',button('lake','Walk to the lake')]
  }
  private get phase(){
+  if(this.keeper.active)return this.keeper.state
   return this.fish.playing?this.fish.state:this.trail.seated?'seated':
    this.trail.walking?'walking':this.trail.place
  }
  private draw(){
   const on=this.visit.host.sound(),phase=this.phase
-  const key=phase+'-'+on+'-'+this.locked+(this.fish.playing?this.line.stamp:'')
+  const k=this.keeper
+  const key=phase+'-'+on+'-'+this.locked+'-'+k.stamp+(this.fish.playing?this.line.stamp:'')
   if(key===this.key)return
   this.key=key
   this.root.dataset.view=phase
-  this.pad.hidden=this.fish.playing||this.trail.seated
-  this.toggle.hidden=this.fish.playing||typeof this.root.requestPointerLock!=='function'
-  const label=this.fish.playing?'Put the rod away':this.trail.seated?'Stand up':'Echo pool'
+  const special=k.active&&!k.swimming
+  if(this.lastPhase!==phase){
+   this.lastPhase=phase
+   if(special||phase==='swim')this.reset()
+   if(special&&this.locked)document.exitPointerLock()
+  }
+  this.depthPad.hidden=!k.swimming
+  this.pad.hidden=special||this.fish.playing||this.trail.seated
+  this.toggle.hidden=special||this.fish.playing||typeof this.root.requestPointerLock!=='function'
+  const label=k.active?k.exit:this.fish.playing?'Put the rod away':this.trail.seated?'Stand up':'Echo pool'
   this.left.lastElementChild!.textContent=label
-  this.left.hidden=this.trail.seated||this.trail.returning||phase==='caught'||phase==='release'
+  this.left.hidden=k.active?!label:this.trail.seated||this.trail.returning||phase==='caught'||phase==='release'
   this.mute.setAttribute('aria-label',on?'Mute sound':'Turn on sound')
   this.mute.setAttribute('aria-pressed',String(on))
   this.mute.innerHTML=glyph(on?'on':'off')
@@ -151,7 +182,7 @@ export class Visitor{
   const now=performance.now()
   if(now-this.when>216)this.wheel=0
   this.when=now
-  if(this.trail.atRest||this.trail.walking||this.fish.playing||abs(e.deltaY)<abs(e.deltaX)||!Number.isFinite(this.wheel))return
+  if(this.keeper.active||this.trail.atRest||this.trail.walking||this.fish.playing||abs(e.deltaY)<abs(e.deltaX)||!Number.isFinite(this.wheel))return
   this.wheel+=e.deltaY*(e.deltaMode===1?18:e.deltaMode===2?innerHeight:1)
   if(abs(this.wheel)<42)return
   const here=this.trail.s
@@ -161,7 +192,8 @@ export class Visitor{
  }
  private cancel(){
   this.pending=''
-  if(this.fish.playing){this.fish.stop();this.trail.halt()}
+  if(this.keeper.active)this.keeper.act('back')
+  else if(this.fish.playing){this.fish.stop();this.trail.halt()}
   else if(this.trail.atRest)this.trail.sit(false)
   else if(this.trail.walking)this.trail.halt()
   else return false
@@ -172,6 +204,10 @@ export class Visitor{
   if(this.root.inert)return
   const {host}=this.visit
   const t=this.trail,fish=this.fish
+  if((name==='meet'||name==='cross')&&!this.keeper.active&&!t.aligned(shore)){
+   this.reset();this.pending=name;t.follow(shore);this.draw();return
+  }
+  if(name!=='sound'&&name!=='lock'&&this.keeper.act(name)){this.draw();return}
   switch(name){
    case 'sound':host.sound(!host.sound());break
    case 'lock':this.lock();break
@@ -239,6 +275,16 @@ export class Visitor{
  private down=(e:PointerEvent)=>{
   if(e.button!==0||this.root.inert)return
   if(this.line.down(e))return
+  if(this.keeper.swimming){
+   const control=(e.target as Element).closest<HTMLButtonElement>('[data-depth]')
+   if(control&&!this.depth){
+    e.preventDefault()
+    this.depth={id:e.pointerId,direction:Number(control.dataset.depth)}
+    this.depthPress=.178*this.depth.direction
+    this.root.setPointerCapture(e.pointerId)
+    return
+   }
+  }
   if(this.locked){e.preventDefault();this.tap(innerWidth/2,innerHeight/2);return}
   const target=e.target as Element
   if(target.closest('button'))return
@@ -259,11 +305,12 @@ export class Visitor{
   if(d.moved>4&&!this.fish.playing){
    this.pending=''
    const speed=e.pointerType==='mouse'?.0041:.00583
-   this.trail.look(x*speed,y*speed)
+   this.look(x*speed,y*speed)
   }
  }
  private release(id:number){
   this.line.up(id)
+  if(this.depth?.id===id)this.depth=undefined
   if(id===this.drag?.id)this.drag=undefined
   if(id===this.stick){
    this.stick=undefined;this.forward=this.horizontal=0
@@ -277,14 +324,21 @@ export class Visitor{
  private tap(x:number,y:number){
   if(this.root.inert)return
   const t=this.trail
+  if(this.keeper.swimming){
+   if(this.primary)this.act(this.primary)
+   return
+  }
   this.ray.setFromCamera(new T.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),this.art.camera)
   if(this.fish.playing){
    const s=this.fish.state
    if(s==='cast'||s==='missed'){this.fish.aim(x,y);this.draw()}
    if(s==='bite')this.act('lift')
-   if(s==='caught')this.act('release')
+   if(s==='caught')this.act(this.keeper.canOffer&&this.ray.ray.intersectsSphere(new T.Sphere(basinSpot,.665))?'offer':'release')
    return
   }
+  const special=this.keeper.tap(this.ray.ray)
+  if(special){this.act(special);return}
+  if(this.keeper.active)return
   if(t.seated){this.act('rise');return}
   if(t.place==='rim'&&this.ray.ray.direction.z>.661){this.act('back');return}
   if(t.place==='spring'&&this.ray.ray.intersectsSphere(new T.Sphere(bath,2.62))){this.act('sit');return}
@@ -301,8 +355,10 @@ export class Visitor{
   const d=this.horizontal+k('KeyD')-k('KeyA')
   const a=k('ArrowRight')-k('ArrowLeft'),tilt=k('KeyQ')-k('KeyE')
   if(d||f||a||tilt)this.pending=''
-  if(tilt)this.trail.look(0,tilt*dt*1.055)
-  this.trail.walk(dt,d,f,a,!!(k('ShiftLeft')||k('ShiftRight')))
+  if(!this.keeper.active){
+   if(tilt)this.trail.look(0,tilt*dt*1.055)
+   this.trail.walk(dt,d,f,a,!!(k('ShiftLeft')||k('ShiftRight')))
+  }
   if(this.visit.signal.aborted)return
   if(this.pending&&!this.trail.walking&&!this.trail.atRest){
    const next=this.pending;this.pending=''
@@ -310,7 +366,10 @@ export class Visitor{
   }
   this.art.camera.updateMatrixWorld()
   this.fish.frame(dt)
-  if(this.trail.seated&&!this.visit.host.still&&this.visit.host.sound()){
+  this.keeper.frame(dt,d,f,a,this.depth?.direction??(Math.sign(this.depthPress)||tilt))
+  this.depthPress=Math.sign(this.depthPress)*Math.max(0,abs(this.depthPress)-dt)
+  this.art.camera.updateMatrixWorld()
+  if(this.trail.seated&&!this.keeper.active&&!this.visit.host.still&&this.visit.host.sound()){
    const t=Math.floor(this.art.uniforms.seconds.value*.59+.24)
    if(t!==this.water){
     const audio=this.visit.host.audio()
@@ -323,6 +382,7 @@ export class Visitor{
   this.line.frame(dt)
  }
  dispose(){
+  this.keeper.dispose()
   this.reset()
   if(this.locked)document.exitPointerLock()
  }

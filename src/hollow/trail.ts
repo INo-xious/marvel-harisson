@@ -2,7 +2,7 @@ import {clamp,smooth} from '../geo'
 import {P} from '../world/mesh'
 import {tap} from '../rooms/fittings'
 import {at,bath,bite,confine,footing,shore,spring,start,soak} from './path'
-import type {Vector3} from 'three'
+import type {PerspectiveCamera,Vector3} from 'three'
 import type {Living} from '../living/village'
 import type {CavernPaint} from './pigment'
 
@@ -39,6 +39,7 @@ export class Trail{
  get walking(){return this.guide!==undefined}
  get returning(){return this.guide===0}
  get place(){return this.s<start+1.34?'rim':abs(this.s-shore)<2.42?'lake':this.s>spring-2.11?'spring':this.s<shore?'path':'pass'}
+ get soaking(){return this.seated&&this.resting===1}
  get atRest(){return this.seated||this.resting>0}
  constructor(private art:CavernPaint,private host:Living,private leave:()=>void){
   this.still=host.still
@@ -53,6 +54,13 @@ export class Trail{
   eye.position.y+=.31*Math.sin(Math.PI*dip)
   if(this.art.uniforms)this.art.uniforms.bather.value.z=smooth(.37,.864,dip)
   eye.rotation.set(this.pitch,-this.yaw,0,'YXZ')
+ }
+ resume(camera:PerspectiveCamera){
+  this.halt()
+  const dir=camera.getWorldDirection(P())
+  this.yaw=atan2(dir.x,-dir.z)
+  this.pitch=atan2(dir.y,hypot(dir.x,dir.z))
+  this.updateCamera()
  }
  follow(to:number){
   this.halt()

@@ -20,7 +20,7 @@ const depth=/* glsl */`
  varying vec4 rp;
  varying vec3 p;
  uniform float seconds,hot,ring;
- uniform vec3 hook,origin,bather,wake,ripple;
+ uniform vec3 hook,origin,bather,wake,ripple,threshold;
  uniform sampler2D lakeView,fiber;
  float ringlet(vec2 q,float time){
   float t=fract(time);
@@ -85,7 +85,12 @@ const depth=/* glsl */`
    color*=1.-penumbra;
   }
   float window=1.-smoothstep(1.96,4.63,length(p.xz-vec2(-7.193,2.004)));
-  gl_FragColor=vec4(color,.782+.18*fresnel-.04*hot-.133*window);
+  float crossing=threshold.z*(1.-hot);
+  float halo=length(x-threshold.xy+.051*b);
+  float aperture=(1.-smoothstep(.415,.669,halo))*crossing;
+  float arc=exp(-abs(halo-.531*crossing)*36.);
+  color+=crossing*(arc*vec3(.216,.91,1.37)+exp(-8.*halo*halo)*vec3(.231,.412,.526));
+  gl_FragColor=vec4(color,(.782+.18*fresnel-.04*hot-.133*window)*(1.-.873*aperture));
  }`
 
 export class Lake{

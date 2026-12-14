@@ -29,6 +29,17 @@ void main(){
  gl_FragColor=vec4(c,shine);
 }`
 
+export function glassfin(art:CavernPaint,group:T.Group){
+ const f=new Swimmer(3,{art:art.w.art,own:m=>m,group})
+ const mat=f.mesh.material as T.ShaderMaterial
+ mat.fragmentShader=fragment
+ mat.uniforms.mirror=art.uniforms.mirror
+ mat.uniforms.shine={value:1}
+ f.mesh.name='Glassfin'
+ f.mesh.visible=false
+ return f
+}
+
 function tackle(art:CavernPaint){
  const pole=new Brush(),float=new Brush(),root=new T.Group()
  const tip=P(-.153,.831,-1.15),a=P(.096,.01,-.107)
@@ -76,6 +87,7 @@ export class Glassfin{
  private active=0
  private entry=P()
  private angle=new T.Quaternion()
+ private offering?:T.Vector3
  private still=false
  state:Fishing='idle'
  get playing(){return this.state!=='idle'}
@@ -84,16 +96,7 @@ export class Glassfin{
   const group=new T.Group()
   group.name='Glassfin shoal'
   art.scene.add(group)
-  for(let i=0;i<5;i++){
-   const f=new Swimmer(3,{art:art.w.art,own:m=>m,group})
-   const mat=f.mesh.material as T.ShaderMaterial
-   mat.fragmentShader=fragment
-   mat.uniforms.mirror=art.uniforms.mirror
-   mat.uniforms.shine={value:0}
-   f.mesh.name='Glassfin'
-   f.mesh.visible=false
-   this.shoal.push(f)
-  }
+  for(let i=0;i<5;i++)this.shoal.push(glassfin(art,group))
   this.tackle=tackle(art)
  }
  private go(state:Fishing){
@@ -111,6 +114,7 @@ export class Glassfin{
   if(this.playing)return
   this.trail.halt()
   this.trail.focus(bite.clone().add(P(.14,.096,0)),1.412)
+  this.offering=undefined
   this.go('calling')
   this.still=this.host.still
   this.game.reset()
@@ -174,8 +178,10 @@ export class Glassfin{
   if(!this.game.reeling)this.host.io.cue('reel')
   this.game.reel()
  }
- release(){
+ release(offer?:T.Vector3){
   if(this.state!=='caught')return
+  this.offering=offer
+  if(offer)this.trail.focus(offer,1.67)
   this.go('release')
   this.entry.copy(this.shoal[this.active].mesh.position)
   this.angle.copy(this.shoal[this.active].mesh.quaternion)
@@ -277,8 +283,9 @@ export class Glassfin{
     if(hooked){
      const q=cam.quaternion.clone().multiply(new T.Quaternion().setFromAxisAngle(P(0,0,1),.246+.036*sin(t*2)))
      if(s==='release'){
-      m.position.copy(this.entry).lerp(this.float,release)
-      m.position.y+=.194*sin(release*PI)-.37*release
+      m.position.copy(this.entry).lerp(this.offering??this.float,release)
+      m.position.y+=.194*sin(release*PI)+(this.offering?.032:-.37)*release
+      if(this.offering)m.scale.setScalar(size+(.424-size)*release)
       m.quaternion.copy(this.angle).slerp(new T.Quaternion().setFromEuler(new T.Euler(0,.31,-.53,'YXZ')),release)
      }else{
       m.position.copy(this.entry).lerp(this.pet,landing)

@@ -9,7 +9,8 @@ import { NurseryPanel, type Option } from './panel'
 import { read, rows, save, sites, species, vase, view, type Plant, type Row, type Site } from './sites'
 import { marker, water } from './watering'
 
-const plurals:Record<Plant,string>={cosmos:'cosmos',marigold:'marigolds',moonflower:'moonflowers'}
+const plurals:Record<Plant,string>={cosmos:'cosmos',marigold:'marigolds',moonflower:'moonflowers',crystal:'crystal lilies'}
+const kind=(name:Plant)=>name==='crystal'?'Crystal lily':capital(name)
 const capital=(text:string)=>text[0].toUpperCase()+text.slice(1)
 const remove=(mesh?:Mesh)=>{mesh?.removeFromParent();mesh?.geometry.dispose()}
 
@@ -50,6 +51,8 @@ export function nursery(host:HouseHost,library:Group,ticks:Tick[]){
     return first('pot',empty<0?state.pot.findIndex(p=>p?.ready):empty)
   }
 
+  const hasCutting=()=>host.has('crystal-cutting')&&!state.pot.some(p=>p?.plant==='crystal')
+  const windowsill=()=>hasCutting()&&state.pot.includes(null)
   function tend(start:Site,moon=false,vaseView=false){
     updateLight()
     let site=start
@@ -68,7 +71,7 @@ export function nursery(host:HouseHost,library:Group,ticks:Tick[]){
       show()
     }
     function change(row:Row){
-      if(row==='pot'&&state.cutting)choose(emptyPot())
+      if(row==='pot'&&(state.cutting||windowsill()))choose(emptyPot())
       else if(row==='tray')choose(dryTray())
       else choose(first(row,row==='pot'||row==='citrus'?2:0))
     }
@@ -118,6 +121,7 @@ export function nursery(host:HouseHost,library:Group,ticks:Tick[]){
         }
         wet=patch.ready
         patch.ready=true
+        if(patch.plant==='crystal'&&!wet)host.collect('crystal-bloom','Crystal lily','A lily from the flooded garden opened in the greenhouse. The facets catch the light even after dusk.')
       }else{
         wet=state[row][slot]
         state[row][slot]=true
@@ -189,15 +193,24 @@ export function nursery(host:HouseHost,library:Group,ticks:Tick[]){
           })
         }else if(!pot){
           detail='A pot of fresh soil.'
+          if(hasCutting()){
+            detail='The lily cutting is still damp from Mooncap Hollow.'
+            add('root-lily','Plant the crystal lily',()=>{
+              if(!hasCutting())return
+              state.pot[slot]={plant:'crystal',ready:false,count:1}
+              note=''
+              animate('plant')
+            })
+          }
           if(state.flowers.length)add('view-vase','See the vase',()=>{vaseView=true;show()})
           add('get-seedling','Find a seedling',()=>{
             choose(first('tray',state.tray.findIndex(v=>v?.ready)))
           })
         }else if(!pot.ready){
-          detail=capital(pot.plant)+' seedling'
+          detail=pot.plant==='crystal'?'The cutting needs water.':kind(pot.plant)+' seedling'
           add('water','Water the roots',waterHere)
         }else{
-          detail=pot.plant==='moonflower'&&!host.night?'Moonflower buds open at dusk.':capital(pot.plant)+' in bloom'
+          detail=pot.plant==='moonflower'&&!host.night?'Moonflower buds open at dusk.':kind(pot.plant)+' in bloom'
           add('cut','Cut for the vase',()=>{
             state.flowers=[...state.flowers,pot.plant].slice(-5)
             state.pot[slot]=null
@@ -241,7 +254,13 @@ export function nursery(host:HouseHost,library:Group,ticks:Tick[]){
   }
   host.prop({id:'nursery',floor:'library',label:'Indoor nursery',
     center:[2.935,.836,-4.382],pin:[2.791,1.242,-4.184],size:[2.42,.09,.91],reach:5.72,
-    act:()=>tend(state.cutting?emptyPot():dryTray())})
+    act:()=>tend(state.cutting||windowsill()?emptyPot():dryTray())})
+  host.prop({id:'nursery-lily',floor:'library',label:'Crystal lily cutting',pin:false,
+    center:[2.596,1.27,-1.059],size:[.032,.041,.031],surface:()=>Infinity,
+    enabled:()=>host.has('crystal-cutting'),act:()=>{
+      const slot=state.pot.findIndex(p=>p?.plant==='crystal')
+      tend(slot<0?emptyPot():first('pot',slot))
+    }})
   host.prop({id:'nursery-can',floor:'library',label:'Use the watering can',
     center:[3.929,1.099,-4.227],size:[.694,.51,.434],pin:false,act:()=>tend(dryTray())})
   host.prop({id:'nursery-vase',floor:'library',label:'View the cut flower vase',

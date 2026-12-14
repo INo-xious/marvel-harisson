@@ -2,7 +2,7 @@ import { clamp, type Vec } from '../../geo'
 import type { Pose } from '../../living/contracts'
 
 export const species = ['marigold','cosmos','moonflower'] as const
-export type Plant = typeof species[number]
+export type Plant = typeof species[number] | 'crystal'
 export type Row = 'tray'|'pot'|'basket'|'citrus'
 export type Site = {
   row:Row
@@ -97,7 +97,7 @@ export function read():Planting {
       for(const {slot} of rows[row]){
         const v=value[row][slot]
         if(v===null)state[row][slot]=null
-        else if(v&&species.includes(v.plant)&&typeof v.ready==='boolean'&&Number.isInteger(v.count)
+        else if(v&&(species.includes(v.plant)||row==='pot'&&v.plant==='crystal')&&typeof v.ready==='boolean'&&Number.isInteger(v.count)
           &&v.count>=1&&v.count<=(row==='tray'?6:1)) state[row][slot]=patch(v.plant,v.count,v.ready)
       }
     }
@@ -105,7 +105,7 @@ export function read():Planting {
       if(Array.isArray(value[row]))state[row]=rows[row].map(({slot})=>value[row][slot]===true)
     }
     if(species.includes(value.cutting))state.cutting=value.cutting
-    if(Array.isArray(value.flowers))state.flowers=value.flowers.filter((p:Plant)=>species.includes(p)).slice(-5)
+    if(Array.isArray(value.flowers))state.flowers=value.flowers.filter((p:Plant)=>p==='crystal'||species.includes(p)).slice(-5)
   } catch { /* Private visits use the same in-memory nursery. */ }
   return state
 }

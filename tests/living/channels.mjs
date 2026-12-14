@@ -1,0 +1,155 @@
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import {createServer} from 'vite'
+
+const server=await createServer({configFile:false,logLevel:'error',cacheDir:'.cache/check/channel-vite',
+ optimizeDeps:{noDiscovery:true},server:{middlewareMode:true,watch:null,hmr:false},appType:'custom'})
+const load=name=>server.ssrLoadModule('/src/hollow/'+name+'.ts')
+const [{confineSwimmer,course,pillars,lilies,lost,nursery,hatch,range,floor},{Keeper},{Causeway,path,landing,stoneTime},{Trail},{shore},{Garden}]=
+ await Promise.all(['channels','keeper','causeway','trail','path','garden'].map(load))
+await server.close()
+
+const diagnose=process.argv.includes('--diagnose')
+const vec=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
+const close=(a,b,eps=1e-4)=>assert(a.distanceTo(b)<eps,JSON.stringify([a,b]))
+const point=(x,y,z)=>({value:vec(x,y,z)})
+const material=new T.MeshBasicMaterial()
+const mock=()=>{
+ const uniforms={mirror:{value:0},seconds:{value:0},fiber:{value:null},ring:{value:-42},
+  threshold:point(),bather:point(),hook:point(0,0,-1),wake:point(),ripple:point(0,0,-1)}
+ return {uniforms,scene:new T.Scene(),camera:new T.PerspectiveCamera(63,1.64,.04,140),shale:material,prism:material,
+   cap:material,light:material,w:{art:{uniforms:{night:{value:1}}}},wave(){},simple:true}
+}
+const fake=()=>({still:false,sound:()=>false,has:()=>false,collect(){},io:{cue(){}}})
+const targets=[hatch,...lilies,lost,nursery]
+let checks=0,detours=0
+const clearance=(point)=>Math.min(...pillars.map(([x,z,r])=>Math.hypot(x-point.x,z-point.z)-r))
+for(let i=0;i<634;i++){
+ const p=confineSwimmer(vec(12*Math.sin(6.147*i),5+8*Math.sin(i*1.397),-10+17*Math.sin(2.083*i)))
+ const target=targets[i%targets.length]
+ const route=course(p,target)
+ assert(route.length,'No route from '+p.toArray()+' to '+target.toArray())
+ if(route.length>1)detours++
+ let from=p.clone()
+ for(const to of route){
+  const n=Math.ceil(from.distanceTo(to)*11)
+  for(let j=0;j<=n;j++){
+   const q=from.clone().lerp(to,j/Math.max(1,n))
+   assert(clearance(q)>.491,'Guidance crosses a root')
+   checks++
+  }
+  from=to
+ }
+ close(from,target)
+}
+console.log('Swim routes',checks,'points,',detours,'detours')
+const rocks=new Causeway(mock(),fake())
+assert(!rocks.group.visible)
+rocks.rise(stoneTime)
+for(let i=0;i<=landing;i++){
+ const pos=rocks.stride(i)
+ close(pos,path[i])
+ if(i>=2&&i<landing)close(pos,rocks.group.children[i-2].position)
+}
+const host=fake(),art=mock()
+const t=new Trail(art,host,()=>{})
+const fish={playing:false,state:'caught',release(){this.state='idle'}}
+const root={querySelector(){return {style:{}}}}
+const guide=new Keeper(art,host,t,fish,root)
+assert(!guide.active&&guide.canOffer)
+guide.act('offer')
+assert(!guide.canOffer)
+t.follow(shore)
+host.still=true
+t.walk(.03,0,0,0,false)
+assert(t.aligned(shore))
+guide.save(2);guide.wake();guide.tide=1
+host.still=false
+const previous=art.camera.quaternion.clone(),eye=art.camera.position.clone()
+const stats={},dt=1/60
+function run(action,next,wait=1,forward=0){
+ guide.act(action)
+ let top=0,speed=0,peak=0
+ let f=0
+ for(;f<1951;f++){
+  guide.frame(dt,0,forward,0,0)
+  const angle=art.camera.quaternion.angleTo(previous)/dt
+  const dist=art.camera.position.distanceTo(eye)/dt
+  assert(Number.isFinite(angle+dist))
+  if(angle>top){top=angle;peak=f}
+  speed=Math.max(dist,speed)
+  previous.copy(art.camera.quaternion)
+  eye.copy(art.camera.position)
+  if(guide.state===next&&f>=wait)break
+ }
+ assert(f<1951,action+' never reached '+next)
+ assert(top<=1.562,action+' turned too quickly at '+peak)
+ assert(speed<=4.1,action+' moved too fast')
+ stats[action+'-'+next+'-'+forward]={top:Number(top.toFixed(3)),speed:Number(speed.toFixed(3)),peak,f}
+}
+run('meet','greet',126)
+run('touch','steps',493)
+assert.equal(guide.current,3)
+run('cross','pool')
+run('back','bank')
+assert(t.aligned(shore))
+run('cross','pool',1,1)
+run('back','bank')
+console.log('Stepping stone camera',stats)
+globalThis.innerWidth=1280
+globalThis.innerHeight=800
+const garden=new Garden(art,host,false)
+const clips={},rates={}
+for(const item of garden.scene.children)if(item.isMesh)item.updateMatrixWorld()
+const sampler=new T.Raycaster()
+sampler.params.Points.threshold=.011
+let cases=0,blocked=0
+function track(step,t){
+ const {pos,cam}=garden
+ assert(clearance(pos)>=.531)
+ assert(pos.y>=floor(pos.x,pos.z)+.972&&pos.y<=6.01)
+ assert(pos.x>=range.left&&pos.x<=range.right&&pos.z>=range.far&&pos.z<=range.near)
+ if(!diagnose||t%5)return
+ sampler.set(cam.position,pos.clone().sub(cam.position).normalize())
+ const objects=garden.scene.children.filter(k=>k.isMesh&&k!==garden.player.mesh&&k.material.defines&&!k.material.defines.LILY)
+ sampler.far=pos.distanceTo(cam.position)-.38
+ const found=sampler.intersectObjects(objects,false)[0]
+ if(found){
+  blocked++
+  const name=step+' '+found.object.name
+  if(!clips[name])clips[name]={t,d:Number(found.distance.toFixed(2)),camera:cam.position.toArray().map(k=>Number(k.toFixed(2)))}
+ }
+ cases++
+}
+for(const step of [1/60,.04,.067]){
+ host.still=false;garden.reunited=false;garden.light=0;garden.start();garden.arrive(1)
+ const course=(key,index,done)=>{
+  garden.act(key)
+  const old=garden.cam.quaternion.clone()
+  let top=0,f=0
+  for(;f<1234;f++){
+   garden.frame(step,0,0,0,0)
+   const angle=garden.cam.quaternion.angleTo(old)/step
+   top=Math.max(top,angle)
+   old.copy(garden.cam.quaternion)
+   track(index,f)
+   if(done())break
+  }
+  assert(f<1234,JSON.stringify([key,index,step,garden.pos,garden.guided,garden.buddy,garden.light]))
+  assert(top<1.565,'Excess speed around flooded roots '+index)
+  rates[index]=Number(Math.max(rates[index]||0,top).toFixed(2))
+ }
+ for(let i=0;i<3;i++)course('lead',i,()=>garden.light===i+1)
+ course('lead',3,()=>garden.ready)
+ garden.act('sing');assert(garden.coaxed)
+ course('lead',4,()=>garden.reunited)
+ course('surface',5,()=>garden.ashore)
+ assert(garden.reunited);close(garden.pos,hatch)
+}
+console.log('Peak swimmer camera rates',rates)
+if(diagnose){
+ console.log('Lines of sight before clipping',blocked,cases,clips)
+ assert(!Object.keys(clips).some(v=>v.includes('Under the roots')))
+}
+garden.dispose()
+assert.equal(garden.scene.children.length,0)

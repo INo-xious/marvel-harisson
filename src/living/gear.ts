@@ -148,6 +148,11 @@ export class Gear {
     },'glass')
    }
    if(id==='river-post')afford('Find Riverside Walk',()=>host.io.guide('river'),'guide')
+   if(id==='crystal-cutting'){
+    if(this.t.room==='library'&&!this.t.upper&&!this.t.rest)
+     afford('Window pots',()=>{host.close();host.act('nursery-lily')},'greenhouse')
+    else afford('Find the Garden Library',()=>host.io.guide('library'),'guide')
+   }
    if(id==='rain-chime'){
     if(host.sluice.listening&&host.sluice.sealed)afford('Ring by the roots',()=>{
      host.close();host.act('rain-answer')

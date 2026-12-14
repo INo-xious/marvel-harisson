@@ -166,6 +166,46 @@ function bluebell(b:Brush){
  b.rock(gold,0,-.254,0,.064)
  star(b,0,.047,.225,.082,ivory)
 }
+function crystalLily(b:Brush,open:boolean){
+ const root=P(0,.037,0)
+ const axis=P(0,open?.363:.913,open?.925:.399).normalize()
+ const across=P(0,axis.z,-axis.y)
+ if(!open){
+  // Short roots in a blue, fluted vial, tied with a turn of fine wire.
+  b.limb('#207892',[-.41,-.372,-.165,-.124,-.06].map(h=>P(0,h,0)),[.049,.127,.148,.091,.087],12,.053,.071,.135)
+  b.pole(ink,0,-.073,0,.083,.012,12)
+  for(const [h,w] of [[-.388,.094],[-.167,.149],[-.069,.093]])b.ring(brass,0,h,0,w,[PI/2,0,0],12)
+  b.limb(green,[P(.01,-.076,-.011),P(-.011,-.009,-.031),root],[.023,.03,.024],7)
+  star(b,0,-.245,.148,.056,gold)
+ }else{
+  b.ring(gold,0,.021,-.036,.264)
+  b.ring(gold,0,.323,-.051,.051)
+  b.pole('#245d7d',0,.021,-.042,.243,.036,16,[PI/2,0,0])
+ }
+ for(let k=0;k<3;k++)for(let i=0;i<10-k*2;i++){
+  const a=TAU*i/(10-k*2)+k*.397
+  const direction=across.clone().multiplyScalar(cos(a)).add(P(sin(a),0,0))
+  const tangent=direction.clone().cross(axis)
+  const forward=.126+.063*k
+  const reach=open?.36-.081*k:k===0?.316:.119-.038*k
+  const base=rgb(k===0?'#1c676f':'#2c638e')
+  const tip=rgb(k===0&&!open?'#89d18f':k===2?'#fff6a9':'#82f7f0',1.33)
+  const pt=(x:number,w:number,y:number)=>root.clone().addScaledVector(direction,reach*x)
+   .addScaledVector(axis,forward*y).addScaledVector(tangent,w*reach)
+  const ridge=pt(.58,0,.416),end=pt(1,0,1)
+  for(const s of [-1,1]){
+   const edge=pt(.556,.189*s,.556)
+   b.face(root,ridge,edge,null,base,rgb(tip,s===1?.446:.673))
+   b.face(edge,ridge,end,null,rgb(tip,s===1?.497:.733),tip)
+  }
+ }
+ for(let k=0;k<7;k++){
+  const bulb=root.clone().addScaledVector(axis,open?.217:.238).addScaledVector(across,.071*cos(k*2.4))
+  bulb.x+=.071*sin(k*2.4)
+  b.bar(brass,root,bulb,.009,.009,6)
+  b.rock(gold,bulb.x,bulb.y,bulb.z,.024)
+ }
+}
 export function keepsake(id:string,material:T.Material,mint=false){
  const b=new Brush(),g=new T.Group()
  g.name='Pocket • '+id
@@ -173,6 +213,7 @@ export function keepsake(id:string,material:T.Material,mint=false){
   case 'lantern':lantern(b,mint);break
   case 'creel':creel(b);break
   case 'moon-seeds':drawSeedEnvelope(b,2);break
+  case 'crystal-cutting':case 'crystal-bloom':crystalLily(b,id==='crystal-bloom');break
   case 'glassfin-scale':{
    const n=22
    const point=(i:number,r:number,side:number)=>{
