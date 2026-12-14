@@ -61,7 +61,7 @@ function pathway(s: Progress, animated: boolean, chosen?: Seed) {
   const gifts = s.fed === 1 ? 'One fish shared.' : s.fed ? s.fed + ' fish shared.' : ''
   const wheel = s.mill
     ? 'The wheel carries water to the garden. Even the far pot gets a drink.'
-    : 'The mill channel is dry. Turn the brass pipes to carry water from left to right.'
+    : 'Go inside the watermill. Turn the brass pipes to carry water from left to right.'
   const ripe = s.plots.some((p) => p?.stage === 3)
   const growing = s.plots.filter(Boolean).length
   const flower = ripe

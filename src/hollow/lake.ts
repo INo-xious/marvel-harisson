@@ -126,12 +126,16 @@ export class Lake{
   const renderer=w.render
   const width=w.level==='low'?288:w.level==='high'?544:432
   const h=Math.round(width/Math.max(.641,Math.min(1.93,eye.aspect)))
-  const changed=width!==this.image.width||h!==this.image.height
+  // The lake and the raised bath share a reflection target. A cut
+  // between them must bind the new surface on the very same frame,
+  // including when the visitor skips the keeper's first appearance.
+  const hot=eye.position.x< -17.31
+  const changed=width!==this.image.width||h!==this.image.height||
+   this.surfaceGroup.children[1].visible!==hot
   if(!changed&&!force&&this.frame++%(w.level==='low'?3:2))return
   this.image.setSize(width,h)
   const cam=this.camera.copy(eye)
   const dir=eye.getWorldDirection(this.look)
-  const hot=eye.position.x< -17.31
   this.surfaceGroup.children[0].visible=!hot
   this.surfaceGroup.children[1].visible=hot
   cam.position.y=(hot?bath.y*2:0)-eye.position.y

@@ -6,6 +6,7 @@ import {glyph} from '../ui/glyphs'
 import type {Living} from './village'
 import {pack,keepsake,lampHandle} from './keepsakes'
 import type {Token} from './pocket'
+import {pitches,readSong} from '../play/bell-song'
 import './gear.css'
 
 const {PI,sin,cos,min,max,abs}=Math
@@ -123,7 +124,9 @@ export class Gear {
    button.textContent=label;button.dataset.gear=key;button.onclick=fn
    options.appendChild(button)
   }
+  let boxTimer=0
   const show=(item:Token)=>{
+   clearTimeout(boxTimer)
    const {id,label,detail}=item
    this.selected=id
    this.active?.removeFromParent()
@@ -179,6 +182,19 @@ export class Gear {
     else afford('Find the library',()=>host.io.guide('library'),'guide')
    }
    if(id==='blue-bell')afford('Ring the bell',()=>{host.sound(true);host.io.cue('chime',4)},'ring')
+   if(id==='mill-song')afford('Play my tune',()=>{
+    host.sound(true)
+    clearTimeout(boxTimer)
+    const tune=readSong()
+    let step=0
+    const play=()=>{
+     if(document.hidden)return
+     const note=tune[step++]
+     if(note)host.io.cue('star',pitches[note])
+     if(step<tune.length)boxTimer=window.setTimeout(play,418)
+    }
+    boxTimer=window.setTimeout(play,164)
+   },'melody')
    if(id==='piano-page'||id==='lark')afford('Hear the tune',()=>{
     host.sound(true)
     const audio=host.audio()
@@ -241,6 +257,7 @@ export class Gear {
   chosen?.scrollIntoView({block:'nearest',inline:'nearest'})
   this.anchor.addEventListener('wheel',e=>{if(!e.ctrlKey&&abs(e.deltaY)>1){e.preventDefault();spin(.008*e.deltaY)}},{passive:false})
   return ()=>{
+   clearTimeout(boxTimer)
    root.onkeydown=null
    this.anchor=undefined
    this.active?.removeFromParent()

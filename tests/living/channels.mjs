@@ -5,8 +5,8 @@ import {createServer} from 'vite'
 const server=await createServer({configFile:false,logLevel:'error',cacheDir:'.cache/check/channel-vite',
  optimizeDeps:{noDiscovery:true},server:{middlewareMode:true,watch:null,hmr:false},appType:'custom'})
 const load=name=>server.ssrLoadModule('/src/hollow/'+name+'.ts')
-const [{confineSwimmer,course,pillars,lilies,lost,nursery,hatch,range,floor},{Keeper},{Causeway,path,landing,stoneTime},{Trail},{shore},{Garden}]=
- await Promise.all(['channels','keeper','causeway','trail','path','garden'].map(load))
+const [{confineSwimmer,course,pillars,lilies,lost,nursery,hatch,range,floor},{Keeper},{Causeway,path,landing,stoneTime},{Trail},{shore},{Garden},{Lake}]=
+ await Promise.all(['channels','keeper','causeway','trail','path','garden','lake'].map(load))
 await server.close()
 
 const diagnose=process.argv.includes('--diagnose')
@@ -19,6 +19,22 @@ const mock=()=>{
   threshold:point(),bather:point(),hook:point(0,0,-1),wake:point(),ripple:point(0,0,-1)}
  return {uniforms,scene:new T.Scene(),camera:new T.PerspectiveCamera(63,1.64,.04,140),shale:material,prism:material,
    cap:material,light:material,w:{art:{uniforms:{night:{value:1}}}},wave(){},simple:true}
+}
+// A cut can arrive on any of the three low-detail reflection ticks.
+for(const level of ['low','high']){
+ const art=mock()
+ Object.assign(art.w,{level,finish:{a:{texture:{type:T.UnsignedByteType}}},
+  render:{getRenderTarget(){return null},setRenderTarget(){},render(){}}})
+ const lake=new Lake(art)
+ const spring=art.scene.getObjectByName('Mineral spring')
+ const large=art.scene.getObjectByName('Spore reflections')
+ for(const x of [-22,-22,0,-22,0,0,0,-22,0,-22,-22,-22,0]){
+  art.camera.position.x=x
+  lake.reflect()
+  assert.equal(spring.visible,x<0)
+  assert.equal(large.visible,x===0)
+ }
+ lake.dispose()
 }
 const fake=()=>({still:false,sound:()=>false,has:()=>false,collect(){},io:{cue(){}}})
 const targets=[hatch,...lilies,lost,nursery]

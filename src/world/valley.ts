@@ -65,7 +65,7 @@ export class Valley{
  flowers=0;stars=0;repaired=false;restored=false
  camera=new T.PerspectiveCamera(59,1,.045,260)
  private forward=P()
- views=new PlayViews(this.scene,this.camera,this.art)
+ views=new PlayViews(this.scene,this.camera,this.art,this.mill)
  trees=locateTrees()
  structures=new Structures(this.art,()=>this.dirty=true,()=>this.room)
  sail=new BrookSail(this.art)
@@ -167,6 +167,8 @@ export class Valley{
   const ripple=this.views.active?.moonlight?.frame(realTime,this.finish)
   const indoors=this.indoors&&!ripple
   if(ripple)lens=ripple.lens
+  const roots=this.views.active?.unseal?.frame(realTime,this.finish,lens.day)
+  if(roots)lens=roots
   const {day,mist}=lens
   this.time+=dt
   this.weather.frame(realTime,still)

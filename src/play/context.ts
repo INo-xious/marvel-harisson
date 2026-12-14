@@ -1,6 +1,6 @@
 import type { createRecords, Progress, Seed } from './model'
 
-export type Activity = 'fish' | 'cat' | 'journal' | 'garden' | 'mill' | 'sky' | 'shrine' | 'tea' | 'tree' | 'arm' | 'paint'
+export type Activity = 'fish' | 'cat' | 'journal' | 'garden' | 'mill' | 'wheel' | 'sky' | 'shrine' | 'tea' | 'tree' | 'arm' | 'paint'
 export type Destination = 'bridge' | 'lake' | 'library' | 'mill' | 'observatory' | 'tea' | 'shrine' | 'tree'
 export type Cue =
   | 'click'
@@ -40,6 +40,7 @@ export interface PlayOptions {
   carryingSeeds?: () => boolean
   takeSeeds?: () => void
   views?: () => import('./views').PlayViews | undefined
+  audioOn?: (on?:boolean)=>boolean
   workbench?: (ctx:PlayContext)=>Session
   collect?: (id:string,label:string,detail:string)=>void
   garden?: () => import('../world/garden').Garden | undefined

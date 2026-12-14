@@ -8,7 +8,6 @@ import { garden } from './garden'
 import { mill } from './mill'
 import { sky } from './sky'
 import { tea } from './tea'
-import { shrine } from './shrine'
 import { tree } from './tree'
 import { paint } from './paint'
 
@@ -179,6 +178,9 @@ export function createPlay(host: PlayOptions) {
       case 'mill':
         session = mill(ctx)
         break
+      case 'wheel':
+        session = ctx.views?.()?.wheel(ctx) ?? {}
+        break
       case 'arm':
         session = ctx.workbench?.(ctx) ?? {}
         break
@@ -192,7 +194,7 @@ export function createPlay(host: PlayOptions) {
         session = tea(ctx)
         break
       case 'shrine':
-        session = shrine(ctx)
+        session = ctx.views?.()?.visitShrine(ctx) ?? {}
         break
       case 'tree':
         session = tree(ctx)

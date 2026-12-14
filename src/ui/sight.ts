@@ -52,7 +52,7 @@ export class Sight {
     return box('garden',[x,.61,z],[1.05,1.36,.87])
    }),
    post:[box('read-contact',[-1.38,1,.59],[1.04,2,.91])],
-   mill:[box('mill',plans.mill.pivots!.Wheel,[3.64,3.58,1.14])],
+   mill:[box('wheel',plans.mill.pivots!.Wheel,[3.64,3.58,1.14])],
    tea:[box('tea',plans.tea.anchors!.Tea,[2.1,1.2,1.5])],
    shrine:[box('shrine',[0,1.63,-.66],[2.71,2.95,2.32])],
    tree:[box('door-tree',plans.tree.anchors!.Seal,[1.45,1.08,.62])]

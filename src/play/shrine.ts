@@ -1,3 +1,4 @@
+import { Unseal } from './unseal'
 import { hands } from './hud'
 import { find, focus, type Destination, type PlayContext, type Session } from './context'
 
@@ -31,12 +32,33 @@ export function shrine(ctx: PlayContext): Session {
   path.onclick = () => {
     if (!ctx.paused()) ctx.go(destination)
   }
-  actions.append(path)
+  const again = document.createElement('button')
+  const skip = document.createElement('button')
+  again.type = skip.type = 'button'
+  again.dataset.watchTree = skip.dataset.skipTree = ''
+  again.textContent = 'Watch the tree'
+  skip.textContent = 'Skip'
+  actions.append(path, again, skip)
+  const shot = altar.view.unseal = new Unseal(altar.view, altar.visitor.root, show)
+  function watch() {
+    if (ctx.paused() || !records.state.shrine || !shot.begin()) return
+    path.hidden = again.hidden = true
+    skip.hidden = false
+    skip.textContent = ctx.reduced() ? 'Back to the shrine' : 'Skip'
+    line.textContent = 'The seal on the ancient tree is opening.'
+    line.classList.add('wbp-silent')
+    focus(skip)
+  }
+  again.onclick = watch
+  skip.onclick = () => { if (!ctx.paused()) shot.stop() }
   function show() {
     const s = records.state
     const open = s.mill && s.flowers > 0 && !s.shrine
     stage.dataset.offering = String(s.signs)
     path.hidden = open
+    skip.hidden = true
+    again.hidden = !s.shrine || !shot.available
+    line.classList.remove('wbp-silent')
     for (const [i, b] of buttons.entries()) {
       b.hidden = !open
       b.disabled = i < s.signs
@@ -48,7 +70,7 @@ export function shrine(ctx: PlayContext): Session {
       destination = 'tree'
       path.textContent = 'Find the tree'
     } else if (!s.mill) {
-      line.textContent = 'The basin is dry. The old mill used to fill it.'
+      line.textContent = 'The basin is dry. Mend the pipes inside the watermill.'
       destination = 'mill'
       path.textContent = 'Visit the mill'
     } else if (!s.flowers) {
@@ -72,7 +94,14 @@ export function shrine(ctx: PlayContext): Session {
     altar?.update(n)
     ctx.sound(i === 0 ? 'splash' : i === 1 ? 'pluck' : 'success', i + 2)
     show()
+    if (n.shrine && !s.shrine && !ctx.reduced()) watch()
   }
   show()
-  return {}
+  return {
+    escape() {
+      if (!shot.playing) return false
+      shot.stop()
+      return true
+    },
+  }
 }

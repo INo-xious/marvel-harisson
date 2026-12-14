@@ -13,6 +13,14 @@ export class Millworks{
  private running=false
  private elapsed=0
  private angle=0
+ private clutch=false
+ get turn(){return this.angle}
+ engage(){this.clutch=true}
+ crank(angle:number){
+  this.angle=angle
+  if(this.wheel)this.wheel.rotation.z=angle
+ }
+ disengage(){this.clutch=false}
  private jet=new T.Group()
  private surface=new T.Group()
  private wheel?:T.Object3D
@@ -119,7 +127,7 @@ export class Millworks{
   const ramp=dt===0?1:smooth(0,1.19,this.elapsed)
   this.surface.position.y=-.59+.32*ramp
   this.jet.scale.set(1,1,1)
-  this.angle+=dt*ramp*.526
+  if(!this.clutch)this.angle+=dt*ramp*.526
   this.wheel!.rotation.z=this.angle
   if(room==='mill'){
    this.gear??=world.inside.get('mill')?.getObjectByName('Gear')

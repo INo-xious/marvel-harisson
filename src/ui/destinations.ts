@@ -53,7 +53,7 @@ export function destination(t:Travel):Panel{
   case 'cottage':return [title,enter+btn('paint','Paint the brook')+link('about','About me')]
   case 'library':return [title,btn('garden','Tend the garden')+enter+link('projects','Projects')]
   case 'river':return [title,btn('rest-river','Take a seat')+timeline+(t.life?.has('paper-crane')||t.life?.has('river-post')?btn('follow-river','Follow the bank'):'')]
-  case 'mill':return [title,repair+enter+link('lab','Robotics')]
+  case 'mill':return [title,btn('wheel','Play the wheel')+btn('enter',w.repaired?'Go inside':'Fix the pipes inside')+link('lab','Robotics')]
   case 'observatory':return [title,sky+enter+btn('rest-observatory','Valley view')]
   case 'post':return [title,letter+btn('enter','Visit the letter desk')]
   case 'outlook':return ['Across the brook',link('about','View portfolio')+btn('goto-cottage','Find the cottage')]

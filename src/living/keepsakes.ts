@@ -286,6 +286,23 @@ export function keepsake(id:string,material:T.Material,mint=false){
   }
   case 'brass-knight':knight(b);break
   case 'blue-bell':bluebell(b);break
+  case 'mill-song':
+   b.box(green,0,0,0,.68,.51,.3)
+   for(const s of [1,-1]){
+    b.box(brass,0,s*.218,0,.695,.03,.318)
+    b.bar(brass,P(.29*s,0,0),P(.4*s,0,0),.031,.031,6)
+   }
+   b.pole(ink,0,0,.154,.19,.044,16,[PI/2,0,0])
+   for(let j=0;j<8;j++){
+    const a=j*PI/4
+    b.bar(gold,P(0,0,.194),P(.163*sin(a),.163*cos(a),.194),.024)
+    b.rock(j%2?ivory:gold,.166*sin(a),.166*cos(a),.194,.026)
+   }
+   b.ring(gold,0,0,.188,.156)
+   b.rock(gold,0,0,.216,.044)
+   b.bar(gold,P(.398,0,0),P(.398,.124,0),.027)
+   b.bar(wine,P(.398,.124,0),P(.495,.124,0),.034,.034,7)
+   break
   case 'piano-page':song(b);break
   case 'lark':lark(b);break
   case 'glider':glider(b);break

@@ -1,0 +1,18 @@
+.wbp .wheel-song,.wbp .wheel-song .wbp-touch {touch-action:none}
+.wbp .wheel-song .wbp-touch {cursor:grab}
+.wbp .wheel-song [data-bell] {cursor:pointer}
+.wbp .wheel-song .wbp-touch:active {cursor:grabbing}
+.wbp .wheel-song .wbp-choices :disabled {opacity:.46}
+.wbp .wheel-song .wbp-below {pointer-events:none}
+.wbp .wheel-song .wbp-below button {pointer-events:auto}
+.wbp .wheel-song .wbp-line {max-width:min(100%,48ch)}
+.wbp .wheel-song .wbp-choices {gap:clamp(6px,2vw,32px)}
+@media(max-height:500px) and (min-aspect-ratio:13/10){
+ .wbp .wheel-song .wbp-line {max-width:26vw;font-size:16px;line-height:1.18}
+ .wbp .wheel-song .wbp-below {bottom:max(4px,env(safe-area-inset-bottom))}
+ .wbp .wheel-song .wbp-choices {gap:4px}
+}
+@media(max-width:470px){
+ .wbp .wheel-song .wbp-choices {gap:4px}
+ .wbp .wheel-song .wbp-choices button {padding-inline:4px;font-size:17px}
+}

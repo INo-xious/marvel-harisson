@@ -7,6 +7,8 @@ import { byHand } from './offering'
 import { scope } from './observatory'
 import { teaService } from './tea-service'
 import { Keeper, sealView } from './guardian'
+import { playBells } from './mill-bells'
+import { shrine } from './shrine'
 import { openLocket } from './locket'
 import type { Angling } from './angling'
 import type { Species, Progress } from './model'
@@ -47,6 +49,10 @@ export class PlayViews {
     if (this.facts) this.keeper.apply(this.facts)
     return this.keeper
   }
+  wheel(ctx: PlayContext) {
+    return playBells(this.open(ctx),this.drive)
+  }
+  visitShrine = shrine
   shrine(ctx: PlayContext) {
     const keeper = this.attachShrine()
     return keeper ? sealView(this.open(ctx), keeper) : undefined
@@ -71,6 +77,7 @@ export class PlayViews {
     public scene: T.Scene,
     public camera: T.PerspectiveCamera,
     public art: Painter,
+    private drive: import('../world/engine').Millworks,
   ) {}
   open(ctx: PlayContext) {
     this.active?.dispose()
@@ -93,6 +100,7 @@ export class PlayViews {
 }
 
 export class SceneView {
+  unseal?: import('./unseal').Unseal
   moonlight?: import('./moonlight').Moonlight
   group = new T.Group()
   gardenLens?: (wide: import('../world/valley').Lens) => import('../world/valley').Lens

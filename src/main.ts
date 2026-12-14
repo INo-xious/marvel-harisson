@@ -28,6 +28,7 @@ let followReflection=false,carryingSeeds=false
 const player=createPlay({
  root:overlay.root,
  views:()=>world?.views,garden:()=>world?.garden,moth:()=>world?.moth,
+ audioOn:on=>t.life?.sound(on)??sound.enabled,
  workbench:ctx=>world.structures.workbench?.(ctx)??{},
  collect:(id,name,detail)=>t.life?.collect(id,name,detail),
  casement:()=>world?.structures.casement,
@@ -189,6 +190,8 @@ async function openPlay(activity:Activity,entry?:'reflection'|'close'){
  }
  release()
  const room=activity==='mill'?'mill':activity==='sky'?'observatory':activity==='paint'?'cottage':undefined
+ if(activity==='wheel'&&(t.room||!world.structures.outside.has('mill')&&!await t.prepare('mill',false)))return
+ if(activity==='shrine'&&!world.structures.outside.has('tree'))void world.exterior('tree')
  if((activity==='shrine'||activity==='tea')&&!world.structures.outside.has(activity)){
   if(!await t.prepare(activity,false))return
  }
@@ -198,7 +201,7 @@ async function openPlay(activity:Activity,entry?:'reflection'|'close'){
  }
  if(player.active)player.close()
  t.togglePlay(activity)
- const title:Record<Activity,string>={fish:'Fishing',cat:'Moth',journal:'Field journal',garden:'Garden',sky:'Telescope',tree:'The ancient tree',tea:'Tea House',mill:'Waterworks',shrine:'Forest shrine',arm:'Clockwork wren',paint:'Paint the brook'}
+ const title:Record<Activity,string>={fish:'Fishing',cat:'Moth',journal:'Field journal',garden:'Garden',sky:'Telescope',tree:'The ancient tree',tea:'Tea House',mill:'Waterworks',wheel:'The mill bells',shrine:'Forest shrine',arm:'Clockwork wren',paint:'Paint the brook'}
  overlay.show('play',title[activity])
  followReflection=entry==='reflection'
  try{player.open(activity,entry==='close'?'close':undefined)}finally{followReflection=false;if(activity==='garden')carryingSeeds=false}
@@ -210,10 +213,13 @@ function walkingTip(){
 // Gallery links can offer an action already present at a map stop.
 // They cannot open a locked door, grant a discovery or start a timed cast.
 async function visitActivity(place:Place){
- const options:Activity[]=['garden','fish','cat','mill','tea','shrine','sky','paint']
+ const options:Activity[]=['garden','fish','cat','mill','wheel','tea','shrine','sky','paint']
  const key=options.find(k=>k===firstActivity)
  if(!key||overlay.open||!ready)return
- const button=()=>el('stop').querySelector<HTMLButtonElement>('[data-do="'+key+'"]')
+ // Older direct pipe links explicitly request the board. The visible
+ // wheel and every in-world target now stay out on the bank.
+ const anchor=key==='mill'?'wheel':key
+ const button=()=>el('stop').querySelector<HTMLButtonElement>('[data-do="'+anchor+'"]')
  if(!button())return
  if(isHouse(place)&&!world.structures.outside.has(place)&&!await t.prepare(place,false))return
  const trigger=button()
@@ -337,7 +343,7 @@ function action(key:string){
  if(key==='arm'&&!world.structures.workbench){
   reading.navigate('lab');return
  }
- if(['fish','cat','journal','garden','mill','sky','tea','shrine','tree','arm','paint'].includes(key)){openPlay(key as Activity);return}
+ if(['fish','cat','journal','garden','mill','wheel','sky','tea','shrine','tree','arm','paint'].includes(key)){openPlay(key as Activity);return}
  switch(key){
   case 'bellows':{
    if(t.room==='cottage'&&world.magic.hearth?.puff(world.time,reduced)){

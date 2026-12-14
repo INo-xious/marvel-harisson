@@ -265,6 +265,7 @@ export function sealView(view: SceneView, guardian: Keeper) {
   guardian.apply(view.ctx.records.state)
   view.onExit(() => (guardian.active = undefined))
   return {
+    view, visitor: guardian.visitor,
     pressed: (i: number) => guardian.wrong(i),
     update: (s: Progress) => guardian.apply(s),
     bind: (b: HTMLButtonElement, i: number) => view.contact(b, guardian.stones[i], 0.313),

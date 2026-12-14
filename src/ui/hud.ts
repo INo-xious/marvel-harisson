@@ -80,7 +80,7 @@ export class HUD{
    if(pos)this.addPin(key,title,icon,toWorld(house,pos),9,r,house)
   }
   outside('library','garden','Tend the garden','leaf',[3.01,.91,.51],9,.62)
-  outside('mill','mill','Waterworks','gear',plans.mill.pivots!.Wheel,12,.93)
+  outside('mill','wheel','Play the mill bells','gear',plans.mill.pivots!.Wheel,12,.93)
   outside('post','read-contact','Get in touch','letter',plans.post.anchors!.Mailbox)
   outside('tea','tea','Brew tea','cup',plans.tea.anchors!.Tea,10,.67)
   outside('shrine','shrine','Visit the guardian','star',[0,3.41,-.85],9,.42)
@@ -90,7 +90,7 @@ export class HUD{
   inside('library','read-contributions','Open source','out','Books')
   inside('library','read-projects','Projects','journal','ReadingDesk')
   inside('library','chess','Play chess','chess',[-2.616,1.275,-2.115],.41)
-  inside('mill','mill','Waterworks','gear','Pipes',.6)
+  inside('mill','mill','Turn the pipes','gear','Pipes',.6)
   inside('mill','arm','Try the arm','gear','Arm',.72)
   inside('observatory','sky','Telescope','star','Telescope',.8)
   inside('observatory','read-awards','Awards','journal','Honours',.57)

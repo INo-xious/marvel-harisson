@@ -43,6 +43,11 @@ export function activityView(id:Activity,place:Place,current:Lens,inHouse?:House
   const fov=2*Math.atan(Math.max(1.452,width/(2*aspect))/dist)*180/PI
   return localLens('library',eye,at,fov,day)
  }
+ if(id==='wheel'){
+  const aspect=innerWidth/innerHeight
+  const size=Math.max(2.856,2.106/aspect,innerHeight<464?3.487:0)
+  return localLens('mill',[-3.68,1.959,5.47],[-3.68,1.206,1.43],Math.atan(size/4.04)*360/PI,day)
+ }
  if(id==='mill'&&inHouse==='mill')return localLens('mill',n?[-2.07,1.92,-2.19]:[-2.11,1.75,-2.75],[-1.92,1.33,-4.36],n?63:50,day)
  if(id==='arm'&&inHouse==='mill'){
   const aspect=innerWidth/innerHeight
