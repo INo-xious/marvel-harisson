@@ -61,11 +61,6 @@
       "permanent": false
     },
     {
-      "source": "/assets/documents/Marvel-Harisson-resume.pdf",
-      "destination": "/folio/Marvel-Harisson-resume.pdf",
-      "permanent": false
-    },
-    {
       "source": "/favicon.ico",
       "destination": "/mark.svg",
       "permanent": false

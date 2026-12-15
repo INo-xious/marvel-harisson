@@ -7,7 +7,6 @@ const escape=(s:string)=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 const outside=(href:string,title:string)=>`<a href="${escape(href)}" target="_blank" rel="noopener noreferrer">${escape(title)}</a>`
 const chapter=(path:string,title:string)=>`<a href="#${path}">${title}</a>`
 const work=(index:number,title?:string)=>chapter('projects/'+source.projects[index].slug,title??source.projects[index].title)
-const pdf='/folio/Marvel-Harisson-resume.pdf'
 const email=source.contacts.email.slice(7)
 const mail=`<a href="${source.contacts.email}">${email}</a>`
 const profile=outside(source.contacts.github,'INo-xious')
@@ -56,7 +55,6 @@ export function book(locale:Language){
   const college=t('College of Information Science and Engineering','情報理工学部')
   const duration=t('April 2026 to March 2030 (expected)','2026年4月入学、2030年3月卒業予定')
   const contact=chapter('contact',t('Contact me','連絡先'))
-  const cvLinks=`<div class="folio-pdf">${outside(pdf,t('Open résumé (PDF)','英語の履歴書を開く（PDF）'))}<a href="${pdf}" download="Marvel-Harisson-resume.pdf">${t('Download PDF, 110 KB','PDFを保存（110 KB）')}</a></div>`
 
   put('about','Marvel Harisson',`
     <div class="folio-about">
@@ -265,7 +263,6 @@ export function book(locale:Language){
 
   put('resume',t('Résumé','履歴書'),`
     <p class="folio-identity">Marvel Harisson · ${t('Osaka, Japan','日本・大阪')}<br>${mail}</p>
-    ${cvLinks}
     ${band(t('Experience','職歴・課外活動'),`
       ${note(job,t('Since July 2026. ','2026年7月から。')+internship)}
       ${note(t('Ri-one @Home League, Ritsumeikan University','立命館大学のロボットサークル「Ri-one」@Homeリーグ'),t('Since April 2026. ','2026年4月から。')+riRole)}
@@ -284,8 +281,7 @@ export function book(locale:Language){
       ${note(t('Development','開発環境'),'Git, GitHub Actions, Docker, Netlify, WSL, VS Code, Playwright, Figma, Astah Professional.')}`)}
     ${band(t('Languages and qualifications','言語・資格'),`<p>${t('Indonesian and English at native or bilingual proficiency. Limited working proficiency in Japanese and Malay, and elementary Chinese, Javanese and Sundanese.','インドネシア語と英語は母語・バイリンガルレベル、日本語とマレー語は業務で限定的に使用できるレベル、中国語、ジャワ語、スンダ語は初級です。')}</p>
       <p>${t('IELTS 8.0 (2023). Digital SAT 1480, with 690 in English and 790 in mathematics.','IELTS 8.0（2023年）。Digital SAT 1480点（英語690点、数学790点）。')}</p><p>${chapter('awards',t('Awards and scholarships','受賞歴と奨学金'))}</p>`)}
-    ${certificates}
-    ${cvLinks}`)
+    ${certificates}`)
 
   put('contact',t('Contact','連絡先'),`
     <div class="folio-contact">

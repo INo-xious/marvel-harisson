@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import { readFile, readdir } from 'node:fs/promises'
 import { book, staticPage } from '../src/folio/content.ts'
 
 const text = file => readFile(file, 'utf8')
@@ -13,12 +13,12 @@ test('The text editions contain every chapter in the same order as the reader', 
     const page = await text('public/folio/' + file)
     assert.equal(page, staticPage(locale))
     assert.deepEqual([...page.matchAll(/<article id="([^"]+)"/g)].map(m => m[1]), english)
-    assert.match(page, /Marvel-Harisson-resume\.pdf/)
+    assert.doesNotMatch(page, /href=["'][^"']*\.pdf|folio-pdf|download=["'][^"']*\.pdf/i)
   }
   assert.equal(await text('public/folio/read.css'), await text('src/folio/reader.css'))
 })
 
-test('Existing section and project links land in a chapter or on the original PDF', async () => {
+test('Existing section and project links land in a chapter', async () => {
   const dest = path => routes.find(r => r.source === path)?.destination
   const chapters = book('en')
   for (const key of ['about', 'projects', 'lab', 'timeline', 'contact', 'awards', 'resume', 'contributions']) {
@@ -30,8 +30,6 @@ test('Existing section and project links land in a chapter or on the original PD
     assert.equal(dest('/projects/:slug').replace(':slug', key.slice(9)), '/#' + key)
   }
   assert.equal(dest('/projects/marvel-harisson'), '/#projects')
-  const resume = dest('/assets/documents/Marvel-Harisson-resume.pdf')
-  assert.equal((await readFile('public' + resume)).toString('ascii', 0, 5), '%PDF-')
 })
 
 test('The village map and model exports are self-contained', async () => {
@@ -100,7 +98,21 @@ test('Both editions preserve distinctions, chronology, contact and the six issue
     assert.equal((body('awards').match(/<dt>/g)||[]).length,3)
   }
   for(const group of links)assert.deepEqual(group,links[0])
-  const {createHash}=await import('node:crypto')
-  assert.equal(createHash('sha256').update(await readFile('public/folio/Marvel-Harisson-resume.pdf')).digest('hex'),
-    '23b4e16cf8edd7c956b321c0d932265e6ffc9d43d13b7c158f00efdb52b9fe43')
+})
+
+test('The résumé stays readable without a published PDF or a legacy redirect', async () => {
+  const paths = await readdir('public', {recursive:true})
+  assert.deepEqual(paths.filter(p => /(?:resume|résumé)\.pdf$/i.test(p)), [])
+  for (const {source, destination} of routes) {
+    assert.doesNotMatch(source, /(?:resume|résumé)\.pdf/i)
+    assert.doesNotMatch(destination, /(?:resume|résumé)\.pdf/i)
+  }
+  for (const file of ['index.html', 'src/ui/reading.ts', 'public/guide/flow.svg']) {
+    assert.doesNotMatch(await text(file), /\.pdf|Résumé PDF|save the PDF/i)
+  }
+  for (const lang of ['en','ja']) {
+    const resume = book(lang).get('resume').body
+    assert.match(resume, /iCOM/)
+    assert.doesNotMatch(resume, /\.pdf|\bdownload\b|folio-pdf/i)
+  }
 })

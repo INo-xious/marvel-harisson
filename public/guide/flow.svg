@@ -65,7 +65,7 @@ a:focus{outline:2px solid #922b13;outline-offset:4px}
 <a href="/#about" aria-label="View portfolio"><text x="407" y="186" font-size="29" fill="#1f493e" class="name" text-anchor="middle">View portfolio</text><text x="407" y="212" font-size="18" fill="#643e2b"  text-anchor="middle">Open any chapter</text></a>
 <path d="M545 185H602" fill="none" stroke="#643e2b" stroke-width="2" marker-end="url(#arrow)"/>
 <a href="/#projects" aria-label="Projects"><text x="674" y="186" font-size="25" fill="#1f493e" class="name" text-anchor="middle">Projects</text><text x="674" y="212" font-size="18" fill="#643e2b"  text-anchor="middle">Nine case studies</text></a>
-<a href="/#resume" aria-label="Résumé"><text x="888" y="186" font-size="25" fill="#1f493e" class="name" text-anchor="middle">Résumé</text><text x="888" y="212" font-size="18" fill="#643e2b"  text-anchor="middle">Read or save the PDF</text></a>
+<a href="/#resume" aria-label="Résumé"><text x="888" y="186" font-size="25" fill="#1f493e" class="name" text-anchor="middle">Résumé</text><text x="888" y="212" font-size="18" fill="#643e2b"  text-anchor="middle">Experience and skills</text></a>
 <a href="/#contact" aria-label="Contact"><text x="1098" y="186" font-size="25" fill="#1f493e" class="name" text-anchor="middle">Contact</text><text x="1098" y="212" font-size="18" fill="#643e2b"  text-anchor="middle">Email and profiles</text></a>
 <a href="/#awards" aria-label="Awards"><text x="1352" y="186" font-size="25" fill="#1f493e" class="name" text-anchor="middle">Awards</text><text x="1352" y="212" font-size="18" fill="#643e2b"  text-anchor="middle">Open the cabinet</text></a>
 <path d="M303 263Q900 266 1487 263" fill="none" stroke="#ba985e" stroke-width="1.1" stroke-dasharray="3 9"/>

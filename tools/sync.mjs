@@ -1,5 +1,11 @@
 // Runtime imports a stable snapshot so that a Blender export never half-updates a scene.
 import {readFile,writeFile,readdir} from 'node:fs/promises'
+// Vite publishes public/ verbatim, including files that Git ignores.
+for (const path of await readdir('public', {recursive:true})) {
+  if (/(?:^|\/)(?:[^/]*[-_ ])?r[eé]sum[eé]\.pdf$/i.test(path)) {
+    throw new Error('Keep the résumé PDF outside public/: '+path)
+  }
+}
 const files=await readdir('public/houses')
 const plan=await readFile('public/houses/index.json','utf8')
 const present=Object.keys(JSON.parse(plan)).filter(k=>files.includes(k+'.glb'))

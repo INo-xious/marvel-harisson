@@ -11,7 +11,7 @@
  }
  body:has(#overlay .folio) #world,
  #overlay .folio-view,#overlay .folio-spine,#overlay .folio-index img,#overlay .folio-back,
- #overlay .folio-inline,#overlay [data-pr-tools],#overlay .folio-pdf,
+ #overlay .folio-inline,#overlay [data-pr-tools],
  #overlay .folio [data-find],#overlay .folio-steps,#overlay [href="#chess"],#overlay [href="#workbench"] {display:none}
  #overlay .folio,#overlay .folio-sheet,#overlay .folio-reading,#overlay .folio-pages {
   display:block;

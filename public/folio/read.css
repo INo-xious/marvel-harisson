@@ -127,13 +127,13 @@
 .folio figure{margin-top:1.45em}
 .folio img,.folio-photo{display:block;width:100%}
 .folio figcaption{font-size:.9em;color:var(--quiet);margin-top:.58em;line-height:1.36}
-.folio :is(.folio-inline,.folio-pdf){display:flex;column-gap:1.25em;flex-wrap:wrap;margin-top:1.15em}
+.folio .folio-inline{display:flex;column-gap:1.25em;flex-wrap:wrap;margin-top:1.15em}
 .folio .folio-try{width:fit-content;max-width:100%;margin-top:.2em}
 .folio button.folio-try{background:none;padding:0;border:0;text-decoration:underline;text-align:start}
 .folio button.folio-try:hover{color:var(--pine)}
 /* A blank area beside the page must never choose a destination. */
 .folio .folio-view button[data-find]{inset:auto 0 0 0;height:auto;cursor:pointer;touch-action:manipulation}
-.folio .folio-try,.folio :is(.folio-inline,.folio-pdf) a{color:var(--rust);font-weight:700;display:flex;min-height:44px;align-items:center}
+.folio .folio-try,.folio .folio-inline a{color:var(--rust);font-weight:700;display:flex;min-height:44px;align-items:center}
 .folio .folio-back{margin-bottom:.8em}
 .folio .folio-missing{margin-bottom:1.5em;color:var(--quiet)}
 .folio-back a{display:inline-flex;min-height:44px;align-items:center;color:var(--rust)}
@@ -245,8 +245,6 @@
 .folio-pr li>span{color:var(--quiet);font-size:.94em;text-align:right;padding-top:.5em}
 .folio [data-story=resume] strong{display:block}
 .folio-identity{font-size:1.12em}
-.folio .folio-pdf{margin-top:.65em}
-.folio .folio-identity+.folio-pdf{margin-bottom:1.4em}
 .folio[lang=ja]{font-size:clamp(16px,1.18vw,19px);line-height:1.81;line-break:strict}
 .folio[lang=ja] :is(.folio-title,h2){line-height:1.3;letter-spacing:0}
 .folio[lang=ja] .folio-intro{font-size:1.22em;line-height:1.65}

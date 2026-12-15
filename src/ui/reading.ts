@@ -311,7 +311,7 @@ class Reading {
     focus(host.querySelector('button'))
     return
    }
-   overlay.replace('<section><h1>Marvel Harisson</h1><p>This page couldn’t open.</p><p><a href="/folio/index.html">Text portfolio</a> · <a href="/folio/Marvel-Harisson-resume.pdf">Résumé PDF</a> · <a href="mailto:im.marvel.harisson@gmail.com">Email</a></p><button>Return to the village</button></section>')
+   overlay.replace('<section><h1>Marvel Harisson</h1><p>This page couldn’t open.</p><p><a href="/folio/index.html">Text portfolio</a> · <a href="mailto:im.marvel.harisson@gmail.com">Email</a></p><button>Return to the village</button></section>')
    host.querySelector('button')!.onclick=this.close
    focus(host.querySelector('a'))
    console.warn('Reading view could not start.',error)
